@@ -556,6 +556,44 @@ def test_pool_last_token():
     assert ovm._POOLING["OpenVINO/Qwen3-Embedding-0.6B-fp16-ov"] == "last"
 
 
+# --- issue #119: a mask shorter/longer than the matrix must refuse, not drop rows ---
+
+
+@pytest.mark.parametrize("how", ["mean", "last"])
+def test_pool_short_mask_refuses_instead_of_dropping_rows(how):
+    # A short mask used to silently skip rows past len(mask) via the non-strict
+    # zip (mean) or by never reaching them (last). Now both name the mismatch.
+    matrix = [[1.0, 1.0], [2.0, 2.0], [3.0, 3.0]]
+    with pytest.raises(AdapterError, match=r"3 rows") as caught:
+        ovm.pool(matrix, [1, 1], how)
+    assert "2" in str(caught.value) and "3" in str(caught.value)
+
+
+@pytest.mark.parametrize("how", ["mean", "last"])
+def test_pool_long_mask_refuses_instead_of_miscounting(how):
+    # A long mask used to blow up with an IndexError (last, keep[-1] >= len(rows))
+    # or silently divide by the wrong denominator (mean, sum(mask) over extra
+    # entries). Now both refuse cleanly with an AdapterError.
+    matrix = [[1.0, 1.0], [2.0, 2.0], [3.0, 3.0]]
+    with pytest.raises(AdapterError, match=r"3 rows") as caught:
+        ovm.pool(matrix, [1, 1, 1, 1], how)
+    assert "4" in str(caught.value) and "3" in str(caught.value)
+
+
+@pytest.mark.parametrize("how,expected", [("mean", [2.0, 2.0]), ("last", [3.0, 3.0])])
+def test_pool_equal_length_mask_is_unaffected(how, expected):
+    matrix = [[1.0, 1.0], [2.0, 2.0], [3.0, 3.0]]
+    assert ovm.pool(matrix, [1, 1, 1], how) == expected
+
+
+def test_pool_cls_and_none_ignore_a_mismatched_mask_length():
+    # cls and none never consult the mask at all, so a mismatched length
+    # (which real exports never produce for them either) must not be refused.
+    matrix = [[1.0, 1.0], [2.0, 2.0], [3.0, 3.0]]
+    assert ovm.pool(matrix, [1], "cls") == [1.0, 1.0]
+    assert ovm.pool([[5.0]], [1, 1, 1], "none") == [5.0]
+
+
 def test_last_pooling_records_eos_state(tmp_path, monkeypatch):
     m = local_model(tmp_path)
     monkeypatch.setitem(ovm._POOLING, m, "last")

@@ -234,6 +234,16 @@ def pool(matrix, mask, how: str) -> list[float]:
         return rows[0]
     if how == "cls":
         return rows[0]
+    if how in ("last", "mean"):
+        # A well-formed export pads input_ids and attention_mask to the same
+        # static length, so the mask and the row count always match. A
+        # mismatch means a broken/truncated export or the wrong model output
+        # shape, not something to silently paper over by dropping rows or
+        # mis-sizing the mean's denominator.
+        if len(mask) != len(rows):
+            raise AdapterError(
+                f"the attention mask has {len(mask)} entries but the matrix has {len(rows)} rows"
+            )
     if how == "last":  # Qwen3-Embedding's recipe: the last unmasked row
         keep = [i for i, m in enumerate(mask) if m]
         if not keep:
@@ -243,7 +253,7 @@ def pool(matrix, mask, how: str) -> list[float]:
     if total <= 0:
         raise AdapterError("the attention mask is all zeros")
     acc = [0.0] * len(rows[0])
-    for row, keep in zip(rows, mask):  # noqa: B905  # a short mask drops rows; strict would raise
+    for row, keep in zip(rows, mask, strict=True):
         if keep:
             for j, x in enumerate(row):
                 acc[j] += x
