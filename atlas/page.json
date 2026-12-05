@@ -34,26 +34,55 @@
   ],
   "changes": {
     "fileCounts": {
-      "added": 0,
+      "added": 2,
       "assigned": 0,
-      "changed": 2,
+      "changed": 6,
       "moved": 0,
-      "parts": 2,
+      "parts": 3,
       "removed": 0,
       "unassigned": 0
     },
     "items": [
       {
+        "kind": "landing",
+        "sentence": "pyproject.toml is now also read by tests/test_dirty_guard.py.",
+        "subjects": [
+          "pyproject.toml",
+          "tests/test_dirty_guard.py"
+        ]
+      },
+      {
+        "kind": "landing",
+        "sentence": "src/interlock/harness/tree_guard.py is now read by pyproject.toml.",
+        "subjects": [
+          "src/interlock/harness/tree_guard.py",
+          "pyproject.toml"
+        ]
+      },
+      {
+        "kind": "landing",
+        "sentence": "tests/test_dirty_guard.py is now read by pyproject.toml.",
+        "subjects": [
+          "tests/test_dirty_guard.py",
+          "pyproject.toml"
+        ]
+      },
+      {
+        "kind": "landing",
+        "sentence": "And 1 more new writer or reader of a place.",
+        "subjects": []
+      },
+      {
         "kind": "counts",
-        "sentence": "Nothing structural changed since 2026-12-05; 2 files changed content.",
+        "sentence": "2 files added and 6 changed content, across 3 parts.",
         "subjects": []
       }
     ],
     "since": {
-      "commit": "fef47053980278504dedd90215985f801c7171c4",
-      "generatedAt": "2026-12-05T18:37:58.368Z"
+      "commit": "6f646ff201e29d21d81560c4f25d953e6df5ea7f",
+      "generatedAt": "2026-12-05T19:45:06.793Z"
     },
-    "unchanged": true
+    "unchanged": false
   },
   "changesTogether": [
     {
@@ -138,9 +167,9 @@
     "Window: 180 days; a pair counts from 3 shared commits, since 16 source files reach 10 revisions; the floor rises to 10 when 25 do."
   ],
   "changesTogetherWithTests": 1,
-  "commit": "6f646ff201e29d21d81560c4f25d953e6df5ea7f",
+  "commit": "a10fb4329e44a21da54d5defe1e130b86f75ebd4",
   "defaultBranch": "main",
-  "derived": "10 parts, mostly Python (123 files), CSS (2), TypeScript (2), Astro (1), JavaScript (1) and shell (1). Work enters through 5 doors; the busiest is CI, which reaches 3 parts. It publishes to PyPI. It deploys a site to GitHub Pages. People run interlock.",
+  "derived": "10 parts, mostly Python (125 files), CSS (2), TypeScript (2), Astro (1), JavaScript (1) and shell (1). Work enters through 5 doors; the busiest is CI, which reaches 3 parts. It publishes to PyPI. It deploys a site to GitHub Pages. People run interlock.",
   "doors": [
     {
       "checks": [],
@@ -155,12 +184,12 @@
         {
           "boundary": "src",
           "depth": 0,
-          "files": 57
+          "files": 58
         },
         {
           "boundary": "tests",
           "depth": 0,
-          "files": 63
+          "files": 64
         },
         {
           "boundary": "scripts",
@@ -175,7 +204,7 @@
         "tests/"
       ],
       "runsCount": 4,
-      "runsMore": 63,
+      "runsMore": 64,
       "sends": [
         "uploads coverage to Codecov"
       ],
@@ -201,7 +230,7 @@
         {
           "boundary": "src",
           "depth": 0,
-          "files": 58
+          "files": 59
         }
       ],
       "runs": [],
@@ -279,7 +308,7 @@
         {
           "boundary": "src",
           "depth": 0,
-          "files": 51
+          "files": 52
         }
       ],
       "runs": [
@@ -304,12 +333,12 @@
   ],
   "engine": "1.28.0",
   "generated": [],
-  "generatedAt": "2026-12-05T19:45:06.793Z",
+  "generatedAt": "2026-12-05T23:49:58.869Z",
   "limits": [
     "1 import site names a declared dependency that shares its name with a local module (openvino); it is read as the dependency, which is not in this repository.",
     "5 writes and 6 reads use paths built at run time and are not named here.",
-    "17 writes and 49 reads go to a path their caller passes, not to this repository.",
-    "7 reads go to the directory the command is run in (experiments/, interlock.toml, logs/ and 2 more places), not to this repository.",
+    "17 writes and 50 reads go to a path their caller passes, not to this repository.",
+    "9 reads go to the directory the command is run in (experiments/, interlock.toml, logs/ and 4 more places), not to this repository.",
     "18 files belong to no part: site/astro.config.mjs, site/package-lock.json, site/package.json and 15 more.",
     "Statistics confidence is low: fewer than 25 source files reach 10 revisions in the window."
   ],
@@ -347,10 +376,10 @@
   ],
   "summary": "interlock routes each job to a model, engine and device from a receipt-backed table.",
   "summaryFrom": "person",
-  "testFiles": 95,
+  "testFiles": 96,
   "testedBy": {
     "scripts": 2,
-    "src": 59
+    "src": 60
   },
   "testedCodeParts": 2,
   "unnamedWrites": 5,
