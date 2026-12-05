@@ -13,7 +13,7 @@
           "path": ".github/dependabot.yml"
         },
         {
-          "hash": "cf2563573fe606352f49289c8aa9a8303f89dddfb45d42723507c14f6a551c18",
+          "hash": "1de403382f9116176457eb20657671761dfe7747f3ada3fb1184745578844a61",
           "path": ".github/workflows/ci.yml"
         },
         {
@@ -652,7 +652,7 @@
           "path": "pyproject.toml"
         },
         {
-          "hash": "b4cabdc7f10ce4719902d1d70919be828ddcd165c01d66ca54ec43011641ef77",
+          "hash": "504420df676f4698b8bab818bb78ab4bb6e54226143cbaf0be1d0081bc97157a",
           "path": "uv.lock"
         },
         {
@@ -14429,6 +14429,7 @@
             "src/interlock/receipt.py"
           ],
           "path": "tests/test_aspire_judges.py",
+          "pytestStyle": true,
           "testFramework": "pytest"
         },
         {
@@ -14481,6 +14482,7 @@
             "tests/test_openvino_adapter.py"
           ],
           "path": "tests/test_blocked.py",
+          "pytestStyle": true,
           "testFramework": "pytest"
         },
         {
@@ -14515,6 +14517,7 @@
             "src/interlock/calltrace.py"
           ],
           "path": "tests/test_calltrace.py",
+          "pytestStyle": true,
           "testFramework": "pytest"
         },
         {
@@ -14541,6 +14544,7 @@
             "tests/test_linux_cuda_sampler_error.py"
           ],
           "path": "tests/test_cell_epoch.py",
+          "pytestStyle": true,
           "testFramework": "pytest"
         },
         {
@@ -14557,6 +14561,7 @@
             "tests/support.py"
           ],
           "path": "tests/test_cli.py",
+          "pytestStyle": true,
           "testFramework": "pytest"
         },
         {
@@ -14607,6 +14612,7 @@
             "tests/test_run_path.py"
           ],
           "path": "tests/test_compile_rejected_rest.py",
+          "pytestStyle": true,
           "testFramework": "pytest"
         },
         {
@@ -14620,7 +14626,8 @@
             "test_scan_tree_reports_planted_name_in_temp_git_repo"
           ],
           "hash": "2a05bd9700c2abc776371b3846d90670ae290588a65e299c2bd0d06b314a8896",
-          "path": "tests/test_desktop_names.py"
+          "path": "tests/test_desktop_names.py",
+          "pytestStyle": true
         },
         {
           "exports": [
@@ -14650,6 +14657,7 @@
             "src/interlock/devices.py"
           ],
           "path": "tests/test_devices.py",
+          "pytestStyle": true,
           "testFramework": "pytest"
         },
         {
@@ -14665,7 +14673,8 @@
           "importsFiles": [
             "src/interlock/cli.py"
           ],
-          "path": "tests/test_distribution.py"
+          "path": "tests/test_distribution.py",
+          "pytestStyle": true
         },
         {
           "exports": [
@@ -14766,6 +14775,7 @@
             "src/interlock/receipt.py"
           ],
           "path": "tests/test_e4b.py",
+          "pytestStyle": true,
           "testFramework": "pytest"
         },
         {
@@ -14778,7 +14788,8 @@
             "src/interlock/harness/__init__.py",
             "src/interlock/harness/e4b.py"
           ],
-          "path": "tests/test_e4b_cache_cleanup.py"
+          "path": "tests/test_e4b_cache_cleanup.py",
+          "pytestStyle": true
         },
         {
           "exports": [
@@ -14795,6 +14806,7 @@
             "src/interlock/harness/ollama_serve.py"
           ],
           "path": "tests/test_e4b_capture_run.py",
+          "pytestStyle": true,
           "testFramework": "pytest"
         },
         {
@@ -14808,6 +14820,7 @@
             "src/interlock/receipt.py"
           ],
           "path": "tests/test_e5_backend_path.py",
+          "pytestStyle": true,
           "testFramework": "pytest"
         },
         {
@@ -14834,6 +14847,7 @@
             "tests/test_harness.py"
           ],
           "path": "tests/test_e5_capacity.py",
+          "pytestStyle": true,
           "testFramework": "pytest"
         },
         {
@@ -14865,6 +14879,7 @@
             "src/interlock/harness/spec.py"
           ],
           "path": "tests/test_e5_preflight.py",
+          "pytestStyle": true,
           "testFramework": "pytest"
         },
         {
@@ -14879,7 +14894,8 @@
             "src/interlock/harness/fill.py",
             "src/interlock/ollama_supervisor.py"
           ],
-          "path": "tests/test_env_fallback.py"
+          "path": "tests/test_env_fallback.py",
+          "pytestStyle": true
         },
         {
           "exports": [
@@ -14962,6 +14978,7 @@
             "src/interlock/receipt.py"
           ],
           "path": "tests/test_fill_card_live.py",
+          "pytestStyle": true,
           "testFramework": "pytest"
         },
         {
@@ -14996,6 +15013,7 @@
             "tests/fake_ollama.py"
           ],
           "path": "tests/test_generation_failure_kinds.py",
+          "pytestStyle": true,
           "testFramework": "pytest"
         },
         {
@@ -15014,6 +15032,7 @@
             "src/interlock/guards.py"
           ],
           "path": "tests/test_guards.py",
+          "pytestStyle": true,
           "testFramework": "pytest"
         },
         {
@@ -15132,6 +15151,7 @@
             "tests/support.py"
           ],
           "path": "tests/test_harness.py",
+          "pytestStyle": true,
           "testFramework": "pytest"
         },
         {
@@ -15149,6 +15169,7 @@
             "tests/test_linux_cuda_harness_fixes.py"
           ],
           "path": "tests/test_host_ram_cli.py",
+          "pytestStyle": true,
           "testFramework": "pytest"
         },
         {
@@ -15189,6 +15210,7 @@
             "tests/fake_ollama.py"
           ],
           "path": "tests/test_host_ram_projection.py",
+          "pytestStyle": true,
           "testFramework": "pytest"
         },
         {
@@ -15220,6 +15242,7 @@
             "src/interlock/router/policy.py"
           ],
           "path": "tests/test_import_remote_jsonl.py",
+          "pytestStyle": true,
           "testFramework": "pytest"
         },
         {
@@ -15245,6 +15268,7 @@
             "src/interlock/importers/pins.py"
           ],
           "path": "tests/test_import_sources.py",
+          "pytestStyle": true,
           "testFramework": "pytest"
         },
         {
@@ -15311,6 +15335,7 @@
             "tests/support.py"
           ],
           "path": "tests/test_importers.py",
+          "pytestStyle": true,
           "testFramework": "pytest"
         },
         {
@@ -15362,6 +15387,7 @@
             "tests/fake_ollama.py"
           ],
           "path": "tests/test_ladder_v3.py",
+          "pytestStyle": true,
           "testFramework": "pytest"
         },
         {
@@ -15408,6 +15434,7 @@
             "tests/fake_ollama.py"
           ],
           "path": "tests/test_ladder_v4.py",
+          "pytestStyle": true,
           "testFramework": "pytest"
         },
         {
@@ -15447,7 +15474,8 @@
             "src/interlock/importers/remote.py",
             "src/interlock/router/policy.py"
           ],
-          "path": "tests/test_ladder_versions.py"
+          "path": "tests/test_ladder_versions.py",
+          "pytestStyle": true
         },
         {
           "exports": [
@@ -15504,6 +15532,7 @@
             "src/interlock/receipt.py"
           ],
           "path": "tests/test_linux_cuda.py",
+          "pytestStyle": true,
           "testFramework": "pytest"
         },
         {
@@ -15537,6 +15566,7 @@
             "src/interlock/harness/runner.py"
           ],
           "path": "tests/test_linux_cuda_harness_fixes.py",
+          "pytestStyle": true,
           "testFramework": "pytest"
         },
         {
@@ -15564,6 +15594,7 @@
             "src/interlock/router/policy.py"
           ],
           "path": "tests/test_linux_cuda_sampler_error.py",
+          "pytestStyle": true,
           "testFramework": "pytest"
         },
         {
@@ -15591,6 +15622,7 @@
             "tests/fake_ollama.py"
           ],
           "path": "tests/test_model_manager.py",
+          "pytestStyle": true,
           "testFramework": "pytest"
         },
         {
@@ -15598,7 +15630,8 @@
             "test_the_old_name_is_only_on_the_allow_list"
           ],
           "hash": "93e0c942a671bca7057bc1f108da97fbc4e81a4c5f407fe5583102d64abe6759",
-          "path": "tests/test_old_name.py"
+          "path": "tests/test_old_name.py",
+          "pytestStyle": true
         },
         {
           "exports": [
@@ -15642,6 +15675,7 @@
             "tests/ollama_replay.py"
           ],
           "path": "tests/test_ollama_fixtures.py",
+          "pytestStyle": true,
           "testFramework": "pytest"
         },
         {
@@ -15716,6 +15750,7 @@
             "src/interlock/ollama_supervisor.py"
           ],
           "path": "tests/test_ollama_supervisor.py",
+          "pytestStyle": true,
           "testFramework": "pytest"
         },
         {
@@ -15756,6 +15791,7 @@
             "src/interlock/harness/watch.py"
           ],
           "path": "tests/test_ollama_token_count.py",
+          "pytestStyle": true,
           "testFramework": "pytest"
         },
         {
@@ -15864,6 +15900,7 @@
             "src/interlock/receipt.py"
           ],
           "path": "tests/test_openvino_adapter.py",
+          "pytestStyle": true,
           "testFramework": "pytest"
         },
         {
@@ -15887,6 +15924,7 @@
             "src/interlock/harness/linux_cuda.py"
           ],
           "path": "tests/test_packaging.py",
+          "pytestStyle": true,
           "testFramework": "pytest"
         },
         {
@@ -15951,6 +15989,7 @@
             "tests/test_openvino_adapter.py"
           ],
           "path": "tests/test_phi_storage.py",
+          "pytestStyle": true,
           "testFramework": "pytest"
         },
         {
@@ -15995,6 +16034,7 @@
             "src/interlock/paths.py"
           ],
           "path": "tests/test_portable_defaults.py",
+          "pytestStyle": true,
           "testFramework": "pytest"
         },
         {
@@ -16032,6 +16072,7 @@
             "tests/support.py"
           ],
           "path": "tests/test_receipt.py",
+          "pytestStyle": true,
           "testFramework": "pytest"
         },
         {
@@ -16070,6 +16111,7 @@
             "tests/test_run_path.py"
           ],
           "path": "tests/test_relay_debug_only.py",
+          "pytestStyle": true,
           "testFramework": "pytest"
         },
         {
@@ -16109,6 +16151,7 @@
             "src/interlock/adapters/ollama.py"
           ],
           "path": "tests/test_relay_s1_driver.py",
+          "pytestStyle": true,
           "testFramework": "pytest"
         },
         {
@@ -16155,6 +16198,7 @@
             "tests/test_run_path.py"
           ],
           "path": "tests/test_relay_stage0.py",
+          "pytestStyle": true,
           "testFramework": "pytest"
         },
         {
@@ -16178,6 +16222,7 @@
             "tests/test_run_path.py"
           ],
           "path": "tests/test_relay_stage1.py",
+          "pytestStyle": true,
           "testFramework": "pytest"
         },
         {
@@ -16210,6 +16255,7 @@
             "tests/test_run_guard.py"
           ],
           "path": "tests/test_rest_removed_stops.py",
+          "pytestStyle": true,
           "testFramework": "pytest"
         },
         {
@@ -16245,6 +16291,7 @@
             "site/src/site-config.ts"
           ],
           "path": "tests/test_route_cli.py",
+          "pytestStyle": true,
           "testFramework": "pytest"
         },
         {
@@ -16271,6 +16318,7 @@
             "src/interlock/router/policy.py"
           ],
           "path": "tests/test_route_concurrency.py",
+          "pytestStyle": true,
           "testFramework": "pytest"
         },
         {
@@ -16293,7 +16341,8 @@
             "src/interlock/cli.py",
             "src/interlock/router/policy.py"
           ],
-          "path": "tests/test_router_golden.py"
+          "path": "tests/test_router_golden.py",
+          "pytestStyle": true
         },
         {
           "exports": [
@@ -16334,6 +16383,7 @@
             "tests/router_rows.py"
           ],
           "path": "tests/test_router_policy.py",
+          "pytestStyle": true,
           "testFramework": "pytest"
         },
         {
@@ -16404,6 +16454,7 @@
             "tests/test_run_path.py"
           ],
           "path": "tests/test_run_guard.py",
+          "pytestStyle": true,
           "testFramework": "pytest"
         },
         {
@@ -16439,6 +16490,7 @@
             "tests/test_e4b.py"
           ],
           "path": "tests/test_run_lifecycle.py",
+          "pytestStyle": true,
           "testFramework": "pytest"
         },
         {
@@ -16476,6 +16528,7 @@
             "src/interlock/receipt.py"
           ],
           "path": "tests/test_run_path.py",
+          "pytestStyle": true,
           "testFramework": "pytest"
         },
         {
@@ -16507,6 +16560,7 @@
             "tests/test_wall_cap_and_hang.py"
           ],
           "path": "tests/test_sampler_fallback.py",
+          "pytestStyle": true,
           "testFramework": "pytest"
         },
         {
@@ -16538,6 +16592,7 @@
             "tests/support.py"
           ],
           "path": "tests/test_task_scope.py",
+          "pytestStyle": true,
           "testFramework": "pytest"
         },
         {
@@ -16558,6 +16613,7 @@
             "tests/test_ladder_versions.py"
           ],
           "path": "tests/test_ttft_floor_off.py",
+          "pytestStyle": true,
           "testFramework": "pytest"
         },
         {
@@ -16610,6 +16666,7 @@
             "tests/fake_ollama.py"
           ],
           "path": "tests/test_wall_cap_and_hang.py",
+          "pytestStyle": true,
           "testFramework": "pytest"
         }
       ],
@@ -17461,9 +17518,9 @@
       "to": "src"
     }
   ],
-  "engine": "1.26.0",
+  "engine": "1.28.0",
   "generatedFrom": {
-    "commit": "fef47053980278504dedd90215985f801c7171c4",
+    "commit": "6f646ff201e29d21d81560c4f25d953e6df5ea7f",
     "tracked": 318
   },
   "landings": [
@@ -18372,13 +18429,129 @@
       "writers": []
     }
   ],
+  "manifests": [
+    {
+      "name": "site",
+      "path": "site/package.json",
+      "private": true,
+      "role": "installed",
+      "roleFrom": "door Deploy site to GitHub Pages, job build, step Install site dependencies: npm ci in site",
+      "version": "0.0.1"
+    }
+  ],
   "overlaps": [],
+  "packageDependencies": [
+    {
+      "field": "dependencies",
+      "kind": "registry",
+      "manifest": "site/package.json",
+      "name": "@astrojs/starlight",
+      "purl": "pkg:npm/%40astrojs/starlight",
+      "range": "^0.42.7",
+      "version": "0.42.7",
+      "versionFrom": "site/package-lock.json"
+    },
+    {
+      "field": "dependencies",
+      "kind": "registry",
+      "manifest": "site/package.json",
+      "name": "@mcptoolshop/site-theme",
+      "purl": "pkg:npm/%40mcptoolshop/site-theme",
+      "range": "^2.2.0",
+      "version": "2.2.0",
+      "versionFrom": "site/package-lock.json"
+    },
+    {
+      "field": "dependencies",
+      "kind": "registry",
+      "manifest": "site/package.json",
+      "name": "@tailwindcss/vite",
+      "purl": "pkg:npm/%40tailwindcss/vite",
+      "range": "^4.2.0",
+      "version": "4.3.3",
+      "versionFrom": "site/package-lock.json"
+    },
+    {
+      "field": "dependencies",
+      "kind": "registry",
+      "manifest": "site/package.json",
+      "name": "astro",
+      "purl": "pkg:npm/astro",
+      "range": "^7.4.14",
+      "version": "7.4.14",
+      "versionFrom": "site/package-lock.json"
+    },
+    {
+      "field": "dependencies",
+      "kind": "registry",
+      "manifest": "site/package.json",
+      "name": "tailwindcss",
+      "purl": "pkg:npm/tailwindcss",
+      "range": "^4.2.0",
+      "version": "4.3.3",
+      "versionFrom": "site/package-lock.json"
+    }
+  ],
+  "packageFacts": 1,
+  "packagesPublished": [],
   "submodules": [],
   "symlinks": [],
   "testFiles": 95,
   "unassigned": [
     {
       "hash": "75850ad95072b8a51fa832b381c4cf6bfea4a3ba8456a242aec0ab79ff0db466",
+      "importNames": [
+        {
+          "form": "import",
+          "line": 2,
+          "names": [
+            {
+              "name": "defineConfig"
+            }
+          ],
+          "purl": "pkg:npm/astro",
+          "specifier": "astro/config",
+          "typeOnly": false
+        },
+        {
+          "form": "import",
+          "line": 3,
+          "names": [
+            {
+              "name": "default"
+            }
+          ],
+          "purl": "pkg:npm/%40astrojs/starlight",
+          "specifier": "@astrojs/starlight",
+          "typeOnly": false
+        },
+        {
+          "form": "import",
+          "line": 4,
+          "names": [
+            {
+              "name": "default"
+            }
+          ],
+          "purl": "pkg:npm/%40tailwindcss/vite",
+          "specifier": "@tailwindcss/vite",
+          "typeOnly": false
+        }
+      ],
+      "packages": [
+        {
+          "manifest": "site/package.json",
+          "purl": "pkg:npm/%40astrojs/starlight"
+        },
+        {
+          "manifest": "site/package.json",
+          "purl": "pkg:npm/%40tailwindcss/vite"
+        },
+        {
+          "manifest": "site/package.json",
+          "purl": "pkg:npm/astro"
+        }
+      ],
       "path": "site/astro.config.mjs"
     },
     {
@@ -18400,6 +18573,38 @@
     {
       "constantOnly": true,
       "hash": "ee756dfba4122d2acc94a39b2555d9f200fff56a87a8c0b10f9cd01df26a8b62",
+      "importNames": [
+        {
+          "form": "import",
+          "line": 2,
+          "names": [
+            {
+              "name": "docsLoader"
+            }
+          ],
+          "purl": "pkg:npm/%40astrojs/starlight",
+          "specifier": "@astrojs/starlight/loaders",
+          "typeOnly": false
+        },
+        {
+          "form": "import",
+          "line": 3,
+          "names": [
+            {
+              "name": "docsSchema"
+            }
+          ],
+          "purl": "pkg:npm/%40astrojs/starlight",
+          "specifier": "@astrojs/starlight/schema",
+          "typeOnly": false
+        }
+      ],
+      "packages": [
+        {
+          "manifest": "site/package.json",
+          "purl": "pkg:npm/%40astrojs/starlight"
+        }
+      ],
       "path": "site/src/content.config.ts"
     },
     {
@@ -18432,6 +18637,92 @@
     },
     {
       "hash": "4fb84a646c4d833c33f4058e1ed1775849e855c65e5adb7e45d2a633674bd603",
+      "importNames": [
+        {
+          "form": "import",
+          "line": 3,
+          "names": [
+            {
+              "name": "default"
+            }
+          ],
+          "purl": "pkg:npm/%40mcptoolshop/site-theme",
+          "specifier": "@mcptoolshop/site-theme/components/BaseLayout.astro",
+          "typeOnly": false
+        },
+        {
+          "form": "import",
+          "line": 4,
+          "names": [
+            {
+              "name": "default"
+            }
+          ],
+          "purl": "pkg:npm/%40mcptoolshop/site-theme",
+          "specifier": "@mcptoolshop/site-theme/components/Hero.astro",
+          "typeOnly": false
+        },
+        {
+          "form": "import",
+          "line": 5,
+          "names": [
+            {
+              "name": "default"
+            }
+          ],
+          "purl": "pkg:npm/%40mcptoolshop/site-theme",
+          "specifier": "@mcptoolshop/site-theme/components/Section.astro",
+          "typeOnly": false
+        },
+        {
+          "form": "import",
+          "line": 6,
+          "names": [
+            {
+              "name": "default"
+            }
+          ],
+          "purl": "pkg:npm/%40mcptoolshop/site-theme",
+          "specifier": "@mcptoolshop/site-theme/components/FeatureGrid.astro",
+          "typeOnly": false
+        },
+        {
+          "form": "import",
+          "line": 7,
+          "names": [
+            {
+              "name": "default"
+            }
+          ],
+          "purl": "pkg:npm/%40mcptoolshop/site-theme",
+          "specifier": "@mcptoolshop/site-theme/components/DataTable.astro",
+          "typeOnly": false
+        },
+        {
+          "form": "import",
+          "line": 8,
+          "names": [
+            {
+              "name": "default"
+            }
+          ],
+          "purl": "pkg:npm/%40mcptoolshop/site-theme",
+          "specifier": "@mcptoolshop/site-theme/components/CodeCardGrid.astro",
+          "typeOnly": false
+        },
+        {
+          "form": "import",
+          "line": 9,
+          "names": [
+            {
+              "name": "default"
+            }
+          ],
+          "purl": "pkg:npm/%40mcptoolshop/site-theme",
+          "specifier": "@mcptoolshop/site-theme/components/ApiList.astro",
+          "typeOnly": false
+        }
+      ],
       "importOrder": [
         "site/src/styles/global.css",
         "site/src/site-config.ts"
@@ -18440,11 +18731,38 @@
         "site/src/site-config.ts",
         "site/src/styles/global.css"
       ],
+      "packages": [
+        {
+          "manifest": "site/package.json",
+          "purl": "pkg:npm/%40mcptoolshop/site-theme"
+        }
+      ],
       "path": "site/src/pages/index.astro"
     },
     {
       "constantOnly": true,
       "hash": "846b5f2780a7a364b12562e607359657d1c6b3fc5f0407b48d5c53c6b07a6af6",
+      "importNames": [
+        {
+          "form": "import",
+          "line": 1,
+          "names": [
+            {
+              "name": "SiteConfig",
+              "type": true
+            }
+          ],
+          "purl": "pkg:npm/%40mcptoolshop/site-theme",
+          "specifier": "@mcptoolshop/site-theme",
+          "typeOnly": true
+        }
+      ],
+      "packages": [
+        {
+          "manifest": "site/package.json",
+          "purl": "pkg:npm/%40mcptoolshop/site-theme"
+        }
+      ],
       "path": "site/src/site-config.ts"
     },
     {

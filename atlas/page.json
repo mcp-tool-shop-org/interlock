@@ -35,21 +35,23 @@
   "changes": {
     "fileCounts": {
       "added": 0,
-      "changed": 11,
+      "assigned": 0,
+      "changed": 2,
       "moved": 0,
-      "parts": 3,
-      "removed": 0
+      "parts": 2,
+      "removed": 0,
+      "unassigned": 0
     },
     "items": [
       {
         "kind": "counts",
-        "sentence": "Nothing structural changed since 2026-11-11; 11 files changed content.",
+        "sentence": "Nothing structural changed since 2026-12-05; 2 files changed content.",
         "subjects": []
       }
     ],
     "since": {
-      "commit": "0c48a09442d5c0f468bd27f09f6be005b0611891",
-      "generatedAt": "2026-11-11T22:19:56.062Z"
+      "commit": "fef47053980278504dedd90215985f801c7171c4",
+      "generatedAt": "2026-12-05T18:37:58.368Z"
     },
     "unchanged": true
   },
@@ -57,7 +59,7 @@
     {
       "a": "site/src/site-config.ts",
       "b": "src/interlock/__init__.py",
-      "either": 15,
+      "either": 18,
       "partLabels": [
         null,
         "src"
@@ -70,33 +72,33 @@
       "shared": 14
     },
     {
-      "a": "src/interlock/importers/remote.py",
-      "b": "src/interlock/receipt.py",
-      "either": 7,
+      "a": "src/switchyard/adapters/openvino.py",
+      "b": "tests/test_openvino_adapter.py",
+      "either": 24,
       "partLabels": [
-        "src",
-        "src"
+        null,
+        "tests"
       ],
       "parts": [
-        "src",
-        "src"
+        null,
+        "tests"
       ],
-      "relation": "inside",
-      "shared": 4
+      "relation": "unassigned",
+      "shared": 17
     },
     {
-      "a": "src/interlock/receipt.py",
-      "b": "src/interlock/router/policy.py",
+      "a": "src/interlock/harness/fill.py",
+      "b": "tests/test_e5_preflight.py",
       "either": 9,
       "partLabels": [
         "src",
-        "src"
+        "tests"
       ],
       "parts": [
         "src",
-        "src"
+        "tests"
       ],
-      "relation": "inside",
+      "relation": "b-imports-a",
       "shared": 5
     },
     {
@@ -113,14 +115,30 @@
       ],
       "relation": "inside",
       "shared": 5
+    },
+    {
+      "a": "src/switchyard/harness/receipts.py",
+      "b": "src/switchyard/receipt.py",
+      "either": 13,
+      "partLabels": [
+        null,
+        null
+      ],
+      "parts": [
+        null,
+        null
+      ],
+      "relation": "unassigned",
+      "shared": 7
     }
   ],
   "changesTogetherNote": [
+    "1 file changed together with its own test, as expected.",
     "Confidence is low: fewer than 25 source files reach 10 revisions in the window.",
-    "Window: 180 days; a pair counts from 3 shared commits, since 4 source files reach 10 revisions; the floor rises to 10 when 25 do."
+    "Window: 180 days; a pair counts from 3 shared commits, since 16 source files reach 10 revisions; the floor rises to 10 when 25 do."
   ],
-  "changesTogetherWithTests": 0,
-  "commit": "fef47053980278504dedd90215985f801c7171c4",
+  "changesTogetherWithTests": 1,
+  "commit": "6f646ff201e29d21d81560c4f25d953e6df5ea7f",
   "defaultBranch": "main",
   "derived": "10 parts, mostly Python (123 files), CSS (2), TypeScript (2), Astro (1), JavaScript (1) and shell (1). Work enters through 5 doors; the busiest is CI, which reaches 3 parts. It publishes to PyPI. It deploys a site to GitHub Pages. People run interlock.",
   "doors": [
@@ -238,7 +256,7 @@
       "runsCount": 0,
       "runsMore": 0,
       "sends": [
-        "scans code with CodeQL"
+        "uploads a SARIF report to code scanning"
       ],
       "stages": [],
       "triggers": [
@@ -284,9 +302,9 @@
       "to": "src"
     }
   ],
-  "engine": "1.26.0",
+  "engine": "1.28.0",
   "generated": [],
-  "generatedAt": "2026-12-05T18:37:58.368Z",
+  "generatedAt": "2026-12-05T19:45:06.793Z",
   "limits": [
     "1 import site names a declared dependency that shares its name with a local module (openvino); it is read as the dependency, which is not in this repository.",
     "5 writes and 6 reads use paths built at run time and are not named here.",
