@@ -136,11 +136,66 @@ def check_tree(root: Path, *, host_port: bool = False) -> list[str]:
         for index, row in enumerate(rows):
             try:
                 validate_row(row, host_port=host_port)
+                _check_tree_clean(row)
             except ReceiptError as exc:
                 label = row.get("id") if isinstance(row, dict) else None
                 where = f"{path}#{label or index}"
                 problems.append(f"{where}: {exc}")
+    problems.extend(_check_run_records_clean(root))
     return problems
+
+
+def _check_run_records_clean(root: Path) -> list[str]:
+    """Refuse a run receipt taken from a dirty tree (issue #73, sub-behavior e).
+
+    The run receipts (``receipts/<run_id>.jsonl``) are not routing rows, and
+    ``check`` does not schema-validate them (an E4b header or an analysis line is
+    not a row). This pass reads only one field: a row whose ``settings.tree_clean``
+    is false was produced by ``--allow-dirty`` and must not stand, so ``check``
+    refuses it. Such rows are already kept out of the routing table, so ``route``
+    never sees them; this makes the dirty run visible at ``check`` time.
+    """
+
+    problems: list[str] = []
+    receipts = root / "receipts"
+    if not receipts.is_dir():
+        return problems
+    for path in sorted(receipts.rglob("*.jsonl")):
+        try:
+            rows = load_jsonl(path)
+        except (json.JSONDecodeError, UnicodeDecodeError, ReceiptError):
+            # A run receipt is not schema-validated by check (it holds E4b headers and analysis lines, not
+            # just rows), so a malformed or half-written one is not this pass's concern: it only reads
+            # tree_clean from rows that parse. The table and the .json receipts carry the validation.
+            continue
+        for index, row in enumerate(rows):
+            try:
+                _check_tree_clean(row)
+            except ReceiptError as exc:
+                label = row.get("id") if isinstance(row, dict) else None
+                problems.append(f"{path}#{label or index}: {exc}")
+    return problems
+
+
+def _check_tree_clean(row: dict) -> None:
+    """Refuse a receipt from a dirty tree (issue #73).
+
+    A run started with ``--allow-dirty`` records ``settings.tree_clean: false``
+    on every row. ``interlock check`` refuses it, so a measurement taken from an
+    uncommitted tree never routes. A row with no such field (one written before
+    the guard, or one whose tree was clean) is accepted.
+    """
+
+    if not isinstance(row, dict):
+        return
+    settings = row.get("settings")
+    if isinstance(settings, dict) and settings.get("tree_clean") is False:
+        row_id = row.get("id") if isinstance(row.get("id"), str) else None
+        prefix = f"{row_id}: " if row_id else ""
+        raise ReceiptError(
+            f"{prefix}tree_clean is false; this receipt was taken from a dirty working tree "
+            "(run with --allow-dirty). Re-run from a committed tree before it can route"
+        )
 
 
 def receipt_paths(root: Path) -> list[Path]:
