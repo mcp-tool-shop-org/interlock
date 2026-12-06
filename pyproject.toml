@@ -28,7 +28,7 @@ dependencies = [
     "jsonschema==4.26.0",
     "nvidia-ml-py==13.615.71",
     "psutil==7.2.2",
-    "pyyaml==6.0.3",
+    "pyyaml==6.0.4",
 ]
 
 [project.optional-dependencies]
@@ -40,7 +40,7 @@ intel = [
 ]
 # NVIDIA NeMo Relay for `--trace relay` (the interlock-relay experiment, stage 0). Nothing imports it otherwise.
 relay = [
-    "nemo-relay==0.11.0",
+    "nemo-relay==0.11.2",
 ]
 
 [project.scripts]
@@ -48,10 +48,10 @@ interlock = "interlock.cli:main"
 
 [dependency-groups]
 dev = [
-    "hypothesis==6.170.13",
+    "hypothesis==6.170.27",
     "pytest==9.2.0",
     "pytest-cov==7.1.0",
-    "ruff==0.17.3",
+    "ruff==0.17.6",
     "tokenizers==0.22.2",
 ]
 # Atheris publishes manylinux wheels only. It stays out of default-groups so
