@@ -6,6 +6,7 @@ The row is validated before it is written.
 
 from __future__ import annotations
 
+import contextvars
 import json
 import os
 import threading
@@ -23,6 +24,44 @@ from interlock.receipt import CAPABILITY_OUTCOMES, MEASUREMENT_OUTCOMES, load_js
 PARITY_MIN = 0.999
 
 DEVICE_LOST_NOTE = "this device can't do this setting"
+
+# The dirty-checkout guard (issue #73) sets this for the duration of a real run,
+# so every row the run writes records the HEAD it measured and whether the
+# tracked tree was clean. ``interlock check`` refuses a row whose tree_clean is
+# false. A dry-run and a library call that never set it stamp nothing.
+_RUN_TREE_STATE: contextvars.ContextVar[dict | None] = contextvars.ContextVar("interlock_run_tree_state", default=None)
+
+
+def set_run_tree_state(state: dict | None):
+    """Record the run's HEAD and tree_clean so :func:`write_receipt` stamps each row.
+
+    ``state`` is ``{"head_commit": <40-hex>, "tree_clean": bool}`` (``allow_dirty``
+    is ignored here; it lives on the run marker). Returns the token to reset with.
+    """
+
+    return _RUN_TREE_STATE.set(state)
+
+
+def reset_run_tree_state(token) -> None:
+    _RUN_TREE_STATE.reset(token)
+
+
+def _stamp_tree_state(rows: list[dict]) -> None:
+    """Record head_commit and tree_clean in each row's settings for the active run.
+
+    An already-stamped row is left as it is (a flush then a final write both pass
+    through here). A row with no settings is skipped; every routing row has one.
+    """
+
+    state = _RUN_TREE_STATE.get()
+    if not state:
+        return
+    for row in rows:
+        settings = row.get("settings")
+        if not isinstance(settings, dict):
+            continue
+        settings.setdefault("head_commit", state.get("head_commit"))
+        settings.setdefault("tree_clean", state.get("tree_clean"))
 
 
 def _blank_latency() -> dict:
@@ -244,6 +283,7 @@ def write_receipt(root: Path, run_id: str, rows: list[dict]) -> Path:
     """Write ``receipts/<run_id>.jsonl`` without touching the table."""
 
     mark_debug_rows(root, run_id, rows)
+    _stamp_tree_state(rows)
     for row in rows:
         validate_row(row)
     receipts = root / "receipts"
@@ -404,10 +444,19 @@ def _cosine(left: list[float], right: list[float]) -> float | None:
     return dot / ((left_norm ** 0.5) * (right_norm ** 0.5))
 
 
+def _dirty_tree_row(row: dict) -> bool:
+    """A row from a run started with --allow-dirty (issue #73): settings.tree_clean is false."""
+
+    settings = row.get("settings")
+    return isinstance(settings, dict) and settings.get("tree_clean") is False
+
+
 def _append_table(root: Path, rows: list[dict]) -> None:
     # The one way into the table: a descriptive, aborted or traced row never takes it (amendment v3.2).
+    # A dirty-tree row (--allow-dirty, issue #73) never takes it either: interlock check refuses it, and a
+    # measurement from an uncommitted tree must not route. It stays in the receipt as the record.
     rows = [row for row in rows if row.get("descriptive") is not True and row.get("aborted") is not True
-            and not _is_traced_row(row)]
+            and not _is_traced_row(row) and not _dirty_tree_row(row)]
     table = root / "table" / "routing.jsonl"
     if not (table.is_file() or (root / "table").is_dir()):
         return

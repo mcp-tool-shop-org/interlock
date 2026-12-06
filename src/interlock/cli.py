@@ -125,6 +125,12 @@ def main(argv: list[str] | None = None) -> int:
     run.add_argument("--run-id")
     run.add_argument("--notes", default="")
     run.add_argument("--dry-run", action="store_true")
+    run.add_argument(
+        "--allow-dirty",
+        action="store_true",
+        help="run even though a tracked path (src/, experiments/, pyproject.toml, uv.lock) has uncommitted "
+        "changes. The run records that it was used and is marked tree_clean: false, so interlock check refuses it",
+    )
     run.add_argument("--pilot", action="store_true")
     run.add_argument(
         "--no-watchdog",
@@ -546,6 +552,7 @@ def _cmd_run(args: argparse.Namespace) -> int:
     from interlock.harness.ollama_serve import ServeError
     from interlock.harness.runner import RunnerError, dry_run, heartbeat_path, parse_models, parse_quants, run_spec
     from interlock.harness.spec import SpecError, load_spec
+    from interlock.harness.tree_guard import TreeGuardError
     from interlock.paths import PathsConfigError
 
     try:
@@ -595,6 +602,7 @@ def _cmd_run(args: argparse.Namespace) -> int:
             quants=quants,
             host_ram_projection=getattr(args, "host_ram_projection", None),
             host_ram_safety=getattr(args, "host_ram_safety", None),
+            allow_dirty=getattr(args, "allow_dirty", False),
         )
     except (
         AdapterError,
@@ -606,6 +614,7 @@ def _cmd_run(args: argparse.Namespace) -> int:
         LinuxCudaError,
         PathsConfigError,
         ServeError,
+        TreeGuardError,
         OSError,
     ) as exc:
         print(str(exc), file=sys.stderr)
