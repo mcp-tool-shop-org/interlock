@@ -60,12 +60,15 @@ from interlock.harness.receipts import (
     environment,
     import_receipt,
     measured_row,
+    reset_run_tree_state,
+    set_run_tree_state,
     write_receipt,
     write_run,
 )
 from interlock.harness.spec import SpecError, load_spec
 from interlock.harness.steady import BlockPlan, SlotStream, UntilSteady, call_metric, warmup_policy, warmup_trace
 from interlock.harness.timing import Slot, TimingError, aba_call, schedule, schedule_aba, summarize
+from interlock.harness.tree_guard import guard_run_tree, origin_main_ahead_warning
 from interlock.harness.watch import (
     BUILD_GUARD_PCT,
     COMPILE_CEILING_S,
@@ -2261,18 +2264,30 @@ def run_spec(
     quants: list[str] | None = None,
     host_ram_projection: str | None = None,
     host_ram_safety: str | float | None = None,
+    allow_dirty: bool = False,
+    on_warning=None,
 ) -> list[dict]:
     """Run a committed spec. Every refusal lands before device contact.
 
-    The order is: interpreter, spec load, token flags, the committed blob,
-    the receipt-name collision, then the procedure. An interleaved spec builds
-    adapters and checks the card once. A fill-card spec checks the grant, the
-    heartbeat and an empty card before each model, and it does not read
-    ``arms``. ``run_interleaved`` re-checks the blob and flags and owns the
-    measurement; a completed interleaved run appends its rows to the routing
-    table. A fill-card run writes its receipt and does not import it.
+    The order is: interpreter, spec load, token flags, the committed blob, the
+    dirty-checkout guard, the receipt-name collision, then the procedure. An
+    interleaved spec builds adapters and checks the card once. A fill-card spec
+    checks the grant, the heartbeat and an empty card before each model, and it
+    does not read ``arms``. ``run_interleaved`` re-checks the blob and flags and
+    owns the measurement; a completed interleaved run appends its rows to the
+    routing table. A fill-card run writes its receipt and does not import it.
 
-    The run-start marker is written right after the receipt-name check, before
+    The dirty-checkout guard (issue #73) refuses a run whose tracked tree
+    (``src/``, ``experiments/``, ``pyproject.toml``, ``uv.lock``) has uncommitted
+    changes, naming the dirty files, unless ``allow_dirty`` is set. It ignores
+    untracked files and anything outside those paths. The run's HEAD and whether
+    the tree was clean are recorded on the run marker and on every receipt row;
+    with ``allow_dirty`` the marker also records that it was used, and every row
+    is ``tree_clean: false`` so ``interlock check`` refuses it. When
+    ``origin/main`` is ahead of HEAD, a warning (never a refusal) is passed to
+    ``on_warning`` if given, else printed to stderr.
+
+    The run-start marker is written right after the dirty-checkout guard, before
     the first adapter or card probe; a refusal before the run takes over
     removes it, so a run that never started cannot owe a rest.
     """
@@ -2333,6 +2348,15 @@ def run_spec(
         raise E4bError("--pilot is only for E4b")
     check_flags(spec, grant, npu_session, cpu_window)
     blob = require_unmodified(root, spec_path)
+    # The dirty-checkout guard (issue #73): refuse an uncommitted tracked tree (unless --allow-dirty),
+    # and warn when origin/main is ahead of HEAD. Both land before the marker and any device contact.
+    tree_record = guard_run_tree(root, allow_dirty=allow_dirty)
+    warning = origin_main_ahead_warning(root)
+    if warning:
+        if on_warning is not None:
+            on_warning(warning)
+        else:
+            print(warning, file=sys.stderr)
     stamp = date or datetime.date.today().isoformat()
     name = run_id or f"{spec['id'].lower()}-{stamp}"
     receipt = root / "receipts" / f"{name}.jsonl"
@@ -2364,7 +2388,12 @@ def run_spec(
         devices=devices,
         start=_iso(wall()),
     )
+    marker.note_tree(tree_record)
     marker.write()
+    # Every row this run writes records the HEAD and tree_clean; interlock check refuses tree_clean false.
+    tree_token = set_run_tree_state(
+        {"head_commit": tree_record["head_commit"], "tree_clean": tree_record["tree_clean"]}
+    )
     try:
         if spec.get("platform") == "linux-cuda":
             from interlock.harness.linux_cuda import (
@@ -2499,5 +2528,6 @@ def run_spec(
             finally:
                 release(adapters)
     finally:
+        reset_run_tree_state(tree_token)
         if not marker.entered:
             marker.discard()
