@@ -648,7 +648,7 @@
           "path": "codecov.yml"
         },
         {
-          "hash": "0e3715f022bd40eb53ec5ed6d96c6c6448c72b9d1d6754f6fe461699fdc445b6",
+          "hash": "38329cd0bec3d6cfad0808b9319f670fc30d7414ed5b18c4bab8f5d8079b622d",
           "path": "pyproject.toml"
         },
         {
@@ -1938,75 +1938,75 @@
             {
               "in": "_take_min_metrics",
               "kind": "raise",
-              "line": 276
+              "line": 282
             },
             {
               "in": "_take_min_metrics",
               "kind": "except",
-              "line": 280
+              "line": 286
             },
             {
               "in": "_take_min_metrics",
               "kind": "raise",
-              "line": 281
+              "line": 287
             },
             {
               "in": "_refuse_duplicate_ids",
               "kind": "raise",
-              "line": 360
+              "line": 366
             },
             {
               "in": "_merge_rebuild",
               "kind": "raise",
-              "line": 383
+              "line": 389
             },
             {
               "in": "_cmd_import",
               "kind": "except",
-              "line": 470
+              "line": 476
             },
             {
               "in": "_cmd_runs_quarantine",
               "kind": "except",
-              "line": 530
+              "line": 536
             },
             {
               "in": "_cmd_runs_quarantine",
               "kind": "except",
-              "line": 534
+              "line": 540
             },
             {
               "in": "_cmd_run",
               "kind": "except",
-              "line": 599
+              "line": 607
             },
             {
               "in": "_cmd_c2_sources",
               "kind": "except",
-              "line": 645
+              "line": 654
             },
             {
               "in": "_at_least_one",
               "kind": "except",
-              "line": 656
+              "line": 665
             },
             {
               "in": "_at_least_one",
               "kind": "raise",
-              "line": 657
+              "line": 666
             },
             {
               "in": "_at_least_one",
               "kind": "raise",
-              "line": 659
+              "line": 668
             },
             {
               "in": "_cmd_route",
               "kind": "except",
-              "line": 682
+              "line": 691
             }
           ],
-          "hash": "5e03caa1bbc89c0c4dd427cf74c17ebe1b59e1a09d71cd6c9b3dff856ef8081f",
+          "hash": "5ac015673fa0e1e59f59e22e7581c1e0024cab4636850913606723e19bba045d",
           "importOrder": [
             "src/interlock/receipt.py",
             "src/interlock/tasks.py",
@@ -2027,6 +2027,7 @@
             "src/interlock/harness/ollama_serve.py",
             "src/interlock/harness/runner.py",
             "src/interlock/harness/spec.py",
+            "src/interlock/harness/tree_guard.py",
             "src/interlock/paths.py",
             "src/interlock/ollama_supervisor.py"
           ],
@@ -2041,6 +2042,7 @@
             "src/interlock/harness/receipts.py",
             "src/interlock/harness/runner.py",
             "src/interlock/harness/spec.py",
+            "src/interlock/harness/tree_guard.py",
             "src/interlock/importers/assemble.py",
             "src/interlock/importers/common.py",
             "src/interlock/importers/gaps.py",
@@ -2058,7 +2060,7 @@
             {
               "calls": [
                 {
-                  "line": 226,
+                  "line": 232,
                   "name": "TASKS",
                   "passed": true,
                   "target": {
@@ -2074,14 +2076,14 @@
             {
               "calls": [
                 {
-                  "line": 291,
+                  "line": 297,
                   "name": "check_tree",
                   "target": {
                     "file": "src/interlock/receipt.py"
                   }
                 },
                 {
-                  "line": 760,
+                  "line": 769,
                   "name": "receipt_paths",
                   "target": {
                     "file": "src/interlock/receipt.py"
@@ -2089,7 +2091,7 @@
                   "via": "_count_rows"
                 },
                 {
-                  "line": 762,
+                  "line": 771,
                   "name": "load_jsonl",
                   "target": {
                     "file": "src/interlock/receipt.py"
@@ -2105,35 +2107,35 @@
             {
               "calls": [
                 {
-                  "line": 307,
+                  "line": 313,
                   "name": "load_jsonl",
                   "target": {
                     "file": "src/interlock/receipt.py"
                   }
                 },
                 {
-                  "line": 311,
+                  "line": 317,
                   "name": "matches_device_filter",
                   "target": {
                     "file": "src/interlock/devices.py"
                   }
                 },
                 {
-                  "line": 316,
+                  "line": 322,
                   "name": "ladder_version",
                   "target": {
                     "file": "src/interlock/router/policy.py"
                   }
                 },
                 {
-                  "line": 327,
+                  "line": 333,
                   "name": "ttft_measured",
                   "target": {
                     "file": "src/interlock/router/policy.py"
                   }
                 },
                 {
-                  "line": 329,
+                  "line": 335,
                   "name": "throughput_measured",
                   "target": {
                     "file": "src/interlock/router/policy.py"
@@ -2149,7 +2151,7 @@
               "calls": [
                 {
                   "branch": "repeated",
-                  "line": 360,
+                  "line": 366,
                   "name": "ImportError_",
                   "target": {
                     "file": "src/interlock/importers/common.py"
@@ -2164,7 +2166,7 @@
             {
               "calls": [
                 {
-                  "line": 378,
+                  "line": 384,
                   "name": "load_jsonl",
                   "target": {
                     "file": "src/interlock/receipt.py"
@@ -2172,7 +2174,7 @@
                 },
                 {
                   "branch": "repeated",
-                  "line": 360,
+                  "line": 366,
                   "name": "ImportError_",
                   "target": {
                     "file": "src/interlock/importers/common.py"
@@ -2181,14 +2183,14 @@
                 },
                 {
                   "branch": "dropped and not allow_shrink",
-                  "line": 383,
+                  "line": 389,
                   "name": "ImportError_",
                   "target": {
                     "file": "src/interlock/importers/common.py"
                   }
                 },
                 {
-                  "line": 391,
+                  "line": 397,
                   "name": "_unique",
                   "target": {
                     "file": "src/interlock/importers/assemble.py"
@@ -2203,14 +2205,14 @@
             {
               "calls": [
                 {
-                  "line": 405,
+                  "line": 411,
                   "name": "load_jsonl",
                   "target": {
                     "file": "src/interlock/receipt.py"
                   }
                 },
                 {
-                  "line": 408,
+                  "line": 414,
                   "name": "import_remote_window",
                   "target": {
                     "file": "src/interlock/importers/remote.py"
@@ -2218,7 +2220,7 @@
                 },
                 {
                   "branch": "repeated",
-                  "line": 360,
+                  "line": 366,
                   "name": "ImportError_",
                   "target": {
                     "file": "src/interlock/importers/common.py"
@@ -2226,7 +2228,7 @@
                   "via": "_refuse_duplicate_ids"
                 },
                 {
-                  "line": 411,
+                  "line": 417,
                   "name": "_unique",
                   "target": {
                     "file": "src/interlock/importers/assemble.py"
@@ -2242,7 +2244,7 @@
               "calls": [
                 {
                   "branch": "args.remote_window and args.offers is None",
-                  "line": 405,
+                  "line": 411,
                   "name": "load_jsonl",
                   "target": {
                     "file": "src/interlock/receipt.py"
@@ -2251,7 +2253,7 @@
                 },
                 {
                   "branch": "args.remote_window and args.offers is None",
-                  "line": 408,
+                  "line": 414,
                   "name": "import_remote_window",
                   "target": {
                     "file": "src/interlock/importers/remote.py"
@@ -2260,7 +2262,7 @@
                 },
                 {
                   "branch": "args.remote_window and args.offers is None",
-                  "line": 360,
+                  "line": 366,
                   "name": "ImportError_",
                   "target": {
                     "file": "src/interlock/importers/common.py"
@@ -2269,7 +2271,7 @@
                 },
                 {
                   "branch": "args.remote_window and args.offers is None",
-                  "line": 411,
+                  "line": 417,
                   "name": "_unique",
                   "target": {
                     "file": "src/interlock/importers/assemble.py"
@@ -2277,28 +2279,28 @@
                   "via": "_import_remote_windows"
                 },
                 {
-                  "line": 435,
+                  "line": 441,
                   "name": "resolve_sources",
                   "target": {
                     "file": "src/interlock/importers/sources.py"
                   }
                 },
                 {
-                  "line": 436,
+                  "line": 442,
                   "name": "require_all_sources",
                   "target": {
                     "file": "src/interlock/importers/sources.py"
                   }
                 },
                 {
-                  "line": 437,
+                  "line": 443,
                   "name": "import_receipts",
                   "target": {
                     "file": "src/interlock/importers/assemble.py"
                   }
                 },
                 {
-                  "line": 378,
+                  "line": 384,
                   "name": "load_jsonl",
                   "target": {
                     "file": "src/interlock/receipt.py"
@@ -2307,7 +2309,7 @@
                 },
                 {
                   "branch": "dropped and not allow_shrink",
-                  "line": 383,
+                  "line": 389,
                   "name": "ImportError_",
                   "target": {
                     "file": "src/interlock/importers/common.py"
@@ -2315,7 +2317,7 @@
                   "via": "_merge_rebuild"
                 },
                 {
-                  "line": 391,
+                  "line": 397,
                   "name": "_unique",
                   "target": {
                     "file": "src/interlock/importers/assemble.py"
@@ -2323,28 +2325,28 @@
                   "via": "_merge_rebuild"
                 },
                 {
-                  "line": 448,
+                  "line": 454,
                   "name": "load_candidates",
                   "target": {
                     "file": "src/interlock/importers/gaps.py"
                   }
                 },
                 {
-                  "line": 458,
+                  "line": 464,
                   "name": "items",
                   "target": {
                     "file": "src/interlock/importers/sources.py"
                   }
                 },
                 {
-                  "line": 460,
+                  "line": 466,
                   "name": "render_gaps",
                   "target": {
                     "file": "src/interlock/importers/gaps.py"
                   }
                 },
                 {
-                  "line": 467,
+                  "line": 473,
                   "name": "write_atomic",
                   "target": {
                     "file": "src/interlock/harness/receipts.py"
@@ -2359,14 +2361,14 @@
             {
               "calls": [
                 {
-                  "line": 515,
+                  "line": 521,
                   "name": "list_runs",
                   "target": {
                     "file": "src/interlock/harness/lifecycle.py"
                   }
                 },
                 {
-                  "line": 515,
+                  "line": 521,
                   "name": "format_runs",
                   "target": {
                     "file": "src/interlock/harness/lifecycle.py"
@@ -2381,14 +2383,14 @@
             {
               "calls": [
                 {
-                  "line": 527,
+                  "line": 533,
                   "name": "read_git",
                   "target": {
                     "file": "src/interlock/harness/e4b.py"
                   }
                 },
                 {
-                  "line": 527,
+                  "line": 533,
                   "name": "capture_run",
                   "passed": true,
                   "target": {
@@ -2396,7 +2398,7 @@
                   }
                 },
                 {
-                  "line": 533,
+                  "line": 539,
                   "name": "quarantine_stray",
                   "target": {
                     "file": "src/interlock/harness/lifecycle.py"
@@ -2411,21 +2413,21 @@
             {
               "calls": [
                 {
-                  "line": 552,
+                  "line": 559,
                   "name": "parse_pairs",
                   "target": {
                     "file": "src/interlock/harness/e4b.py"
                   }
                 },
                 {
-                  "line": 553,
+                  "line": 560,
                   "name": "parse_models",
                   "target": {
                     "file": "src/interlock/harness/runner.py"
                   }
                 },
                 {
-                  "line": 554,
+                  "line": 561,
                   "name": "parse_quants",
                   "target": {
                     "file": "src/interlock/harness/runner.py"
@@ -2433,49 +2435,49 @@
                 },
                 {
                   "branch": "args.dry_run",
-                  "line": 556,
+                  "line": 563,
                   "name": "dry_run",
                   "target": {
                     "file": "src/interlock/harness/runner.py"
                   }
                 },
                 {
-                  "line": 559,
+                  "line": 566,
                   "name": "load_spec",
                   "target": {
                     "file": "src/interlock/harness/spec.py"
                   }
                 },
                 {
-                  "line": 563,
+                  "line": 570,
                   "name": "resolve_run_id",
                   "target": {
                     "file": "src/interlock/harness/lifecycle.py"
                   }
                 },
                 {
-                  "line": 575,
+                  "line": 582,
                   "name": "heartbeat_path",
                   "target": {
                     "file": "src/interlock/harness/runner.py"
                   }
                 },
                 {
-                  "line": 585,
+                  "line": 592,
                   "name": "real_seams",
                   "target": {
                     "file": "src/interlock/ollama_supervisor.py"
                   }
                 },
                 {
-                  "line": 584,
+                  "line": 591,
                   "name": "OllamaSupervisor",
                   "target": {
                     "file": "src/interlock/ollama_supervisor.py"
                   }
                 },
                 {
-                  "line": 576,
+                  "line": 583,
                   "name": "run_spec",
                   "target": {
                     "file": "src/interlock/harness/runner.py"
@@ -2490,7 +2492,7 @@
             {
               "calls": [
                 {
-                  "line": 619,
+                  "line": 628,
                   "name": "health_report",
                   "target": {
                     "file": "src/interlock/ollama_supervisor.py"
@@ -2505,35 +2507,35 @@
             {
               "calls": [
                 {
-                  "line": 635,
+                  "line": 644,
                   "name": "load_spec",
                   "target": {
                     "file": "src/interlock/harness/spec.py"
                   }
                 },
                 {
-                  "line": 638,
+                  "line": 647,
                   "name": "verify_c2_sources_live",
                   "target": {
                     "file": "src/interlock/harness/linux_cuda.py"
                   }
                 },
                 {
-                  "line": 640,
+                  "line": 649,
                   "name": "format_c2_sources_live",
                   "target": {
                     "file": "src/interlock/harness/linux_cuda.py"
                   }
                 },
                 {
-                  "line": 642,
+                  "line": 651,
                   "name": "resolve_c2_sources",
                   "target": {
                     "file": "src/interlock/harness/linux_cuda.py"
                   }
                 },
                 {
-                  "line": 644,
+                  "line": 653,
                   "name": "format_c2_sources",
                   "target": {
                     "file": "src/interlock/harness/linux_cuda.py"
@@ -2548,20 +2550,20 @@
             {
               "calls": [
                 {
-                  "line": 750,
+                  "line": 759,
                   "name": "read_text",
                   "target": null,
                   "via": "_load_jsonl"
                 },
                 {
-                  "line": 686,
+                  "line": 695,
                   "name": "Request",
                   "target": {
                     "file": "src/interlock/router/policy.py"
                   }
                 },
                 {
-                  "line": 703,
+                  "line": 712,
                   "name": "decide",
                   "target": {
                     "file": "src/interlock/router/policy.py"
@@ -2576,7 +2578,7 @@
             {
               "calls": [
                 {
-                  "line": 750,
+                  "line": 759,
                   "name": "read_text",
                   "target": null
                 }
@@ -2589,14 +2591,14 @@
             {
               "calls": [
                 {
-                  "line": 760,
+                  "line": 769,
                   "name": "receipt_paths",
                   "target": {
                     "file": "src/interlock/receipt.py"
                   }
                 },
                 {
-                  "line": 762,
+                  "line": 771,
                   "name": "load_jsonl",
                   "target": {
                     "file": "src/interlock/receipt.py"
@@ -7423,35 +7425,35 @@
             {
               "in": "touch",
               "kind": "except",
-              "line": 60
+              "line": 71
             },
             {
               "in": "close",
               "kind": "except",
-              "line": 70
+              "line": 81
             },
             {
               "in": "note_restart",
               "kind": "except",
-              "line": 79
+              "line": 90
             },
             {
               "in": "note_restart_disabled",
               "kind": "except",
-              "line": 90
+              "line": 101
             },
             {
               "in": "note_failure",
               "kind": "except",
-              "line": 101
+              "line": 112
             },
             {
               "in": "discard",
               "kind": "except",
-              "line": 112
+              "line": 123
             }
           ],
-          "hash": "2a588df11c8e34794b11fa5774a52a13b76c293229d4d1af665d5040a37b03c4",
+          "hash": "9cb35b4377a8f12fd8f6a2ada145bbe1e161f1a55ed47e75fcc7d83ea45bb01c",
           "importsFiles": [
             "src/interlock/receipt.py"
           ],
@@ -7688,6 +7690,8 @@
             "import_receipt",
             "mark_debug_rows",
             "measured_row",
+            "reset_run_tree_state",
+            "set_run_tree_state",
             "write_atomic",
             "write_receipt",
             "write_run"
@@ -7696,25 +7700,25 @@
             {
               "in": "_append_table",
               "kind": "raise",
-              "line": 419
+              "line": 468
             },
             {
               "in": "write_atomic",
               "kind": "except",
-              "line": 442
+              "line": 491
             },
             {
               "in": "write_atomic",
               "kind": "except",
-              "line": 445
+              "line": 494
             },
             {
               "in": "write_atomic",
               "kind": "raise",
-              "line": 447
+              "line": 496
             }
           ],
-          "hash": "b970992183e749161e6f7f5dfe2b72c412b8389d50902ea9067a6a1a51507264",
+          "hash": "8806bacd0e4654c3aeda3ef36ca2214c633cfc9b2ea8a993afaf1be6207917f3",
           "importsFiles": [
             "src/interlock/families.py",
             "src/interlock/harness/__init__.py",
@@ -7729,28 +7733,28 @@
             {
               "calls": [
                 {
-                  "line": 50,
+                  "line": 89,
                   "name": "npu_driver_version",
                   "target": {
                     "file": "src/interlock/harness/__init__.py"
                   }
                 },
                 {
-                  "line": 51,
+                  "line": 90,
                   "name": "dist_version",
                   "target": {
                     "file": "src/interlock/harness/__init__.py"
                   }
                 },
                 {
-                  "line": 54,
+                  "line": 93,
                   "name": "package_versions",
                   "target": {
                     "file": "src/interlock/harness/__init__.py"
                   }
                 },
                 {
-                  "line": 56,
+                  "line": 95,
                   "name": "igpu_shared_memory_override",
                   "target": {
                     "file": "src/interlock/harness/__init__.py"
@@ -7765,14 +7769,14 @@
             {
               "calls": [
                 {
-                  "line": 133,
+                  "line": 172,
                   "name": "stamp_family",
                   "target": {
                     "file": "src/interlock/families.py"
                   }
                 },
                 {
-                  "line": 134,
+                  "line": 173,
                   "name": "validate_row",
                   "target": {
                     "file": "src/interlock/receipt.py"
@@ -7787,14 +7791,14 @@
             {
               "calls": [
                 {
-                  "line": 168,
+                  "line": 207,
                   "name": "Summary",
                   "target": {
                     "file": "src/interlock/harness/timing.py"
                   }
                 },
                 {
-                  "line": 133,
+                  "line": 172,
                   "name": "stamp_family",
                   "target": {
                     "file": "src/interlock/families.py"
@@ -7802,7 +7806,7 @@
                   "via": "measured_row"
                 },
                 {
-                  "line": 134,
+                  "line": 173,
                   "name": "validate_row",
                   "target": {
                     "file": "src/interlock/receipt.py"
@@ -7819,14 +7823,14 @@
               "calls": [
                 {
                   "branch": "row.get(\"outcome\") not in CAPABILITY_OUTCOMES",
-                  "line": 201,
+                  "line": 240,
                   "name": "validate_row",
                   "target": {
                     "file": "src/interlock/receipt.py"
                   }
                 },
                 {
-                  "line": 213,
+                  "line": 252,
                   "name": "validate_row",
                   "target": {
                     "file": "src/interlock/receipt.py"
@@ -7841,14 +7845,14 @@
             {
               "calls": [
                 {
-                  "line": 248,
+                  "line": 288,
                   "name": "validate_row",
                   "target": {
                     "file": "src/interlock/receipt.py"
                   }
                 },
                 {
-                  "line": 438,
+                  "line": 487,
                   "name": "with_name",
                   "target": null,
                   "via": "write_atomic"
@@ -7862,14 +7866,14 @@
             {
               "calls": [
                 {
-                  "line": 275,
+                  "line": 315,
                   "name": "is_quarantined",
                   "target": {
                     "file": "src/interlock/harness/lifecycle.py"
                   }
                 },
                 {
-                  "line": 278,
+                  "line": 318,
                   "name": "load_jsonl",
                   "target": {
                     "file": "src/interlock/receipt.py"
@@ -7877,7 +7881,7 @@
                 },
                 {
                   "branch": "row.get(\"outcome\") not in CAPABILITY_OUTCOMES",
-                  "line": 201,
+                  "line": 240,
                   "name": "validate_row",
                   "target": {
                     "file": "src/interlock/receipt.py"
@@ -7885,7 +7889,7 @@
                   "via": "for_table"
                 },
                 {
-                  "line": 213,
+                  "line": 252,
                   "name": "validate_row",
                   "target": {
                     "file": "src/interlock/receipt.py"
@@ -7893,13 +7897,13 @@
                   "via": "for_table"
                 },
                 {
-                  "line": 438,
+                  "line": 487,
                   "name": "with_name",
                   "target": null,
                   "via": "write_atomic"
                 },
                 {
-                  "line": 415,
+                  "line": 464,
                   "name": "load_jsonl",
                   "target": {
                     "file": "src/interlock/receipt.py"
@@ -7907,7 +7911,7 @@
                   "via": "_append_table"
                 },
                 {
-                  "line": 289,
+                  "line": 329,
                   "name": "append_aborted_runs",
                   "target": {
                     "file": "src/interlock/importers/gaps.py"
@@ -7922,7 +7926,7 @@
             {
               "calls": [
                 {
-                  "line": 348,
+                  "line": 388,
                   "name": "load_jsonl",
                   "target": {
                     "file": "src/interlock/receipt.py"
@@ -7931,7 +7935,7 @@
                 },
                 {
                   "branch": "row.get(\"outcome\") not in CAPABILITY_OUTCOMES",
-                  "line": 201,
+                  "line": 240,
                   "name": "validate_row",
                   "target": {
                     "file": "src/interlock/receipt.py"
@@ -7939,7 +7943,7 @@
                   "via": "for_table"
                 },
                 {
-                  "line": 213,
+                  "line": 252,
                   "name": "validate_row",
                   "target": {
                     "file": "src/interlock/receipt.py"
@@ -7947,13 +7951,13 @@
                   "via": "for_table"
                 },
                 {
-                  "line": 438,
+                  "line": 487,
                   "name": "with_name",
                   "target": null,
                   "via": "write_atomic"
                 },
                 {
-                  "line": 302,
+                  "line": 342,
                   "name": "load_jsonl",
                   "target": {
                     "file": "src/interlock/receipt.py"
@@ -7968,7 +7972,7 @@
             {
               "calls": [
                 {
-                  "line": 348,
+                  "line": 388,
                   "name": "load_jsonl",
                   "target": {
                     "file": "src/interlock/receipt.py"
@@ -7983,14 +7987,14 @@
             {
               "calls": [
                 {
-                  "line": 415,
+                  "line": 464,
                   "name": "load_jsonl",
                   "target": {
                     "file": "src/interlock/receipt.py"
                   }
                 },
                 {
-                  "line": 438,
+                  "line": 487,
                   "name": "with_name",
                   "target": null,
                   "via": "write_atomic"
@@ -8004,7 +8008,7 @@
             {
               "calls": [
                 {
-                  "line": 438,
+                  "line": 487,
                   "name": "with_name",
                   "target": null,
                   "via": "write_atomic"
@@ -8018,7 +8022,7 @@
             {
               "calls": [
                 {
-                  "line": 438,
+                  "line": 487,
                   "name": "with_name",
                   "target": null
                 }
@@ -8053,27 +8057,22 @@
           "failurePaths": [
             {
               "kind": "except",
-              "line": 93
+              "line": 96
             },
             {
               "in": "parse_models",
               "kind": "raise",
-              "line": 151
+              "line": 154
             },
             {
               "in": "parse_quants",
               "kind": "raise",
-              "line": 162
+              "line": 165
             },
             {
               "in": "resolve_quants",
               "kind": "raise",
-              "line": 174
-            },
-            {
-              "in": "resolve_quants",
-              "kind": "raise",
-              "line": 176
+              "line": 177
             },
             {
               "in": "resolve_quants",
@@ -8081,164 +8080,159 @@
               "line": 179
             },
             {
-              "in": "resolve_models",
+              "in": "resolve_quants",
               "kind": "raise",
-              "line": 190
+              "line": 182
             },
             {
               "in": "resolve_models",
               "kind": "raise",
-              "line": 194
+              "line": 193
             },
             {
               "in": "resolve_models",
               "kind": "raise",
-              "line": 196
+              "line": 197
+            },
+            {
+              "in": "resolve_models",
+              "kind": "raise",
+              "line": 199
             },
             {
               "in": "dry_run",
               "kind": "raise",
-              "line": 211
+              "line": 214
             },
             {
               "in": "dry_run",
               "kind": "raise",
-              "line": 216
+              "line": 219
             },
             {
               "in": "dry_run",
               "kind": "raise",
-              "line": 224
+              "line": 227
             },
             {
               "in": "dry_run",
               "kind": "raise",
-              "line": 232
+              "line": 235
             },
             {
               "in": "run_interleaved",
               "kind": "raise",
-              "line": 460
+              "line": 463
             },
             {
               "in": "_halt",
               "kind": "except",
-              "line": 759
+              "line": 762
             },
             {
               "in": "_halt",
               "kind": "except",
-              "line": 770
+              "line": 773
             },
             {
               "in": "_end_block",
               "kind": "raise",
-              "line": 853
+              "line": 856
             },
             {
               "in": "_resume_after_repair",
               "kind": "except",
-              "line": 876
+              "line": 879
             },
             {
               "in": "_resume_after_repair",
               "kind": "raise",
-              "line": 882
+              "line": 885
             },
             {
               "in": "_resume_after_repair",
               "kind": "raise",
-              "line": 889
+              "line": 892
             },
             {
               "in": "run_interleaved",
               "kind": "except",
-              "line": 963
+              "line": 966
             },
             {
               "in": "run_interleaved",
               "kind": "except",
-              "line": 1014
+              "line": 1017
             },
             {
               "in": "run_interleaved",
               "kind": "raise",
-              "line": 1034
+              "line": 1037
             },
             {
               "in": "run_interleaved",
               "kind": "raise",
-              "line": 1064
+              "line": 1067
             },
             {
               "in": "run_interleaved",
               "kind": "raise",
-              "line": 1093
+              "line": 1096
             },
             {
               "in": "run_interleaved",
               "kind": "except",
-              "line": 1127
+              "line": 1130
             },
             {
               "in": "run_interleaved",
               "kind": "raise",
-              "line": 1131
+              "line": 1134
             },
             {
               "in": "run_interleaved",
               "kind": "raise",
-              "line": 1167
+              "line": 1170
             },
             {
               "in": "run_interleaved",
               "kind": "except",
-              "line": 1206
+              "line": 1209
             },
             {
               "in": "run_interleaved",
               "kind": "raise",
-              "line": 1212
+              "line": 1215
             },
             {
               "in": "_cpu_sample",
               "kind": "except",
-              "line": 1321
+              "line": 1324
             },
             {
               "in": "_summary",
               "kind": "raise",
-              "line": 1622
+              "line": 1625
             },
             {
               "in": "_session",
               "kind": "raise",
-              "line": 1823
+              "line": 1826
             },
             {
               "in": "_dataset_prompt",
               "kind": "raise",
-              "line": 1905
+              "line": 1908
             },
             {
               "in": "_dataset_prompt",
               "kind": "raise",
-              "line": 1928
+              "line": 1931
             },
             {
               "in": "_dataset_prompt",
               "kind": "except",
-              "line": 1944
-            },
-            {
-              "in": "_dataset_prompt",
-              "kind": "raise",
-              "line": 1945
-            },
-            {
-              "in": "_dataset_prompt",
-              "kind": "except",
-              "line": 1946
+              "line": 1947
             },
             {
               "in": "_dataset_prompt",
@@ -8247,18 +8241,23 @@
             },
             {
               "in": "_dataset_prompt",
-              "kind": "raise",
+              "kind": "except",
               "line": 1949
+            },
+            {
+              "in": "_dataset_prompt",
+              "kind": "raise",
+              "line": 1951
+            },
+            {
+              "in": "_dataset_prompt",
+              "kind": "raise",
+              "line": 1952
             },
             {
               "in": "_cache_dirs",
               "kind": "raise",
-              "line": 2016
-            },
-            {
-              "in": "onexc",
-              "kind": "except",
-              "line": 2041
+              "line": 2019
             },
             {
               "in": "onexc",
@@ -8266,44 +8265,34 @@
               "line": 2044
             },
             {
+              "in": "onexc",
+              "kind": "except",
+              "line": 2047
+            },
+            {
               "in": "_check_run_id",
               "kind": "raise",
-              "line": 2073
+              "line": 2076
             },
             {
               "in": "_refuse_repo_interpreter",
               "kind": "except",
-              "line": 2161
+              "line": 2164
             },
             {
               "in": "_refuse_repo_interpreter",
               "kind": "raise",
-              "line": 2163
+              "line": 2166
             },
             {
               "in": "_card_probe",
               "kind": "raise",
-              "line": 2187
+              "line": 2190
             },
             {
               "in": "_start_state",
               "kind": "except",
-              "line": 2211
-            },
-            {
-              "in": "run_spec",
-              "kind": "raise",
-              "line": 2290
-            },
-            {
-              "in": "run_spec",
-              "kind": "raise",
-              "line": 2294
-            },
-            {
-              "in": "run_spec",
-              "kind": "raise",
-              "line": 2301
+              "line": 2214
             },
             {
               "in": "run_spec",
@@ -8318,25 +8307,40 @@
             {
               "in": "run_spec",
               "kind": "raise",
-              "line": 2333
+              "line": 2316
             },
             {
               "in": "run_spec",
               "kind": "raise",
-              "line": 2340
+              "line": 2320
             },
             {
               "in": "run_spec",
               "kind": "raise",
-              "line": 2345
+              "line": 2324
             },
             {
               "in": "run_spec",
               "kind": "raise",
-              "line": 2464
+              "line": 2348
+            },
+            {
+              "in": "run_spec",
+              "kind": "raise",
+              "line": 2364
+            },
+            {
+              "in": "run_spec",
+              "kind": "raise",
+              "line": 2369
+            },
+            {
+              "in": "run_spec",
+              "kind": "raise",
+              "line": 2493
             }
           ],
-          "hash": "ba8109cb15bdf714f1d0a3a40e64eb0abbb787b833d5a2b41677708270449693",
+          "hash": "82d92233f24c576cee8217c22e0202a43db0993d3f2dbd8f79dfeb9db8c46487",
           "importsFiles": [
             "src/interlock/adapters/base.py",
             "src/interlock/adapters/offrig_calibrate.py",
@@ -8357,6 +8361,7 @@
             "src/interlock/harness/spec.py",
             "src/interlock/harness/steady.py",
             "src/interlock/harness/timing.py",
+            "src/interlock/harness/tree_guard.py",
             "src/interlock/harness/watch.py",
             "src/interlock/ollama_supervisor.py",
             "src/interlock/paths.py",
@@ -8368,7 +8373,7 @@
               "calls": [
                 {
                   "branch": "unknown",
-                  "line": 174,
+                  "line": 177,
                   "name": "SpecError",
                   "target": {
                     "file": "src/interlock/harness/spec.py"
@@ -8383,7 +8388,7 @@
             {
               "calls": [
                 {
-                  "line": 209,
+                  "line": 212,
                   "name": "load_spec",
                   "target": {
                     "file": "src/interlock/harness/spec.py"
@@ -8391,7 +8396,7 @@
                 },
                 {
                   "branch": "unknown",
-                  "line": 174,
+                  "line": 177,
                   "name": "SpecError",
                   "target": {
                     "file": "src/interlock/harness/spec.py"
@@ -8400,14 +8405,14 @@
                 },
                 {
                   "branch": "pilot and spec.get(\"id\") != \"E4b\"",
-                  "line": 224,
+                  "line": 227,
                   "name": "E4bError",
                   "target": {
                     "file": "src/interlock/harness/e4b.py"
                   }
                 },
                 {
-                  "line": 225,
+                  "line": 228,
                   "name": "require_unmodified",
                   "target": {
                     "file": "src/interlock/harness/lock.py"
@@ -8415,7 +8420,7 @@
                 },
                 {
                   "branch": "pilot",
-                  "line": 232,
+                  "line": 235,
                   "name": "E4bError",
                   "target": {
                     "file": "src/interlock/harness/e4b.py"
@@ -8423,7 +8428,7 @@
                 },
                 {
                   "branch": "spec.get(\"id\") == \"E4b\"",
-                  "line": 233,
+                  "line": 236,
                   "name": "resolve_pairs",
                   "target": {
                     "file": "src/interlock/harness/e4b.py"
@@ -8431,14 +8436,14 @@
                 },
                 {
                   "branch": "spec.get(\"id\") == \"E4b\"",
-                  "line": 234,
+                  "line": 237,
                   "name": "dry_text",
                   "target": {
                     "file": "src/interlock/harness/e4b.py"
                   }
                 },
                 {
-                  "line": 241,
+                  "line": 244,
                   "name": "warmup_policy",
                   "target": {
                     "file": "src/interlock/harness/steady.py"
@@ -8446,7 +8451,7 @@
                 },
                 {
                   "branch": "order == \"blocked\" and arm_ids is None",
-                  "line": 1517,
+                  "line": 1520,
                   "name": "schedule",
                   "target": {
                     "file": "src/interlock/harness/timing.py"
@@ -8455,7 +8460,7 @@
                 },
                 {
                   "branch": "order == \"aba\"",
-                  "line": 1482,
+                  "line": 1485,
                   "name": "schedule_aba",
                   "target": {
                     "file": "src/interlock/harness/timing.py"
@@ -8463,7 +8468,7 @@
                   "via": "_slots"
                 },
                 {
-                  "line": 1484,
+                  "line": 1487,
                   "name": "schedule",
                   "target": {
                     "file": "src/interlock/harness/timing.py"
@@ -8471,14 +8476,14 @@
                   "via": "_slots"
                 },
                 {
-                  "line": 380,
+                  "line": 383,
                   "name": "plan_argv",
                   "target": {
                     "file": "src/interlock/adapters/offrig_calibrate.py"
                   }
                 },
                 {
-                  "line": 396,
+                  "line": 399,
                   "name": "restart_policy_lines",
                   "target": {
                     "file": "src/interlock/ollama_supervisor.py"
@@ -8493,26 +8498,26 @@
             {
               "calls": [
                 {
-                  "line": 457,
+                  "line": 460,
                   "name": "require_unmodified",
                   "target": {
                     "file": "src/interlock/harness/lock.py"
                   }
                 },
                 {
-                  "line": 458,
+                  "line": 461,
                   "name": "load_spec",
                   "target": {
                     "file": "src/interlock/harness/spec.py"
                   }
                 },
                 {
-                  "line": 461,
+                  "line": 464,
                   "name": "resolve",
                   "target": null
                 },
                 {
-                  "line": 2102,
+                  "line": 2105,
                   "name": "assess_step",
                   "target": {
                     "file": "src/interlock/guards.py"
@@ -8520,7 +8525,7 @@
                   "via": "_guard_flags"
                 },
                 {
-                  "line": 465,
+                  "line": 468,
                   "name": "warmup_policy",
                   "target": {
                     "file": "src/interlock/harness/steady.py"
@@ -8528,7 +8533,7 @@
                 },
                 {
                   "branch": "order == \"aba\"",
-                  "line": 1482,
+                  "line": 1485,
                   "name": "schedule_aba",
                   "target": {
                     "file": "src/interlock/harness/timing.py"
@@ -8536,7 +8541,7 @@
                   "via": "_slots"
                 },
                 {
-                  "line": 1484,
+                  "line": 1487,
                   "name": "schedule",
                   "target": {
                     "file": "src/interlock/harness/timing.py"
@@ -8544,35 +8549,35 @@
                   "via": "_slots"
                 },
                 {
-                  "line": 474,
+                  "line": 477,
                   "name": "SlotStream",
                   "target": {
                     "file": "src/interlock/harness/steady.py"
                   }
                 },
                 {
-                  "line": 479,
+                  "line": 482,
                   "name": "BlockPlan",
                   "target": {
                     "file": "src/interlock/harness/steady.py"
                   }
                 },
                 {
-                  "line": 487,
+                  "line": 490,
                   "name": "UntilSteady",
                   "target": {
                     "file": "src/interlock/harness/steady.py"
                   }
                 },
                 {
-                  "line": 487,
+                  "line": 490,
                   "name": "SlotStream",
                   "target": {
                     "file": "src/interlock/harness/steady.py"
                   }
                 },
                 {
-                  "line": 510,
+                  "line": 513,
                   "name": "environment",
                   "target": {
                     "file": "src/interlock/harness/receipts.py"
@@ -8580,7 +8585,7 @@
                 },
                 {
                   "branch": "path.is_dir() and any(path.iterdir())",
-                  "line": 2016,
+                  "line": 2019,
                   "name": "GuardError",
                   "target": {
                     "file": "src/interlock/guards.py"
@@ -8588,65 +8593,65 @@
                   "via": "_cache_dirs"
                 },
                 {
-                  "line": 518,
+                  "line": 521,
                   "name": "WatchHooks",
                   "target": {
                     "file": "src/interlock/harness/watch.py"
                   }
                 },
                 {
-                  "line": 521,
+                  "line": 524,
                   "name": "set_per_arm",
                   "target": null
                 },
                 {
-                  "line": 524,
+                  "line": 527,
                   "name": "CompileTracker",
                   "target": {
                     "file": "src/interlock/adapters/base.py"
                   }
                 },
                 {
-                  "line": 528,
+                  "line": 531,
                   "name": "RunMarker",
                   "target": {
                     "file": "src/interlock/harness/marker.py"
                   }
                 },
                 {
-                  "line": 532,
+                  "line": 535,
                   "name": "restart",
                   "target": null
                 },
                 {
-                  "line": 2209,
+                  "line": 2212,
                   "name": "state_sampler",
                   "target": null,
                   "via": "_start_state"
                 },
                 {
-                  "line": 535,
+                  "line": 538,
                   "name": "BuildGuard",
                   "target": {
                     "file": "src/interlock/harness/watch.py"
                   }
                 },
                 {
-                  "line": 537,
+                  "line": 540,
                   "name": "read_bytes",
                   "target": {
                     "file": "src/interlock/harness/watch.py"
                   }
                 },
                 {
-                  "line": 783,
+                  "line": 786,
                   "name": "RunWatch",
                   "target": {
                     "file": "src/interlock/harness/watch.py"
                   }
                 },
                 {
-                  "line": 789,
+                  "line": 792,
                   "name": "RAM_STOP_PCT",
                   "passed": true,
                   "target": {
@@ -8654,7 +8659,7 @@
                   }
                 },
                 {
-                  "line": 906,
+                  "line": 909,
                   "name": "start",
                   "receiver": "RunWatch",
                   "target": {
@@ -8671,7 +8676,7 @@
             {
               "calls": [
                 {
-                  "line": 1231,
+                  "line": 1234,
                   "name": "failure_kind",
                   "target": {
                     "file": "src/interlock/ollama_supervisor.py"
@@ -8686,7 +8691,7 @@
             {
               "calls": [
                 {
-                  "line": 1363,
+                  "line": 1366,
                   "name": "NativeBinaryRejected",
                   "passed": true,
                   "target": {
@@ -8702,7 +8707,7 @@
             {
               "calls": [
                 {
-                  "line": 1380,
+                  "line": 1383,
                   "name": "CompileRejected",
                   "passed": true,
                   "target": {
@@ -8710,7 +8715,7 @@
                   }
                 },
                 {
-                  "line": 1382,
+                  "line": 1385,
                   "name": "compile_rejected_error",
                   "target": {
                     "file": "src/interlock/adapters/base.py"
@@ -8725,12 +8730,12 @@
             {
               "calls": [
                 {
-                  "line": 1388,
+                  "line": 1391,
                   "name": "partition",
                   "target": null
                 },
                 {
-                  "line": 1388,
+                  "line": 1391,
                   "name": "COMPILER_MESSAGE_MARKER",
                   "passed": true,
                   "target": {
@@ -8746,13 +8751,13 @@
             {
               "calls": [
                 {
-                  "line": 1388,
+                  "line": 1391,
                   "name": "partition",
                   "target": null,
                   "via": "compiler_message"
                 },
                 {
-                  "line": 1388,
+                  "line": 1391,
                   "name": "COMPILER_MESSAGE_MARKER",
                   "passed": true,
                   "target": {
@@ -8770,7 +8775,7 @@
               "calls": [
                 {
                   "branch": "order == \"blocked\" and arm_ids is None",
-                  "line": 1517,
+                  "line": 1520,
                   "name": "schedule",
                   "target": {
                     "file": "src/interlock/harness/timing.py"
@@ -8779,14 +8784,14 @@
                 },
                 {
                   "branch": "order == \"aba\"",
-                  "line": 1482,
+                  "line": 1485,
                   "name": "schedule_aba",
                   "target": {
                     "file": "src/interlock/harness/timing.py"
                   }
                 },
                 {
-                  "line": 1484,
+                  "line": 1487,
                   "name": "schedule",
                   "target": {
                     "file": "src/interlock/harness/timing.py"
@@ -8802,7 +8807,7 @@
               "calls": [
                 {
                   "branch": "order == \"aba\"",
-                  "line": 1482,
+                  "line": 1485,
                   "name": "schedule_aba",
                   "target": {
                     "file": "src/interlock/harness/timing.py"
@@ -8810,7 +8815,7 @@
                   "via": "_slots"
                 },
                 {
-                  "line": 1484,
+                  "line": 1487,
                   "name": "schedule",
                   "target": {
                     "file": "src/interlock/harness/timing.py"
@@ -8826,7 +8831,7 @@
             {
               "calls": [
                 {
-                  "line": 1910,
+                  "line": 1913,
                   "name": "roster_timeout",
                   "target": {
                     "file": "src/interlock/harness/count_budget.py"
@@ -8834,7 +8839,7 @@
                   "via": "_dataset_prompt"
                 },
                 {
-                  "line": 1921,
+                  "line": 1924,
                   "name": "fit_prompt_words",
                   "target": {
                     "file": "src/interlock/harness/e5.py"
@@ -8842,26 +8847,26 @@
                   "via": "_dataset_prompt"
                 },
                 {
-                  "line": 1923,
+                  "line": 1926,
                   "name": "unload",
                   "target": null,
                   "via": "_dataset_prompt"
                 },
                 {
                   "branch": "cold_tokens != tokens",
-                  "line": 1927,
+                  "line": 1930,
                   "name": "unload",
                   "target": null,
                   "via": "_dataset_prompt"
                 },
                 {
-                  "line": 1935,
+                  "line": 1938,
                   "name": "unload",
                   "target": null,
                   "via": "_dataset_prompt"
                 },
                 {
-                  "line": 1941,
+                  "line": 1944,
                   "name": "fit_prompt",
                   "target": {
                     "file": "src/interlock/harness/e5.py"
@@ -8869,7 +8874,7 @@
                   "via": "_dataset_prompt"
                 },
                 {
-                  "line": 1543,
+                  "line": 1546,
                   "name": "StepRequest",
                   "target": {
                     "file": "src/interlock/adapters/base.py"
@@ -8884,7 +8889,7 @@
             {
               "calls": [
                 {
-                  "line": 1564,
+                  "line": 1567,
                   "name": "StepRequest",
                   "target": {
                     "file": "src/interlock/adapters/base.py"
@@ -8900,14 +8905,14 @@
               "calls": [
                 {
                   "branch": "present and (len(set(present)) != 1 or len(present) != len(…",
-                  "line": 1622,
+                  "line": 1625,
                   "name": "TimingError",
                   "target": {
                     "file": "src/interlock/harness/timing.py"
                   }
                 },
                 {
-                  "line": 1624,
+                  "line": 1627,
                   "name": "summarize",
                   "target": {
                     "file": "src/interlock/harness/timing.py"
@@ -8922,14 +8927,14 @@
             {
               "calls": [
                 {
-                  "line": 1739,
+                  "line": 1742,
                   "name": "warmup_trace",
                   "target": {
                     "file": "src/interlock/harness/steady.py"
                   }
                 },
                 {
-                  "line": 1740,
+                  "line": 1743,
                   "name": "is_steady",
                   "target": null
                 }
@@ -8942,7 +8947,7 @@
             {
               "calls": [
                 {
-                  "line": 1769,
+                  "line": 1772,
                   "name": "aba_call",
                   "target": {
                     "file": "src/interlock/harness/timing.py"
@@ -8957,7 +8962,7 @@
             {
               "calls": [
                 {
-                  "line": 1910,
+                  "line": 1913,
                   "name": "roster_timeout",
                   "target": {
                     "file": "src/interlock/harness/count_budget.py"
@@ -8965,7 +8970,7 @@
                   "via": "_dataset_prompt"
                 },
                 {
-                  "line": 1921,
+                  "line": 1924,
                   "name": "fit_prompt_words",
                   "target": {
                     "file": "src/interlock/harness/e5.py"
@@ -8973,26 +8978,26 @@
                   "via": "_dataset_prompt"
                 },
                 {
-                  "line": 1923,
+                  "line": 1926,
                   "name": "unload",
                   "target": null,
                   "via": "_dataset_prompt"
                 },
                 {
                   "branch": "cold_tokens != tokens",
-                  "line": 1927,
+                  "line": 1930,
                   "name": "unload",
                   "target": null,
                   "via": "_dataset_prompt"
                 },
                 {
-                  "line": 1935,
+                  "line": 1938,
                   "name": "unload",
                   "target": null,
                   "via": "_dataset_prompt"
                 },
                 {
-                  "line": 1941,
+                  "line": 1944,
                   "name": "fit_prompt",
                   "target": {
                     "file": "src/interlock/harness/e5.py"
@@ -9000,7 +9005,7 @@
                   "via": "_dataset_prompt"
                 },
                 {
-                  "line": 1543,
+                  "line": 1546,
                   "name": "StepRequest",
                   "target": {
                     "file": "src/interlock/adapters/base.py"
@@ -9016,37 +9021,37 @@
             {
               "calls": [
                 {
-                  "line": 1910,
+                  "line": 1913,
                   "name": "roster_timeout",
                   "target": {
                     "file": "src/interlock/harness/count_budget.py"
                   }
                 },
                 {
-                  "line": 1921,
+                  "line": 1924,
                   "name": "fit_prompt_words",
                   "target": {
                     "file": "src/interlock/harness/e5.py"
                   }
                 },
                 {
-                  "line": 1923,
+                  "line": 1926,
                   "name": "unload",
                   "target": null
                 },
                 {
                   "branch": "cold_tokens != tokens",
-                  "line": 1927,
+                  "line": 1930,
                   "name": "unload",
                   "target": null
                 },
                 {
-                  "line": 1935,
+                  "line": 1938,
                   "name": "unload",
                   "target": null
                 },
                 {
-                  "line": 1941,
+                  "line": 1944,
                   "name": "fit_prompt",
                   "target": {
                     "file": "src/interlock/harness/e5.py"
@@ -9062,7 +9067,7 @@
               "calls": [
                 {
                   "branch": "path.is_dir() and any(path.iterdir())",
-                  "line": 2016,
+                  "line": 2019,
                   "name": "GuardError",
                   "target": {
                     "file": "src/interlock/guards.py"
@@ -9077,7 +9082,7 @@
             {
               "calls": [
                 {
-                  "line": 2102,
+                  "line": 2105,
                   "name": "assess_step",
                   "target": {
                     "file": "src/interlock/guards.py"
@@ -9093,7 +9098,7 @@
               "calls": [
                 {
                   "branch": "spec[\"procedure\"] == \"interleaved\"",
-                  "line": 2102,
+                  "line": 2105,
                   "name": "assess_step",
                   "target": {
                     "file": "src/interlock/guards.py"
@@ -9101,7 +9106,7 @@
                   "via": "_guard_flags"
                 },
                 {
-                  "line": 2125,
+                  "line": 2128,
                   "name": "assess_step",
                   "target": {
                     "file": "src/interlock/guards.py"
@@ -9116,14 +9121,14 @@
             {
               "calls": [
                 {
-                  "line": 2141,
+                  "line": 2144,
                   "name": "configured",
                   "target": {
                     "file": "src/interlock/paths.py"
                   }
                 },
                 {
-                  "line": 2141,
+                  "line": 2144,
                   "name": "HEARTBEAT_ENV",
                   "passed": true,
                   "target": {
@@ -9139,7 +9144,7 @@
             {
               "calls": [
                 {
-                  "line": 2148,
+                  "line": 2151,
                   "name": "for_engine",
                   "target": {
                     "file": "src/interlock/adapters/registry.py"
@@ -9154,12 +9159,12 @@
             {
               "calls": [
                 {
-                  "line": 2160,
+                  "line": 2163,
                   "name": "resolve",
                   "target": null
                 },
                 {
-                  "line": 2163,
+                  "line": 2166,
                   "name": "GuardError",
                   "target": {
                     "file": "src/interlock/guards.py"
@@ -9175,7 +9180,7 @@
               "calls": [
                 {
                   "branch": "not callable(probe)",
-                  "line": 2187,
+                  "line": 2190,
                   "name": "GuardError",
                   "target": {
                     "file": "src/interlock/guards.py"
@@ -9190,14 +9195,14 @@
             {
               "calls": [
                 {
-                  "line": 2194,
+                  "line": 2197,
                   "name": "require_heartbeat",
                   "target": {
                     "file": "src/interlock/guards.py"
                   }
                 },
                 {
-                  "line": 2195,
+                  "line": 2198,
                   "name": "require_card_empty",
                   "target": {
                     "file": "src/interlock/guards.py"
@@ -9212,7 +9217,7 @@
             {
               "calls": [
                 {
-                  "line": 2209,
+                  "line": 2212,
                   "name": "state_sampler",
                   "target": null
                 }
@@ -9225,13 +9230,13 @@
             {
               "calls": [
                 {
-                  "line": 2160,
+                  "line": 2163,
                   "name": "resolve",
                   "target": null,
                   "via": "_refuse_repo_interpreter"
                 },
                 {
-                  "line": 2163,
+                  "line": 2166,
                   "name": "GuardError",
                   "target": {
                     "file": "src/interlock/guards.py"
@@ -9239,7 +9244,7 @@
                   "via": "_refuse_repo_interpreter"
                 },
                 {
-                  "line": 2281,
+                  "line": 2296,
                   "name": "load_spec",
                   "target": {
                     "file": "src/interlock/harness/spec.py"
@@ -9247,7 +9252,7 @@
                 },
                 {
                   "branch": "unknown",
-                  "line": 174,
+                  "line": 177,
                   "name": "SpecError",
                   "target": {
                     "file": "src/interlock/harness/spec.py"
@@ -9255,14 +9260,14 @@
                   "via": "resolve_quants"
                 },
                 {
-                  "line": 2302,
+                  "line": 2317,
                   "name": "parse_host_ram_safety",
                   "target": {
                     "file": "src/interlock/harness/linux_cuda.py"
                   }
                 },
                 {
-                  "line": 2302,
+                  "line": 2317,
                   "name": "HostRamState",
                   "target": {
                     "file": "src/interlock/harness/linux_cuda.py"
@@ -9270,7 +9275,7 @@
                 },
                 {
                   "branch": "spec.get(\"id\") == \"E4b\"",
-                  "line": 2315,
+                  "line": 2330,
                   "name": "run_from_cli",
                   "target": {
                     "file": "src/interlock/harness/e4b.py"
@@ -9278,7 +9283,7 @@
                 },
                 {
                   "branch": "pilot",
-                  "line": 2333,
+                  "line": 2348,
                   "name": "E4bError",
                   "target": {
                     "file": "src/interlock/harness/e4b.py"
@@ -9286,7 +9291,7 @@
                 },
                 {
                   "branch": "spec[\"procedure\"] == \"interleaved\"",
-                  "line": 2102,
+                  "line": 2105,
                   "name": "assess_step",
                   "target": {
                     "file": "src/interlock/guards.py"
@@ -9294,7 +9299,7 @@
                   "via": "_guard_flags"
                 },
                 {
-                  "line": 2125,
+                  "line": 2128,
                   "name": "assess_step",
                   "target": {
                     "file": "src/interlock/guards.py"
@@ -9302,15 +9307,29 @@
                   "via": "check_flags"
                 },
                 {
-                  "line": 2335,
+                  "line": 2350,
                   "name": "require_unmodified",
                   "target": {
                     "file": "src/interlock/harness/lock.py"
                   }
                 },
                 {
+                  "line": 2353,
+                  "name": "guard_run_tree",
+                  "target": {
+                    "file": "src/interlock/harness/tree_guard.py"
+                  }
+                },
+                {
+                  "line": 2354,
+                  "name": "origin_main_ahead_warning",
+                  "target": {
+                    "file": "src/interlock/harness/tree_guard.py"
+                  }
+                },
+                {
                   "branch": "receipt.exists()",
-                  "line": 2340,
+                  "line": 2364,
                   "name": "GuardError",
                   "target": {
                     "file": "src/interlock/guards.py"
@@ -9318,7 +9337,7 @@
                 },
                 {
                   "branch": "root / \"logs\" / f\"{name}.{suffix}.jsonl\").exists(",
-                  "line": 2345,
+                  "line": 2369,
                   "name": "GuardError",
                   "over": "\"atof\", \"events\"",
                   "target": {
@@ -9326,19 +9345,27 @@
                   }
                 },
                 {
-                  "line": 2353,
+                  "line": 2377,
                   "name": "resolve",
                   "target": null
                 },
                 {
-                  "line": 2359,
+                  "line": 2383,
                   "name": "RunMarker",
                   "target": {
                     "file": "src/interlock/harness/marker.py"
                   }
                 },
                 {
-                  "line": 2367,
+                  "line": 2391,
+                  "name": "note_tree",
+                  "receiver": "RunMarker",
+                  "target": {
+                    "file": "src/interlock/harness/marker.py"
+                  }
+                },
+                {
+                  "line": 2392,
                   "name": "write",
                   "receiver": "RunMarker",
                   "target": {
@@ -9346,60 +9373,38 @@
                   }
                 },
                 {
-                  "line": 2382,
+                  "line": 2394,
+                  "name": "set_run_tree_state",
+                  "target": {
+                    "file": "src/interlock/harness/receipts.py"
+                  }
+                },
+                {
+                  "line": 2411,
                   "name": "validate_loopback_ollama_host",
                   "target": {
                     "file": "src/interlock/harness/linux_cuda.py"
                   }
                 },
                 {
-                  "line": 2386,
+                  "line": 2415,
                   "name": "probe_linux_gpu",
                   "target": {
                     "file": "src/interlock/harness/linux_cuda.py"
                   }
                 },
                 {
-                  "line": 2398,
+                  "line": 2427,
                   "name": "LinuxOllamaServer",
                   "target": {
                     "file": "src/interlock/harness/linux_cuda.py"
                   }
                 },
                 {
-                  "line": 2409,
+                  "line": 2438,
                   "name": "run_linux_spec",
                   "target": {
                     "file": "src/interlock/harness/linux_cuda.py"
-                  }
-                },
-                {
-                  "line": 2418,
-                  "name": "write_receipt",
-                  "target": {
-                    "file": "src/interlock/harness/receipts.py"
-                  }
-                },
-                {
-                  "line": 2423,
-                  "name": "close",
-                  "receiver": "RunMarker",
-                  "target": {
-                    "file": "src/interlock/harness/marker.py"
-                  }
-                },
-                {
-                  "line": 2431,
-                  "name": "for_engine",
-                  "target": {
-                    "file": "src/interlock/adapters/registry.py"
-                  }
-                },
-                {
-                  "line": 2435,
-                  "name": "quiet_fill_seams",
-                  "target": {
-                    "file": "src/interlock/harness/fill.py"
                   }
                 }
               ],
@@ -10458,6 +10463,59 @@
           ],
           "hash": "d32da389627e87f17a213605e3a669b762a218deaec0fbc035208293fc5d6c5f",
           "path": "src/interlock/harness/timing.py"
+        },
+        {
+          "exports": [
+            "guard_run_tree",
+            "origin_main_ahead",
+            "origin_main_ahead_warning",
+            "read_tree_state",
+            "tree_clean_of"
+          ],
+          "failurePaths": [
+            {
+              "in": "read_tree_state",
+              "kind": "raise",
+              "line": 55
+            },
+            {
+              "in": "guard_run_tree",
+              "kind": "raise",
+              "line": 82
+            },
+            {
+              "in": "origin_main_ahead",
+              "kind": "except",
+              "line": 109
+            },
+            {
+              "in": "_git_raw",
+              "kind": "except",
+              "line": 195
+            },
+            {
+              "in": "_git_raw",
+              "kind": "raise",
+              "line": 197
+            },
+            {
+              "in": "_git_raw",
+              "kind": "except",
+              "line": 198
+            },
+            {
+              "in": "_git_raw",
+              "kind": "raise",
+              "line": 199
+            },
+            {
+              "in": "_git_quiet",
+              "kind": "except",
+              "line": 212
+            }
+          ],
+          "hash": "fb557e18939b1cd6e0ee21da2423b5e502a8cfcadc74b7100944151443890af9",
+          "path": "src/interlock/harness/tree_guard.py"
         },
         {
           "exports": [
@@ -13137,160 +13195,175 @@
             {
               "in": "check_tree",
               "kind": "except",
-              "line": 139
+              "line": 140
+            },
+            {
+              "in": "_check_run_records_clean",
+              "kind": "except",
+              "line": 166
+            },
+            {
+              "in": "_check_run_records_clean",
+              "kind": "except",
+              "line": 174
+            },
+            {
+              "in": "_check_tree_clean",
+              "kind": "raise",
+              "line": 195
             },
             {
               "in": "_rows_in",
               "kind": "raise",
-              "line": 163
+              "line": 218
             },
             {
               "in": "load_jsonl",
               "kind": "except",
-              "line": 175
+              "line": 230
             },
             {
               "in": "load_jsonl",
               "kind": "raise",
-              "line": 176
+              "line": 231
             },
             {
               "in": "_check_device_lost",
               "kind": "raise",
-              "line": 234
+              "line": 289
             },
             {
               "in": "_check_device_lost",
               "kind": "raise",
-              "line": 236
+              "line": 291
             },
             {
               "in": "_reject_home_paths",
               "kind": "raise",
-              "line": 249
+              "line": 304
             },
             {
               "in": "_reject_home_paths",
               "kind": "raise",
-              "line": 251
+              "line": 306
             },
             {
               "in": "_reject_home_paths",
               "kind": "raise",
-              "line": 254
+              "line": 309
             },
             {
               "in": "_reject_home_paths",
               "kind": "raise",
-              "line": 256
+              "line": 311
             },
             {
               "in": "_check_interval",
               "kind": "raise",
-              "line": 317
+              "line": 372
             },
             {
               "in": "_check_family",
               "kind": "except",
-              "line": 324
+              "line": 379
             },
             {
               "in": "_check_family",
               "kind": "raise",
-              "line": 325
+              "line": 380
             },
             {
               "in": "_check_family",
               "kind": "raise",
-              "line": 329
+              "line": 384
             },
             {
               "in": "_check_family",
               "kind": "raise",
-              "line": 332
+              "line": 387
             },
             {
               "in": "_check_residency",
               "kind": "raise",
-              "line": 343
+              "line": 398
             },
             {
               "in": "_check_residency",
               "kind": "raise",
-              "line": 346
+              "line": 401
             },
             {
               "in": "_check_residency",
               "kind": "raise",
-              "line": 348
+              "line": 403
             },
             {
               "in": "_check_remote_device",
               "kind": "raise",
-              "line": 423
+              "line": 478
             },
             {
               "in": "_check_remote_device",
               "kind": "raise",
-              "line": 425
+              "line": 480
             },
             {
               "in": "_check_remote_device",
               "kind": "except",
-              "line": 428
+              "line": 483
             },
             {
               "in": "_check_remote_device",
               "kind": "raise",
-              "line": 429
+              "line": 484
             },
             {
               "in": "_check_remote_device",
               "kind": "raise",
-              "line": 431
+              "line": 486
             },
             {
               "in": "_check_remote_device",
               "kind": "raise",
-              "line": 437
+              "line": 492
             },
             {
               "in": "_check_remote_device",
               "kind": "raise",
-              "line": 443
+              "line": 498
             },
             {
               "in": "_check_remote_device",
               "kind": "except",
-              "line": 446
+              "line": 501
             },
             {
               "in": "_check_remote_device",
               "kind": "raise",
-              "line": 447
+              "line": 502
             },
             {
               "in": "_check_remote_device",
               "kind": "raise",
-              "line": 449
+              "line": 504
             },
             {
               "in": "_reject_unhashed_account_fields",
               "kind": "raise",
-              "line": 462
+              "line": 517
             },
             {
               "in": "_reject_unhashed_account_fields",
               "kind": "raise",
-              "line": 466
+              "line": 521
             },
             {
               "in": "_reject_unhashed_account_fields",
               "kind": "raise",
-              "line": 475
+              "line": 530
             }
           ],
-          "hash": "8cef5da114d44ca8ecf7ab3305296a53d6bd3d64ced543a540eb61fbcfe41565",
+          "hash": "1cd6fc2c4469cfdf07e0fe58b227aad699e42a97dab39f392d81bb1f1f6caefa",
           "importsFiles": [
             "src/interlock/devices.py",
             "src/interlock/families.py"
@@ -13300,7 +13373,7 @@
             {
               "calls": [
                 {
-                  "line": 419,
+                  "line": 474,
                   "name": "is_colab_device",
                   "target": {
                     "file": "src/interlock/devices.py"
@@ -13309,7 +13382,7 @@
                 },
                 {
                   "branch": "is_rig_check",
-                  "line": 427,
+                  "line": 482,
                   "name": "from_dict",
                   "target": {
                     "file": "src/interlock/devices.py"
@@ -13317,7 +13390,7 @@
                   "via": "_check_remote_device"
                 },
                 {
-                  "line": 435,
+                  "line": 490,
                   "name": "is_rig_device",
                   "target": {
                     "file": "src/interlock/devices.py"
@@ -13325,7 +13398,7 @@
                   "via": "_check_remote_device"
                 },
                 {
-                  "line": 441,
+                  "line": 496,
                   "name": "is_colab_device",
                   "target": {
                     "file": "src/interlock/devices.py"
@@ -13333,7 +13406,7 @@
                   "via": "_check_remote_device"
                 },
                 {
-                  "line": 445,
+                  "line": 500,
                   "name": "from_dict",
                   "target": {
                     "file": "src/interlock/devices.py"
@@ -13341,7 +13414,7 @@
                   "via": "_check_remote_device"
                 },
                 {
-                  "line": 323,
+                  "line": 378,
                   "name": "family_of",
                   "target": {
                     "file": "src/interlock/families.py"
@@ -13357,19 +13430,19 @@
             {
               "calls": [
                 {
-                  "line": 168,
+                  "line": 223,
                   "name": "is_file",
                   "target": null,
                   "via": "load_jsonl"
                 },
                 {
-                  "line": 170,
+                  "line": 225,
                   "name": "read_text",
                   "target": null,
                   "via": "load_jsonl"
                 },
                 {
-                  "line": 419,
+                  "line": 474,
                   "name": "is_colab_device",
                   "target": {
                     "file": "src/interlock/devices.py"
@@ -13378,7 +13451,7 @@
                 },
                 {
                   "branch": "is_rig_check",
-                  "line": 427,
+                  "line": 482,
                   "name": "from_dict",
                   "target": {
                     "file": "src/interlock/devices.py"
@@ -13386,7 +13459,7 @@
                   "via": "_check_remote_device"
                 },
                 {
-                  "line": 435,
+                  "line": 490,
                   "name": "is_rig_device",
                   "target": {
                     "file": "src/interlock/devices.py"
@@ -13394,7 +13467,7 @@
                   "via": "_check_remote_device"
                 },
                 {
-                  "line": 441,
+                  "line": 496,
                   "name": "is_colab_device",
                   "target": {
                     "file": "src/interlock/devices.py"
@@ -13402,7 +13475,7 @@
                   "via": "_check_remote_device"
                 },
                 {
-                  "line": 445,
+                  "line": 500,
                   "name": "from_dict",
                   "target": {
                     "file": "src/interlock/devices.py"
@@ -13410,7 +13483,7 @@
                   "via": "_check_remote_device"
                 },
                 {
-                  "line": 323,
+                  "line": 378,
                   "name": "family_of",
                   "target": {
                     "file": "src/interlock/families.py"
@@ -13426,12 +13499,32 @@
             {
               "calls": [
                 {
-                  "line": 168,
+                  "line": 223,
+                  "name": "is_file",
+                  "target": null,
+                  "via": "load_jsonl"
+                },
+                {
+                  "line": 225,
+                  "name": "read_text",
+                  "target": null,
+                  "via": "load_jsonl"
+                }
+              ],
+              "exported": false,
+              "invokedAtTopLevel": false,
+              "isDefaultExport": false,
+              "name": "_check_run_records_clean"
+            },
+            {
+              "calls": [
+                {
+                  "line": 223,
                   "name": "is_file",
                   "target": null
                 },
                 {
-                  "line": 170,
+                  "line": 225,
                   "name": "read_text",
                   "target": null
                 }
@@ -13444,7 +13537,7 @@
             {
               "calls": [
                 {
-                  "line": 323,
+                  "line": 378,
                   "name": "family_of",
                   "target": {
                     "file": "src/interlock/families.py"
@@ -13459,7 +13552,7 @@
             {
               "calls": [
                 {
-                  "line": 419,
+                  "line": 474,
                   "name": "is_colab_device",
                   "target": {
                     "file": "src/interlock/devices.py"
@@ -13467,28 +13560,28 @@
                 },
                 {
                   "branch": "is_rig_check",
-                  "line": 427,
+                  "line": 482,
                   "name": "from_dict",
                   "target": {
                     "file": "src/interlock/devices.py"
                   }
                 },
                 {
-                  "line": 435,
+                  "line": 490,
                   "name": "is_rig_device",
                   "target": {
                     "file": "src/interlock/devices.py"
                   }
                 },
                 {
-                  "line": 441,
+                  "line": 496,
                   "name": "is_colab_device",
                   "target": {
                     "file": "src/interlock/devices.py"
                   }
                 },
                 {
-                  "line": 445,
+                  "line": 500,
                   "name": "from_dict",
                   "target": {
                     "file": "src/interlock/devices.py"
@@ -14135,7 +14228,7 @@
       "origin": "authored",
       "outsidePlaces": [
         {
-          "reads": 48,
+          "reads": 49,
           "where": [
             "caller"
           ],
@@ -14170,21 +14263,35 @@
           "writes": 0
         },
         {
+          "reads": 1,
+          "where": [
+            "cwd:pyproject.toml"
+          ],
+          "writes": 0
+        },
+        {
           "reads": 3,
           "where": [
             "cwd:receipts/"
           ],
           "writes": 0
+        },
+        {
+          "reads": 1,
+          "where": [
+            "cwd:uv.lock"
+          ],
+          "writes": 0
         }
       ],
-      "outsideReads": 55,
+      "outsideReads": 58,
       "outsideWrites": 12,
       "role": "code",
       "testRunners": [
         "pytest",
         "python"
       ],
-      "testedBy": 59,
+      "testedBy": 60,
       "unresolvedSites": 0
     },
     {
@@ -14657,6 +14764,46 @@
             "src/interlock/devices.py"
           ],
           "path": "tests/test_devices.py",
+          "pytestStyle": true,
+          "testFramework": "pytest"
+        },
+        {
+          "exports": [
+            "test_a_deleted_tracked_file_is_dirty",
+            "test_a_dirty_tree_refusal_names_every_dirty_file",
+            "test_a_modified_tracked_path_refuses",
+            "test_a_rename_in_scope_reports_the_new_path",
+            "test_a_staged_tracked_change_is_dirty",
+            "test_b_changes_outside_the_tracked_paths_are_not_dirty",
+            "test_b_tracked_paths_is_the_documented_set",
+            "test_b_untracked_files_are_not_dirty",
+            "test_c_a_clean_run_records_head_and_tree_clean",
+            "test_c_the_persisted_receipt_carries_the_fields",
+            "test_d_allow_dirty_runs_and_records_it",
+            "test_d_guard_run_tree_returns_the_run_record_fields",
+            "test_e_a_clean_run_record_passes_check",
+            "test_e_a_dirty_row_never_enters_the_routing_table",
+            "test_e_a_malformed_run_receipt_is_not_a_tree_clean_problem",
+            "test_e_check_refuses_a_dirty_row_written_directly_to_the_table",
+            "test_e_check_refuses_a_dirty_run_receipt",
+            "test_f_no_origin_main_ref_is_silent",
+            "test_f_origin_main_ahead_warns_but_runs",
+            "test_f_origin_main_not_ahead_is_silent",
+            "test_f_the_warning_is_printed_to_stderr_without_a_handler",
+            "test_read_tree_state_refuses_a_non_sha_head",
+            "test_tree_clean_of_reads_both_shapes"
+          ],
+          "hash": "c3a5f4d854ddad19717085ac474b6815714600d2ebe77dc5b688066d3db63daf",
+          "importsFiles": [
+            "src/interlock/adapters/base.py",
+            "src/interlock/cli.py",
+            "src/interlock/harness/marker.py",
+            "src/interlock/harness/runner.py",
+            "src/interlock/harness/tree_guard.py",
+            "src/interlock/receipt.py",
+            "tests/support.py"
+          ],
+          "path": "tests/test_dirty_guard.py",
           "pytestStyle": true,
           "testFramework": "pytest"
         },
@@ -16890,12 +17037,12 @@
         {
           "boundary": "src",
           "depth": 0,
-          "files": 57
+          "files": 58
         },
         {
           "boundary": "tests",
           "depth": 0,
-          "files": 63
+          "files": 64
         },
         {
           "boundary": "scripts",
@@ -16976,7 +17123,7 @@
         {
           "config": "pyproject.toml",
           "coverage": true,
-          "files": 63,
+          "files": 64,
           "job": "test",
           "runner": "pytest",
           "step": "Test"
@@ -16984,7 +17131,7 @@
         {
           "config": "pyproject.toml",
           "coverage": true,
-          "files": 63,
+          "files": 64,
           "job": "test-py313",
           "runner": "pytest",
           "step": "Test"
@@ -16992,7 +17139,7 @@
         {
           "config": "pyproject.toml",
           "coverage": true,
-          "files": 63,
+          "files": 64,
           "job": "test-py314",
           "runner": "pytest",
           "step": "Test"
@@ -17337,7 +17484,7 @@
         {
           "boundary": "src",
           "depth": 0,
-          "files": 58
+          "files": 59
         }
       ],
       "readers": [],
@@ -17471,7 +17618,7 @@
         {
           "boundary": "src",
           "depth": 0,
-          "files": 51
+          "files": 52
         }
       ],
       "readers": [],
@@ -17520,8 +17667,8 @@
   ],
   "engine": "1.28.0",
   "generatedFrom": {
-    "commit": "6f646ff201e29d21d81560c4f25d953e6df5ea7f",
-    "tracked": 318
+    "commit": "a10fb4329e44a21da54d5defe1e130b86f75ebd4",
+    "tracked": 320
   },
   "landings": [
     {
@@ -17968,6 +18115,12 @@
         {
           "by": ".github/workflows/release.yml",
           "confidence": "config"
+        },
+        {
+          "by": "tests/test_dirty_guard.py",
+          "call": "literal",
+          "confidence": "ast",
+          "fromTests": true
         }
       ],
       "target": "pyproject.toml",
@@ -18170,6 +18323,17 @@
           "confidence": "config"
         }
       ],
+      "target": "src/interlock/harness/tree_guard.py",
+      "writers": []
+    },
+    {
+      "readers": [
+        {
+          "by": "pyproject.toml",
+          "call": "configuration",
+          "confidence": "config"
+        }
+      ],
       "target": "src/interlock/harness/watch.py",
       "writers": []
     },
@@ -18320,6 +18484,17 @@
           "confidence": "config"
         }
       ],
+      "target": "tests/test_dirty_guard.py",
+      "writers": []
+    },
+    {
+      "readers": [
+        {
+          "by": "pyproject.toml",
+          "call": "configuration",
+          "confidence": "config"
+        }
+      ],
       "target": "tests/test_fill_card_live.py",
       "writers": []
     },
@@ -18427,6 +18602,18 @@
       ],
       "target": "tests/test_run_path.py",
       "writers": []
+    },
+    {
+      "readers": [
+        {
+          "by": "tests/test_dirty_guard.py",
+          "call": "literal",
+          "confidence": "ast",
+          "fromTests": true
+        }
+      ],
+      "target": "uv.lock",
+      "writers": []
     }
   ],
   "manifests": [
@@ -18496,7 +18683,7 @@
   "packagesPublished": [],
   "submodules": [],
   "symlinks": [],
-  "testFiles": 95,
+  "testFiles": 96,
   "unassigned": [
     {
       "hash": "75850ad95072b8a51fa832b381c4cf6bfea4a3ba8456a242aec0ab79ff0db466",

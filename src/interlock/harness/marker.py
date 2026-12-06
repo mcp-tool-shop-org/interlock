@@ -45,6 +45,17 @@ class RunMarker:
         temporary.write_text(json.dumps(self._data, sort_keys=True) + "\n", encoding="utf-8")
         os.replace(temporary, self.path)
 
+    def note_tree(self, record: dict) -> None:
+        """The dirty-checkout record (issue #73): the HEAD, tree_clean, and whether --allow-dirty was used.
+
+        Run metadata, not a routing row. Written into the marker before the run
+        takes over, so a run killed from outside still shows what it started from.
+        """
+
+        self._data["head_commit"] = record.get("head_commit")
+        self._data["tree_clean"] = record.get("tree_clean")
+        self._data["allow_dirty"] = bool(record.get("allow_dirty"))
+
     def restart(self, start: str) -> None:
         """The run proper begins: the start is re-stamped."""
 
