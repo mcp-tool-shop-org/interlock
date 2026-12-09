@@ -2,6 +2,18 @@
 
 ## [Unreleased]
 
+## [1.0.13] - 2026-12-08
+
+### Added
+
+- `switchyard run` dirty-checkout guard (`interlock.harness.tree_guard`) over tracked `src/`, `experiments/`, `pyproject.toml`, and `uv.lock`, with `--allow-dirty` escape hatch and `tree_clean` receipt/check enforcement (#189).
+
+### Security & Maintenance
+
+- Upgrade `astro` (`^7.4.7`) and `filelock` (`>=4.3.0`) to clear dependency security advisories (#185), alongside grouped `uv`, `npm`, and SHA-pinned GitHub Actions updates (#183, #187, #188).
+- Pin Atlas to `1.28.0` and regenerate the structural map (#186).
+- Update `.github/workflows/release.yml` for immutable GitHub Releases (trigger on `v*` tag push, stage wheel/sdist/SLSA provenance into a draft release after PyPI publish, then seal).
+
 ## [1.0.12] - 2026-12-01
 
 - fix(openvino): refuse mismatched attention mask length in pool() (#119) (#179)
