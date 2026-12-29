@@ -9,7 +9,7 @@ import sys
 from datetime import date
 from pathlib import Path
 
-from interlock.receipt import check_tree, receipt_paths
+from interlock.receipt import check_tree_with_count
 from interlock.tasks import TASKS
 
 _ROUTE_EPILOG = """
@@ -294,8 +294,7 @@ def _take_min_metrics(argv: list[str]) -> tuple[list[str], dict[str, float]]:
 
 def _cmd_check(args: argparse.Namespace) -> int:
     root = args.root.resolve()
-    problems = check_tree(root, host_port=args.host_port)
-    count = _count_rows(root)
+    problems, count = check_tree_with_count(root, host_port=args.host_port)
     if problems:
         for problem in problems:
             print(problem, file=sys.stderr)
@@ -760,15 +759,3 @@ def _load_jsonl(path: Path) -> list[dict]:
         if line.strip():
             rows.append(json.loads(line))
     return rows
-
-
-def _count_rows(root: Path) -> int:
-    from interlock.receipt import load_jsonl
-
-    total = 0
-    for path in receipt_paths(root):
-        if path.suffix == ".jsonl":
-            total += len(load_jsonl(path))
-        else:
-            total += 1
-    return total

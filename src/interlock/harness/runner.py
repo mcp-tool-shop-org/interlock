@@ -88,7 +88,7 @@ from interlock.ollama_supervisor import (
     restart_policy_lines,
     retry_budget,
 )
-from interlock.paths import configured
+from interlock.paths import configured, guard_delete_target, safe_rmtree, validate_segment
 from interlock.receipt import CAPABILITY_OUTCOMES, validate_row
 
 try:  # the CPU-window evidence of ruling #36's addendum; never a step failure
@@ -1196,7 +1196,7 @@ def run_interleaved(
                     _resume_after_repair(slot, block_id, arm, pending[0], pending[1])
         finally:
             _unload(adapters, arms)
-            gone, failures = _drop_caches(cache_dirs)
+            gone, failures = _drop_caches(cache_dirs, root=root / "compile-cache")
             removed.update(gone)
             cache_report["failures"].update(failures)
         rows = _rows(partial=False, gone=removed)
@@ -2009,11 +2009,21 @@ def _cache_dirs(
 
     if spec.get("compile_cache") != "fresh":
         return {}
+    try:
+        validate_segment(run_id, label="run_id")
+    except ValueError as exc:
+        raise GuardError(f"REFUSED: {exc}") from exc
+    cache_root = root / "compile-cache"
     dirs = {}
     for arm_id in arms:
-        path = root / "compile-cache" / run_id / arm_id
+        try:
+            validate_segment(arm_id, label="arm_id")
+            path = cache_root / run_id / arm_id
+            guard_delete_target(path, root=cache_root)
+        except ValueError as exc:
+            raise GuardError(f"REFUSED: unsafe compile-cache path for {arm_id!r}: {exc}") from exc
         if path.is_dir() and any(path.iterdir()):
-            failures = _rmtree_clearing_readonly(path)
+            failures = _rmtree_clearing_readonly(path, root=cache_root)
             if path.is_dir() and any(path.iterdir()):
                 detail = f": {failures[0]}" if failures else ""
                 raise GuardError(
@@ -2030,7 +2040,7 @@ def _cache_dirs(
 DELETE_FAILURES_KEPT = 10
 
 
-def _rmtree_clearing_readonly(path: Path) -> list[str]:
+def _rmtree_clearing_readonly(path: Path, *, root: Path | None = None) -> list[str]:
     """Delete a directory tree. A read-only file (every OpenVINO cache blob on
     Windows is one) has its attribute cleared and the delete retried. What still
     cannot be deleted is returned as short lines, relative to ``path``, and never raised."""
@@ -2048,21 +2058,31 @@ def _rmtree_clearing_readonly(path: Path) -> list[str]:
                 name = Path(target).name
             failures.append(f"{name}: {type(err).__name__}: {err.strerror or 'failed'}")
 
-    shutil.rmtree(path, onexc=onexc)
+    effective_root = path.parent if root is None else root
+    try:
+        safe_rmtree(path, root=effective_root, onexc=onexc, rmtree=shutil.rmtree)
+    except ValueError as exc:
+        raise GuardError(f"REFUSED: {exc}") from exc
     if len(failures) > DELETE_FAILURES_KEPT:
         extra = len(failures) - DELETE_FAILURES_KEPT
         failures = failures[:DELETE_FAILURES_KEPT] + [f"and {extra} more"]
     return failures
 
 
-def _drop_caches(cache_dirs: dict[str, Path]) -> tuple[set[str], dict[str, list[str]]]:
+def _drop_caches(cache_dirs: dict[str, Path], *, root: Path | None = None) -> tuple[set[str], dict[str, list[str]]]:
     """Delete each arm's cache. Returns the arms now gone and, per arm, why a delete failed."""
 
     gone = set()
     failures: dict[str, list[str]] = {}
     for arm_id, path in cache_dirs.items():
-        problems = _rmtree_clearing_readonly(path) if path.exists() else []
-        if not path.exists():
+        effective_root = path.parent if root is None else root
+        try:
+            guard_delete_target(path, root=effective_root)
+        except ValueError as exc:
+            failures[arm_id] = [f"refused: {exc}"]
+            continue
+        problems = _rmtree_clearing_readonly(path, root=effective_root) if path.exists() else []
+        if not path.exists() and not path.is_symlink():
             gone.add(arm_id)
         elif not problems:
             problems = ["the directory is still there after the delete"]
@@ -2072,8 +2092,10 @@ def _drop_caches(cache_dirs: dict[str, Path]) -> tuple[set[str], dict[str, list[
 
 
 def _check_run_id(run_id: str) -> None:
-    if not isinstance(run_id, str) or not run_id or any(part in run_id for part in ("/", "\\", "..")):
-        raise RunnerError("run_id must be a single name")
+    try:
+        validate_segment(run_id, label="run_id")
+    except ValueError as exc:
+        raise RunnerError("run_id must be a single name") from exc
 
 
 def _debug_only(tracer, rows: list[dict]) -> None:

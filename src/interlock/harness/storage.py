@@ -18,7 +18,7 @@ import subprocess
 import tempfile
 from pathlib import Path
 
-from interlock.paths import PathsConfigError, configured
+from interlock.paths import PathsConfigError, configured, require_within, validate_segment
 
 
 class StorageError(Exception):
@@ -62,15 +62,35 @@ def hot_snapshot(root: Path, repo: str, revision: str) -> Path:
     downloaded.
     """
 
-    folder = root / repo_folder(repo)
-    exact = folder / "snapshots" / revision
+    try:
+        folder_name = validate_segment(repo_folder(repo), label="repo")
+        validate_segment(revision, label="revision")
+        folder = root / folder_name
+        require_within(folder, root, strict=True)
+        snapshots_dir = folder / "snapshots"
+        refs_dir = folder / "refs"
+        exact = snapshots_dir / revision
+        require_within(exact, snapshots_dir, strict=True)
+    except ValueError as exc:
+        raise StorageError(f"unsafe hot snapshot target {repo}@{revision}: {exc}") from exc
     if exact.is_dir():
         return exact
-    ref = folder / "refs" / revision
+    try:
+        ref = refs_dir / revision
+        require_within(ref, refs_dir, strict=True)
+    except ValueError as exc:
+        raise StorageError(f"unsafe hot snapshot ref {repo}@{revision}: {exc}") from exc
     if ref.is_file():
         commit = ref.read_text(encoding="utf-8").strip()
-        snapped = folder / "snapshots" / commit
-        if commit and snapped.is_dir():
+        if not commit:
+            raise StorageError(f"hot cache has no copy of {repo}@{revision} under {root}")
+        try:
+            validate_segment(commit, label="commit")
+            snapped = snapshots_dir / commit
+            require_within(snapped, snapshots_dir, strict=True)
+        except ValueError as exc:
+            raise StorageError(f"unsafe hot snapshot commit {commit!r} for {repo}@{revision}: {exc}") from exc
+        if snapped.is_dir():
             return snapped
     raise StorageError(f"hot cache has no copy of {repo}@{revision} under {root}")
 

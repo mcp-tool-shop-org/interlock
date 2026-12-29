@@ -25,6 +25,7 @@ from interlock.harness.linux_cuda import (
     THROUGHPUT_TASKS,
     THROUGHPUT_TOKEN_LENGTHS,
 )
+from interlock.paths import validate_segment
 from interlock.tasks import TASKS
 
 PROCEDURES = frozenset({"interleaved", "fill-card", "offrig-calibrate", "generate-ladder", "batch-ladder"})
@@ -142,6 +143,10 @@ def _interleaved(data: dict) -> None:
     for arm in arms:
         if not isinstance(arm, dict) or not arm.get("id"):
             raise SpecError("every arm needs an id")
+        try:
+            validate_segment(arm["id"], label="arm id")
+        except ValueError as exc:
+            raise SpecError(f"arm id {arm['id']!r}: {exc}") from exc
         if arm["id"] in seen:
             raise SpecError(f"duplicate arm {arm['id']}")
         seen.add(arm["id"])

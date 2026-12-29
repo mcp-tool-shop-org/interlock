@@ -64,6 +64,7 @@ from interlock.harness.ollama_serve import (
     stop_process_tree,
 )
 from interlock.harness.timing import percentile
+from interlock.paths import guard_delete_target, safe_rmtree, validate_segment
 
 
 class E4bError(Exception):
@@ -919,8 +920,10 @@ def _require_amended(spec: dict) -> None:
 
 
 def _check_run_id(run_id: str) -> None:
-    if not isinstance(run_id, str) or not run_id or any(part in run_id for part in ("/", "\\", "..")):
-        raise E4bError("run_id must be a single name")
+    try:
+        validate_segment(run_id, label="run_id")
+    except ValueError as exc:
+        raise E4bError("run_id must be a single name") from exc
 
 
 def _measurement(spec: dict) -> dict:
@@ -937,7 +940,14 @@ def _clock_range(samples: list | None) -> float | None:
 
 
 def _make_cache(root: Path, run_id: str, arm_id: str) -> str:
-    path = root / "compile-cache" / run_id / arm_id
+    try:
+        validate_segment(run_id, label="run_id")
+        validate_segment(arm_id, label="arm_id")
+        cache_root = root / "compile-cache"
+        path = cache_root / run_id / arm_id
+        guard_delete_target(path, root=cache_root)
+    except ValueError as exc:
+        raise E4bError(f"unsafe compile-cache path: {exc}") from exc
     path.mkdir(parents=True, exist_ok=True)
     return path.relative_to(root).as_posix()
 
@@ -952,14 +962,16 @@ def _delete_caches(root: Path, relative: list[str]) -> list[str]:
     """Remove the run's compile caches. A cache that won't go is reported, never raised:
     a cleanup failure must not cost the receipt."""
 
+    cache_root = root / "compile-cache"
     failed = []
     for rel in relative:
         path = root / rel
-        if not path.exists():
-            continue
         try:
-            shutil.rmtree(path, onexc=_clear_readonly)
-        except OSError as exc:
+            guard_delete_target(path, root=cache_root)
+            if not path.exists():
+                continue
+            safe_rmtree(path, root=cache_root, onexc=_clear_readonly, rmtree=shutil.rmtree)
+        except (OSError, ValueError) as exc:
             failed.append(f"{rel}: {exc}")
     return failed
 
@@ -2381,8 +2393,7 @@ class IntelLane:
     def request(self, arm: dict, prompt: str):
         from interlock.adapters.base import StepRequest
 
-        cache = self.root / "compile-cache" / self.run_id / arm["id"]
-        cache.mkdir(parents=True, exist_ok=True)
+        cache = self.root / _make_cache(self.root, self.run_id, arm["id"])
         settings = {
             "prompt": prompt,
             "static_shape": arm.get("static_shape"),

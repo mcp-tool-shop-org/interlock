@@ -17,7 +17,15 @@ from interlock.harness import environment as env_capture
 from interlock.harness.environment import UNRECORDED
 from interlock.harness.timing import Summary
 from interlock.importers.gaps import append_aborted_runs
-from interlock.receipt import CAPABILITY_OUTCOMES, MEASUREMENT_OUTCOMES, load_jsonl, validate_row
+from interlock.receipt import (
+    CAPABILITY_OUTCOMES,
+    MEASUREMENT_OUTCOMES,
+    _length_batch,
+    _vector,
+    load_jsonl,
+    table_reference_slot_index,
+    validate_row,
+)
 
 # The pre-registered parity guard. The first repeat must reach this cosine
 # against the same model's CPU batch-1 arm at the same length.
@@ -226,19 +234,7 @@ def device_lost_row(
     return row
 
 
-def for_table(row: dict) -> dict:
-    """The table copy of a receipt row.
-
-    A capability row (``device_lost``, ``hang``, ``native_binary_rejected``,
-    ``compile_rejected``, ``compile_timeout``) cannot carry a speed. Timing and
-    artifacts are stripped, and the note says the device cannot do the setting.
-    A refused native binary keeps its
-    compile time: the compile is evidence, the execute never happened.
-    """
-
-    if row.get("outcome") not in CAPABILITY_OUTCOMES:
-        validate_row(row)
-        return row
+def _clean_capability(row: dict) -> dict:
     cleaned = dict(row)
     cleaned.pop("artifacts", None)
     cleaned["latency"] = _blank_latency()
@@ -249,6 +245,52 @@ def for_table(row: dict) -> dict:
         pass  # the cell was not measured; nothing is known about what the device can do
     elif DEVICE_LOST_NOTE not in notes:
         cleaned["notes"] = DEVICE_LOST_NOTE if not notes else f"{DEVICE_LOST_NOTE}. {notes}"
+    validate_row(cleaned)
+    return cleaned
+
+
+def _for_receipt(row: dict) -> dict:
+    """The receipt copy of a row. Capability rows drop timing/artifacts; speed rows keep full raw outputs."""
+
+    if row.get("outcome") in CAPABILITY_OUTCOMES:
+        return _clean_capability(row)
+    validate_row(row)
+    return row
+
+
+def for_table(row: dict) -> dict:
+    """The table copy of a receipt row.
+
+    A capability row (``device_lost``, ``hang``, ``native_binary_rejected``,
+    ``compile_rejected``, ``compile_timeout``) cannot carry a speed. Timing and
+    artifacts are stripped, and the note says the device cannot do the setting.
+    A refused native binary keeps its compile time: the compile is evidence,
+    the execute never happened.
+
+    For non-capability rows, ``output`` is removed from every slot in
+    ``artifacts.slots`` except the single parity-reference slot (the first
+    ``phase == "repeat"`` slot with a numeric vector on CPU batch-1 speed rows),
+    leaving all timing and throughput fields intact.
+    """
+
+    if row.get("outcome") in CAPABILITY_OUTCOMES:
+        return _clean_capability(row)
+    cleaned = dict(row)
+    artifacts = row.get("artifacts")
+    if isinstance(artifacts, dict) and isinstance(artifacts.get("slots"), list):
+        keep_index = table_reference_slot_index(row)
+        stripped_slots = []
+        for index, slot in enumerate(artifacts["slots"]):
+            if isinstance(slot, dict):
+                if index == keep_index:
+                    stripped_slots.append(dict(slot))
+                else:
+                    stripped_slots.append({key: value for key, value in slot.items() if key != "output"})
+            else:
+                stripped_slots.append(slot)
+        new_artifacts = dict(artifacts)
+        new_artifacts["slots"] = stripped_slots
+        cleaned["artifacts"] = new_artifacts
     validate_row(cleaned)
     return cleaned
 
@@ -320,14 +362,15 @@ def import_receipt(root: Path, run_id: str) -> list[dict]:
     aborted = [row for row in loaded if row.get("aborted") is True]
     descriptive = [row for row in loaded if row.get("descriptive") is True and row.get("aborted") is not True]
     routable = [row for row in loaded if row.get("aborted") is not True and row.get("descriptive") is not True]
-    rows = apply_parity(routable, references=_table_rows(root))
-    rows = [for_table(row) for row in rows]
-    _dump(path, rows + descriptive + aborted)
-    _append_table(root, rows)
+    stamped = apply_parity(routable, references=_table_rows(root))
+    persisted = [_for_receipt(row) for row in stamped]
+    table_rows = [for_table(row) for row in stamped]
+    _dump(path, persisted + descriptive + aborted)
+    _append_table(root, table_rows)
     gaps = [row for row in aborted if row.get("descriptive") is not True]
     if gaps:
         append_aborted_runs(root, gaps)
-    return rows
+    return table_rows
 
 
 def write_run(root: Path, run_id: str, rows: list[dict]) -> Path:
@@ -338,8 +381,9 @@ def write_run(root: Path, run_id: str, rows: list[dict]) -> Path:
 
     mark_debug_rows(root, run_id, rows)
     stamped = apply_parity(rows, references=_table_rows(root))
-    path = write_receipt(root, run_id, [for_table(row) for row in stamped])
-    _append_table(root, [row for row in load_jsonl(path) if row.get("descriptive") is not True])
+    persisted = [_for_receipt(row) for row in stamped]
+    path = write_receipt(root, run_id, persisted)
+    _append_table(root, [for_table(row) for row in load_jsonl(path) if row.get("descriptive") is not True])
     return path
 
 
@@ -393,25 +437,6 @@ def _model_key(row: dict) -> tuple:
     return (model.get("repo_or_tag"), model.get("revision_or_digest"))
 
 
-def _length_batch(row: dict) -> tuple[int, int] | None:
-    settings = row.get("settings") or {}
-    shape = settings.get("static_shape")
-    batch = settings.get("batch")
-    if not isinstance(shape, str) or "x" not in shape.lower():
-        return None
-    left, right = shape.lower().split("x", 1)
-    if not right.isdigit():
-        return None
-    if isinstance(batch, bool) or not isinstance(batch, int):
-        if not left.isdigit():
-            return None
-        batch = int(left)
-    length = int(right)
-    if length < 1 or batch < 1:
-        return None
-    return batch, length
-
-
 def _first_repeat_vector(row: dict) -> list[float] | None:
     artifacts = row.get("artifacts")
     slots = artifacts.get("slots") if isinstance(artifacts, dict) else None
@@ -421,14 +446,6 @@ def _first_repeat_vector(row: dict) -> list[float] | None:
         if isinstance(slot, dict) and slot.get("phase") == "repeat":
             return _vector(slot.get("output"))
     return None
-
-
-def _vector(value: object) -> list[float] | None:
-    if not isinstance(value, list) or not value:
-        return None
-    if any(isinstance(item, bool) or not isinstance(item, (int, float)) for item in value):
-        return None
-    return [float(item) for item in value]
 
 
 def _cosine(left: list[float], right: list[float]) -> float | None:

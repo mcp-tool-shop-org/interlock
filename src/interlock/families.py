@@ -21,6 +21,7 @@ class FamilyError(Exception):
 # editable install has only the committed copy under table/.
 FAMILIES_RESOURCE = "data/model-families.json"
 _FAMILIES_SOURCE_PATH = Path(__file__).resolve().parents[2] / "table" / "model-families.json"
+_FAMILIES_CACHE: tuple[tuple[Path, int, int], dict[str, str]] | None = None
 
 
 def families_path() -> Path | Traversable:
@@ -32,8 +33,19 @@ def families_path() -> Path | Traversable:
     raise FamilyError(f"model family table not found: tried the packaged copy {packaged} and {_FAMILIES_SOURCE_PATH}")
 
 
-def load_families() -> dict[str, str]:
+def _load_families_cached() -> dict[str, str]:
+    global _FAMILIES_CACHE
     path = families_path()
+    cache_key: tuple[Path, int, int] | None = None
+    if isinstance(path, Path):
+        try:
+            resolved = path.resolve()
+            st = resolved.stat()
+        except OSError as exc:
+            raise FamilyError(f"model family table: {exc}") from exc
+        cache_key = (resolved, st.st_mtime_ns, st.st_size)
+        if _FAMILIES_CACHE is not None and _FAMILIES_CACHE[0] == cache_key:
+            return _FAMILIES_CACHE[1]
     try:
         document = json.loads(path.read_text(encoding="utf-8"))
     except (OSError, json.JSONDecodeError) as exc:
@@ -45,7 +57,13 @@ def load_families() -> dict[str, str]:
         if not isinstance(tag, str) or not tag or not isinstance(family, str) or not family:
             raise FamilyError("model family table keys and values must be non-empty strings")
         table[tag] = family
+    if cache_key is not None:
+        _FAMILIES_CACHE = (cache_key, table)
     return table
+
+
+def load_families() -> dict[str, str]:
+    return dict(_load_families_cached())
 
 
 def family_of(tag: str) -> str | None:
@@ -53,7 +71,7 @@ def family_of(tag: str) -> str | None:
 
     if not isinstance(tag, str):
         raise FamilyError("a model tag must be a string")
-    return load_families().get(tag)
+    return _load_families_cached().get(tag)
 
 
 def stamp_family(row: dict) -> None:

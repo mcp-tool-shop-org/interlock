@@ -11,10 +11,10 @@ Dry-run and the tests do not.
 from __future__ import annotations
 
 import tempfile
-from pathlib import Path
+from pathlib import Path, PurePosixPath, PureWindowsPath
 
 from interlock.adapters.base import AdapterError, StepRequest, StepResult
-from interlock.paths import configured
+from interlock.paths import configured, validate_segment
 
 LOOPBACK = frozenset({"http://127.0.0.1:11434", "http://127.0.0.1:11490"})
 THINKING = frozenset({"off", "on", "low", "medium", "high"})
@@ -32,9 +32,34 @@ def scratch_project(experiment_id: str) -> str:
     if not isinstance(experiment_id, str) or not experiment_id.strip():
         raise AdapterError("a scratch project needs an experiment id")
     name = experiment_id.strip()
-    if any(part in name for part in ("/", "\\", "..")) or name.startswith("."):
+    if name.startswith("."):
         raise AdapterError(f"{experiment_id} is not a single scratch name")
+    try:
+        validate_segment(name, label="experiment_id")
+    except ValueError as exc:
+        raise AdapterError(f"{experiment_id} is not a single scratch name") from exc
     return f"{scratch_root()}/{name}"
+
+
+def _validate_gold_path(gold: object) -> str:
+    if not isinstance(gold, str) or not gold or not gold.strip():
+        raise AdapterError("calibrate needs a gold path inside the repo")
+    if any(ord(ch) < 32 or ord(ch) == 127 for ch in gold):
+        raise AdapterError("calibrate needs a gold path inside the repo")
+    if gold.startswith("-") or gold.lstrip().startswith("-"):
+        raise AdapterError("calibrate gold path must not start with '-'")
+    if (
+        gold.startswith(("/", "\\"))
+        or ":" in gold
+        or Path(gold).is_absolute()
+        or PurePosixPath(gold).is_absolute()
+        or PureWindowsPath(gold).is_absolute()
+        or bool(PureWindowsPath(gold).drive)
+    ):
+        raise AdapterError("calibrate needs a gold path inside the repo")
+    if ".." in gold.replace("\\", "/").split("/"):
+        raise AdapterError("calibrate needs a gold path inside the repo")
+    return gold
 
 
 def plan_argv(spec: dict) -> list[str]:
@@ -51,9 +76,7 @@ def plan_argv(spec: dict) -> list[str]:
         raise AdapterError("calibrate stays on loopback Ollama")
     if spec.get("gpu_cost_hr", 0) != 0:
         raise AdapterError("gpu_cost_hr must be 0; this adapter does not price a rental")
-    gold = spec.get("gold")
-    if not isinstance(gold, str) or not gold or ".." in gold.replace("\\", "/").split("/"):
-        raise AdapterError("calibrate needs a gold path inside the repo")
+    gold = _validate_gold_path(spec.get("gold"))
     think = spec.get("think", "off")
     if think not in THINKING:
         raise AdapterError(f"think {think!r} is not one offrig accepts")
