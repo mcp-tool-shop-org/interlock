@@ -1,0 +1,157 @@
+"""Regression checks for site accessibility tokens, Dependabot grouping, and workflow hardening."""
+
+from __future__ import annotations
+
+import json
+from pathlib import Path
+
+import pytest
+import yaml
+
+ROOT = Path(__file__).resolve().parents[1]
+WORKFLOWS = ROOT / ".github" / "workflows"
+SITE = ROOT / "site"
+SITE_DIST = SITE / "dist"
+
+
+def _load_workflow(name: str) -> tuple[str, dict]:
+    text = (WORKFLOWS / name).read_text(encoding="utf-8")
+    data = yaml.safe_load(text)
+    assert isinstance(data, dict), f"{name} did not parse to a mapping"
+    return text, data
+
+
+def test_starlight_custom_css_scopes_light_and_dark_amber_tokens():
+    css = (SITE / "src" / "styles" / "starlight-custom.css").read_text(encoding="utf-8")
+    assert not css.lstrip().startswith(":root {")
+    assert "\n:root {" not in css
+    assert ":root:not([data-theme='light'])" in css
+    assert ":root[data-theme='light']" in css
+    for token in ("#451a03", "#d97706", "#fbbf24", "#fef3c7", "#92400e", "#78350f"):
+        assert token in css, f"missing expected amber token {token}"
+    assert "#b45309" not in css.lower()
+
+
+def test_site_config_package_and_mobile_menu_escape_handler():
+    pkg = json.loads((SITE / "package.json").read_text(encoding="utf-8"))
+    assert pkg["dependencies"]["@mcptoolshop/site-theme"] == "^2.4.1"
+    overrides = pkg["overrides"]
+    assert overrides["css-what"] == "^8.1.0"
+    assert overrides["domutils"] == "^4.1.0"
+    assert overrides["postcss-selector-parser"] == "^7.1.8"
+
+    astro_cfg = (SITE / "astro.config.mjs").read_text(encoding="utf-8")
+    assert "alt: ''" in astro_cfg
+
+    index_astro = (SITE / "src" / "pages" / "index.astro").read_text(encoding="utf-8")
+    assert "header details" in index_astro
+    assert "'Escape'" in index_astro
+    assert "summary?.focus()" in index_astro
+    assert 'a[href^="#"]' in index_astro
+
+
+def test_dependabot_groups_site_security_updates_without_majors():
+    config = yaml.safe_load((ROOT / ".github" / "dependabot.yml").read_text(encoding="utf-8"))
+    ecosystems = {entry["package-ecosystem"]: entry for entry in config["updates"]}
+    assert set(ecosystems) == {"uv", "npm", "github-actions"}
+    site_entry = ecosystems["npm"]
+    assert site_entry["directory"] == "/site"
+    sec_group = site_entry["groups"]["site-security"]
+    assert sec_group["applies-to"] == "security-updates"
+    assert sec_group["patterns"] == ["*"]
+    assert sec_group["update-types"] == ["minor", "patch"]
+
+
+def test_every_checkout_step_disables_persisted_credentials():
+    checked = 0
+    for workflow_path in sorted(WORKFLOWS.glob("*.yml")):
+        data = yaml.safe_load(workflow_path.read_text(encoding="utf-8"))
+        for job_name, job in data["jobs"].items():
+            for step in job.get("steps", []):
+                uses = step.get("uses", "")
+                if uses.startswith("actions/checkout@"):
+                    checked += 1
+                    assert step.get("with", {}).get("persist-credentials") is False, (
+                        f"{workflow_path.name}:{job_name} checkout missing persist-credentials: false"
+                    )
+    assert checked >= 6
+
+
+def test_ci_workflow_isolates_codecov_and_audits_site():
+    text, data = _load_workflow("ci.yml")
+    push_paths = data[True]["push"]["paths"]
+    for required in ("site/package.json", "site/package-lock.json", "site/astro.config.mjs"):
+        assert required in push_paths
+
+    jobs = data["jobs"]
+    assert list(jobs.keys()) == ["test", "test-py313", "test-py314", "codecov"]
+
+    test_job = jobs["test"]
+    assert test_job["permissions"] == {"contents": "read"}
+    test_steps = test_job["steps"]
+    assert any("npm audit --audit-level=moderate --prefix site" in s.get("run", "") for s in test_steps)
+    upload_steps = [s for s in test_steps if s.get("uses", "").startswith("actions/upload-artifact@")]
+    assert len(upload_steps) == 1
+    assert upload_steps[0]["with"]["name"] == "codecov-coverage"
+    assert upload_steps[0]["with"]["path"] == "coverage.xml"
+    assert upload_steps[0]["with"]["if-no-files-found"] == "error"
+    assert upload_steps[0]["with"]["retention-days"] == 3
+    assert upload_steps[0]["with"]["overwrite"] is True
+    assert not any(s.get("uses", "").startswith("codecov/codecov-action@") for s in test_steps)
+
+    codecov_job = jobs["codecov"]
+    assert codecov_job["needs"] == "test"
+    assert codecov_job["permissions"] == {"contents": "read", "id-token": "write"}
+    assert any(s.get("uses", "").startswith("actions/download-artifact@") for s in codecov_job["steps"])
+    assert any(s.get("uses", "").startswith("codecov/codecov-action@") for s in codecov_job["steps"])
+    assert text.index("\n  test-py314:\n") < text.index("\n  codecov:\n")
+
+
+def test_pages_scorecard_and_release_workflow_hardening():
+    _, pages = _load_workflow("pages.yml")
+    assert pages["permissions"] == {"contents": "read"}
+    assert pages["jobs"]["deploy"]["permissions"] == {"pages": "write", "id-token": "write"}
+
+    _, scorecard = _load_workflow("scorecard.yml")
+    assert scorecard["permissions"] == {}
+    assert scorecard["jobs"]["analysis"]["permissions"] == {
+        "contents": "read",
+        "actions": "read",
+        "security-events": "write",
+        "id-token": "write",
+    }
+
+    release_text, release = _load_workflow("release.yml")
+    assert "TAG_PINNED" in release_text
+    release_steps = release["jobs"]["release"]["steps"]
+    create_step = next(s for s in release_steps if s.get("name") == "Create and seal immutable GitHub Release")
+    assert create_step["env"]["TAG"] == "${{ github.ref_name }}"
+    assert "${{ github.ref_name }}" not in create_step["run"]
+    assert "^v[0-9]+\\.[0-9]+\\.[0-9]+([.-][0-9A-Za-z.-]+)?$" in create_step["run"]
+
+
+@pytest.mark.skipif(not SITE_DIST.is_dir(), reason="site/dist not built in this environment")
+def test_built_site_accessibility_and_escaping():
+    index_html = (SITE_DIST / "index.html").read_text(encoding="utf-8")
+    assert "&amp;lt;" not in index_html
+    assert "&amp;gt;" not in index_html
+    assert "overflow-x-auto" in index_html
+    assert 'tabindex="0"' in index_html
+    assert 'aria-hidden="true"' in index_html
+
+    handbook_html = (SITE_DIST / "handbook" / "index.html").read_text(encoding="utf-8")
+    # Starlight renders the logo img with an empty alt attribute (either alt="" or bare alt in minified HTML).
+    logo_idx = handbook_html.find("logo.")
+    assert logo_idx != -1, "expected logo asset in handbook HTML"
+    img_start = handbook_html.rfind("<img", 0, logo_idx)
+    img_end = handbook_html.find(">", logo_idx)
+    assert img_start != -1 and img_end != -1
+    img_slice = handbook_html[img_start:img_end]
+    assert 'alt="interlock"' not in img_slice
+    assert 'alt=""' in img_slice or " alt" in img_slice
+
+    css_blob = "\n".join(p.read_text(encoding="utf-8") for p in (SITE_DIST / "_astro").glob("*.css"))
+    for token in ("#92400e", "#78350f", "#fef3c7"):
+        assert token in css_blob, f"built CSS missing {token}"
+    assert "#b45309" not in css_blob.lower()
+    assert "data-theme=light" in css_blob or "data-theme='light'" in css_blob

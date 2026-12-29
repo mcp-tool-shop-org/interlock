@@ -33,6 +33,9 @@ on:
       - "docs/**"
       - "atlas/**"
       - "codecov.yml"
+      - "site/package.json"
+      - "site/package-lock.json"
+      - "site/astro.config.mjs"
       - ".github/workflows/**"
   pull_request:
     branches: [main]
@@ -51,9 +54,10 @@ jobs:
     timeout-minutes: 25
     permissions:
       contents: read
-      id-token: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
@@ -69,17 +73,20 @@ jobs:
       - name: Dependency audit
         run: uv run --with pip-audit==2.10.1 pip-audit
 
+      - name: Dependency audit (site)
+        run: npm audit --audit-level=moderate --prefix site
+
       - name: Test
         run: uv run pytest --cov-report=xml
 
-      - name: Upload coverage to Codecov
-        uses: codecov/codecov-action@303a32d7a59b442fa8d48b6a1cc6825c09c847a5 # v7.1.1
+      - name: Upload coverage artifact for Codecov
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          version: v11.3.1
-          use_oidc: true
-          fail_ci_if_error: false
-          disable_search: true
-          files: coverage.xml
+          name: codecov-coverage
+          path: coverage.xml
+          if-no-files-found: error
+          retention-days: 3
+          overwrite: true
 
       - name: Wheel install loads the C2 specs and inputs
         run: |
@@ -122,6 +129,8 @@ jobs:
       contents: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
@@ -157,6 +166,8 @@ jobs:
       contents: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
@@ -187,3 +198,28 @@ jobs:
             "$RUNNER_TEMP/wheel-venv/bin/interlock" c2-sources "experiments/$spec/spec.yaml" > /dev/null
           done
           "$RUNNER_TEMP/wheel-venv/bin/python" -I -c "from interlock.harness.linux_cuda import load_throughput_inputs_fixture as f; f()"
+
+  codecov:
+    needs: test
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: codecov-coverage
+
+      - name: Upload coverage to Codecov
+        uses: codecov/codecov-action@303a32d7a59b442fa8d48b6a1cc6825c09c847a5 # v7.1.1
+        with:
+          version: v11.3.1
+          use_oidc: true
+          fail_ci_if_error: false
+          disable_search: true
+          files: coverage.xml
