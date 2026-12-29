@@ -2,6 +2,18 @@
 
 ## [Unreleased]
 
+## [1.0.14] - 2026-12-29
+
+### Security
+- Added shared path validation and containment guards (`src/interlock/paths.py`: `validate_segment`, `require_within`, `guard_delete_target`, `safe_rmtree` with symlink refusal) across `spec.py`, `runner.py`, `e4b.py`, `storage.py`, `offrig_calibrate.py`, and loopback-only `record_fixtures.py` (`#198`).
+- Upgraded `intel` extra `transformers` (`5.10.1` -> `5.27.1`) and `tokenizers` (`0.23.3`), extended CI `pip-audit` to audit all extras (`uv export --frozen --all-extras`), hardened workflow permissions (`persist-credentials: false`, isolated `codecov` OIDC job, `release.yml` strict semver regex), and cleared all `/site` `npm audit` findings (`#194`, `#198`).
+
+### Performance
+- Compacted `table/routing.jsonl` (`8.74 MB` -> `1.17 MB`, `-86.56%`) with identical 66/66 routing decisions and single-pass validation (`_check_run_records_clean` pre-filter, stat-keyed `load_families` cache, single-pass `_cmd_check`) (`#198`).
+
+### Accessibility & Site
+- Upgraded `@mcptoolshop/site-theme` to `^2.4.1`, fixed Starlight light-mode WCAG 2.2 AA amber contrast tokens (`#92400e`/`#78350f`/`#fef3c7`), cleared duplicate logo alt text (`logo.alt: ''`), and added mobile `<details>` Escape/hash-link dismissal (`#194`).
+
 ## [1.0.13] - 2026-12-08
 
 ### Added
