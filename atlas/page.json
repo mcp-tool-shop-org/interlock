@@ -34,53 +34,74 @@
   ],
   "changes": {
     "fileCounts": {
-      "added": 2,
+      "added": 4,
       "assigned": 0,
-      "changed": 6,
+      "changed": 29,
       "moved": 0,
-      "parts": 3,
+      "parts": 5,
       "removed": 0,
       "unassigned": 0
     },
     "items": [
       {
-        "kind": "landing",
-        "sentence": "pyproject.toml is now also read by tests/test_dirty_guard.py.",
+        "kind": "door",
+        "sentence": "CI's push trigger now also names `site/astro.config.mjs`, `site/package-lock.json` and `site/package.json`.",
         "subjects": [
-          "pyproject.toml",
-          "tests/test_dirty_guard.py"
+          ".github/workflows/ci.yml"
+        ]
+      },
+      {
+        "kind": "door",
+        "sentence": "Release now also starts when a tag matching `v*` is pushed.",
+        "subjects": [
+          ".github/workflows/release.yml"
+        ]
+      },
+      {
+        "kind": "door",
+        "sentence": "Release no longer starts when a release is published.",
+        "subjects": [
+          ".github/workflows/release.yml"
         ]
       },
       {
         "kind": "landing",
-        "sentence": "src/interlock/harness/tree_guard.py is now read by pyproject.toml.",
+        "sentence": "experiments/c2-generate/spec.yaml is now also read by tests/test_validation_pipeline.py.",
         "subjects": [
-          "src/interlock/harness/tree_guard.py",
-          "pyproject.toml"
+          "experiments/c2-generate/spec.yaml",
+          "tests/test_validation_pipeline.py"
         ]
       },
       {
         "kind": "landing",
-        "sentence": "tests/test_dirty_guard.py is now read by pyproject.toml.",
+        "sentence": "experiments/e2/spec.yaml is now also read by tests/test_table_compaction.py.",
         "subjects": [
-          "tests/test_dirty_guard.py",
-          "pyproject.toml"
+          "experiments/e2/spec.yaml",
+          "tests/test_table_compaction.py"
         ]
       },
       {
         "kind": "landing",
-        "sentence": "And 1 more new writer or reader of a place.",
+        "sentence": "site/astro.config.mjs is now read by tests/test_site_a11y_and_workflows.py.",
+        "subjects": [
+          "site/astro.config.mjs",
+          "tests/test_site_a11y_and_workflows.py"
+        ]
+      },
+      {
+        "kind": "landing",
+        "sentence": "And 2 more new writers and readers of places.",
         "subjects": []
       },
       {
         "kind": "counts",
-        "sentence": "2 files added and 6 changed content, across 3 parts.",
+        "sentence": "4 files added and 29 changed content, across 5 parts.",
         "subjects": []
       }
     ],
     "since": {
-      "commit": "6f646ff201e29d21d81560c4f25d953e6df5ea7f",
-      "generatedAt": "2026-12-05T19:45:06.793Z"
+      "commit": "a10fb4329e44a21da54d5defe1e130b86f75ebd4",
+      "generatedAt": "2026-12-05T23:49:58.869Z"
     },
     "unchanged": false
   },
@@ -88,7 +109,7 @@
     {
       "a": "site/src/site-config.ts",
       "b": "src/interlock/__init__.py",
-      "either": 18,
+      "either": 19,
       "partLabels": [
         null,
         "src"
@@ -98,7 +119,7 @@
         "src"
       ],
       "relation": "unassigned",
-      "shared": 14
+      "shared": 15
     },
     {
       "a": "src/switchyard/adapters/openvino.py",
@@ -167,9 +188,9 @@
     "Window: 180 days; a pair counts from 3 shared commits, since 16 source files reach 10 revisions; the floor rises to 10 when 25 do."
   ],
   "changesTogetherWithTests": 1,
-  "commit": "a10fb4329e44a21da54d5defe1e130b86f75ebd4",
+  "commit": "90ca471dd90315818a1b40da826abbe6647d3cd7",
   "defaultBranch": "main",
-  "derived": "10 parts, mostly Python (125 files), CSS (2), TypeScript (2), Astro (1), JavaScript (1) and shell (1). Work enters through 5 doors; the busiest is CI, which reaches 3 parts. It publishes to PyPI. It deploys a site to GitHub Pages. People run interlock.",
+  "derived": "10 parts, mostly Python (129 files), CSS (2), TypeScript (2), Astro (1), JavaScript (1) and shell (1). Work enters through 5 doors; the busiest is CI, which reaches 3 parts. It publishes to PyPI. It deploys a site to GitHub Pages. People run interlock.",
   "doors": [
     {
       "checks": [],
@@ -189,7 +210,7 @@
         {
           "boundary": "tests",
           "depth": 0,
-          "files": 64
+          "files": 68
         },
         {
           "boundary": "scripts",
@@ -204,14 +225,14 @@
         "tests/"
       ],
       "runsCount": 4,
-      "runsMore": 64,
+      "runsMore": 68,
       "sends": [
         "uploads coverage to Codecov"
       ],
       "stages": [],
       "triggers": [
         "on a pull request to main",
-        "on a push to main touching 11 paths",
+        "on a push to main touching 14 paths",
         "or by hand"
       ]
     },
@@ -238,11 +259,12 @@
       "runsMore": 0,
       "sends": [
         "publishes to PyPI",
-        "uploads dist/*.tar.gz and dist/*.whl to the release"
+        "creates a GitHub release",
+        "uploads dist/* to the release"
       ],
       "stages": [],
       "triggers": [
-        "when a release is published",
+        "when a tag matching `v*` is pushed",
         "or by hand"
       ]
     },
@@ -333,11 +355,11 @@
   ],
   "engine": "1.28.0",
   "generated": [],
-  "generatedAt": "2026-12-05T23:49:58.869Z",
+  "generatedAt": "2026-12-29T21:13:28.973Z",
   "limits": [
     "1 import site names a declared dependency that shares its name with a local module (openvino); it is read as the dependency, which is not in this repository.",
     "5 writes and 6 reads use paths built at run time and are not named here.",
-    "17 writes and 50 reads go to a path their caller passes, not to this repository.",
+    "17 writes and 51 reads go to a path their caller passes, not to this repository.",
     "9 reads go to the directory the command is run in (experiments/, interlock.toml, logs/ and 4 more places), not to this repository.",
     "18 files belong to no part: site/astro.config.mjs, site/package-lock.json, site/package.json and 15 more.",
     "Statistics confidence is low: fewer than 25 source files reach 10 revisions in the window."
@@ -376,10 +398,10 @@
   ],
   "summary": "interlock routes each job to a model, engine and device from a receipt-backed table.",
   "summaryFrom": "person",
-  "testFiles": 96,
+  "testFiles": 100,
   "testedBy": {
     "scripts": 2,
-    "src": 60
+    "src": 63
   },
   "testedCodeParts": 2,
   "unnamedWrites": 5,
