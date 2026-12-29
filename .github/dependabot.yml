@@ -20,6 +20,13 @@ updates:
       npm:
         patterns:
           - "*"
+      site-security:
+        applies-to: security-updates
+        patterns:
+          - "*"
+        update-types:
+          - minor
+          - patch
     versioning-strategy: increase
 
   - package-ecosystem: github-actions

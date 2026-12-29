@@ -14,7 +14,7 @@ export default defineConfig({
         'Local AI device router: it sends each job to a model, an engine and a device named by a measured receipt.',
       logo: {
         src: './src/assets/logo.png',
-        alt: 'interlock',
+        alt: '',
         href: '/interlock/',
         replacesTitle: false,
       },

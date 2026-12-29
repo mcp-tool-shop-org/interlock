@@ -33,3 +33,20 @@ import { config } from '../site-config';
     </Section>
   ))}
 </BaseLayout>
+
+<script>
+  for (const menu of document.querySelectorAll('header details')) {
+    const summary = menu.querySelector('summary');
+    document.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape' && menu.open) {
+        menu.open = false;
+        summary?.focus();
+      }
+    });
+    menu.addEventListener('click', (event) => {
+      if (event.target instanceof Element && event.target.closest('a[href^="#"]')) {
+        menu.open = false;
+      }
+    });
+  }
+</script>
