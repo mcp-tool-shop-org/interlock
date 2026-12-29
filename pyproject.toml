@@ -36,7 +36,7 @@ intel = [
     "openvino==2026.4.1; python_version < \"3.15\"",
     "openvino-tokenizers==2026.4.1.0; python_version < \"3.15\"",
     "openvino-genai==2026.4.1.0; python_version < \"3.15\"",
-    "transformers==5.10.1",
+    "transformers>=5.25.0",
 ]
 # NVIDIA NeMo Relay for `--trace relay` (the interlock-relay experiment, stage 0). Nothing imports it otherwise.
 relay = [
@@ -52,7 +52,7 @@ dev = [
     "pytest==9.2.0",
     "pytest-cov==7.1.0",
     "ruff==0.17.6",
-    "tokenizers==0.22.2",
+    "tokenizers>=0.23.1,<0.24.0",
 ]
 # Atheris publishes manylinux wheels only. It stays out of default-groups so
 # `uv sync` never tries to install it.

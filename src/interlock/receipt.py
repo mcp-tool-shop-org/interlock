@@ -94,15 +94,27 @@ def validator() -> Draft202012Validator:
 
 
 def validate_row(row: dict, *, host_port: bool = False) -> None:
+    remote_checked = False
     if isinstance(row, dict) and (
         "remote_device" in row or str(row.get("device", "")).startswith(("colab:", "rig:"))
     ):
-        _check_remote_device(row)
+        _check_remote_device(row, check_accounts=True)
+        remote_checked = True
     errors = sorted(validator().iter_errors(row), key=lambda item: list(item.path))
     if errors:
         raise ReceiptError(_format_error(errors[0]))
-    _check_remote_device(row)
-    _reject_home_paths(row, host_port=host_port)
+    if not remote_checked:
+        _check_remote_device(row, check_accounts=False)
+        _scan_row_values(
+            row,
+            check_home_paths=True,
+            host_port=host_port,
+            row_id=row["id"],
+            check_accounts=True,
+            check_account_strings=False,
+        )
+    else:
+        _scan_row_values(row, check_home_paths=True, host_port=host_port, check_accounts=False)
     for metric in row["quality"]:
         _check_interval(row, metric)
     for metric in row.get("per_type", {}).values():
@@ -116,6 +128,43 @@ def validate_row(row: dict, *, host_port: bool = False) -> None:
             raise ReceiptError(f"{row['id']}: a receipt with no commit sha needs content_sha256")
 
 
+def check_tree_with_count(root: Path, *, host_port: bool = False) -> tuple[list[str], int]:
+    """Return ``(problems, receipt_count)`` in a single pass over receipts and the routing table.
+
+    A receipt that is not UTF-8, or is not JSON, is a problem. It is not a traceback.
+    ``host_port`` also refuses a bare single-label host and port. That check
+    is off by default: ``myrig:11434`` is a known limit.
+    """
+
+    problems: list[str] = []
+    count = 0
+    table_path = root / "table" / "routing.jsonl"
+    for path in receipt_paths(root):
+        try:
+            if path.suffix == ".jsonl":
+                rows = load_jsonl(path)
+                count += len(rows)
+            else:
+                rows = _rows_in(json.loads(path.read_text(encoding="utf-8")), path)
+                count += 1
+        except (json.JSONDecodeError, UnicodeDecodeError, ReceiptError) as exc:
+            problems.append(f"{path}: {exc}")
+            continue
+        is_table = path == table_path
+        for index, row in enumerate(rows):
+            try:
+                validate_row(row, host_port=host_port)
+                _check_tree_clean(row)
+                if is_table:
+                    _check_table_slot_outputs(row)
+            except ReceiptError as exc:
+                label = row.get("id") if isinstance(row, dict) else None
+                where = f"{path}#{label or index}"
+                problems.append(f"{where}: {exc}")
+    problems.extend(_check_run_records_clean(root))
+    return problems, count
+
+
 def check_tree(root: Path, *, host_port: bool = False) -> list[str]:
     """Return human-readable errors. An empty tree returns an empty list.
 
@@ -124,24 +173,7 @@ def check_tree(root: Path, *, host_port: bool = False) -> list[str]:
     is off by default: ``myrig:11434`` is a known limit.
     """
 
-    problems: list[str] = []
-    for path in receipt_paths(root):
-        try:
-            rows = load_jsonl(path) if path.suffix == ".jsonl" else _rows_in(
-                json.loads(path.read_text(encoding="utf-8")), path
-            )
-        except (json.JSONDecodeError, UnicodeDecodeError, ReceiptError) as exc:
-            problems.append(f"{path}: {exc}")
-            continue
-        for index, row in enumerate(rows):
-            try:
-                validate_row(row, host_port=host_port)
-                _check_tree_clean(row)
-            except ReceiptError as exc:
-                label = row.get("id") if isinstance(row, dict) else None
-                where = f"{path}#{label or index}"
-                problems.append(f"{where}: {exc}")
-    problems.extend(_check_run_records_clean(root))
+    problems, _count = check_tree_with_count(root, host_port=host_port)
     return problems
 
 
@@ -162,18 +194,26 @@ def _check_run_records_clean(root: Path) -> list[str]:
         return problems
     for path in sorted(receipts.rglob("*.jsonl")):
         try:
-            rows = load_jsonl(path)
-        except (json.JSONDecodeError, UnicodeDecodeError, ReceiptError):
-            # A run receipt is not schema-validated by check (it holds E4b headers and analysis lines, not
-            # just rows), so a malformed or half-written one is not this pass's concern: it only reads
-            # tree_clean from rows that parse. The table and the .json receipts carry the validation.
+            text = path.read_text(encoding="utf-8")
+        except (OSError, UnicodeDecodeError):
             continue
-        for index, row in enumerate(rows):
+        row_index = 0
+        for line in text.splitlines():
+            if not line.strip():
+                continue
+            current_index = row_index
+            row_index += 1
+            if "tree_clean" not in line:
+                continue
+            try:
+                row = json.loads(line)
+            except json.JSONDecodeError:
+                continue
             try:
                 _check_tree_clean(row)
             except ReceiptError as exc:
                 label = row.get("id") if isinstance(row, dict) else None
-                problems.append(f"{path}#{label or index}: {exc}")
+                problems.append(f"{path}#{label or current_index}: {exc}")
     return problems
 
 
@@ -291,6 +331,130 @@ def _check_device_lost(row: dict) -> None:
         raise ReceiptError(f"{row['id']}: a {outcome} row has no timing")
 
 
+def _length_batch(row: Mapping[str, Any]) -> tuple[int, int] | None:
+    settings = row.get("settings") or {}
+    if not isinstance(settings, Mapping):
+        return None
+    shape = settings.get("static_shape")
+    batch = settings.get("batch")
+    if not isinstance(shape, str) or "x" not in shape.lower():
+        return None
+    left, right = shape.lower().split("x", 1)
+    if not right.isdigit():
+        return None
+    if isinstance(batch, bool) or not isinstance(batch, int):
+        if not left.isdigit():
+            return None
+        batch = int(left)
+    length = int(right)
+    if length < 1 or batch < 1:
+        return None
+    return batch, length
+
+
+def _vector(value: object) -> list[float] | None:
+    if not isinstance(value, list) or not value:
+        return None
+    if any(isinstance(item, bool) or not isinstance(item, (int, float)) for item in value):
+        return None
+    return [float(item) for item in value]
+
+
+def table_reference_slot_index(row: Mapping[str, Any]) -> int | None:
+    """Index of the single parity-reference slot allowed to keep ``output`` in ``table/routing.jsonl``.
+
+    Only CPU batch-1 speed rows keep an ``output`` in the routing table, and only on the first
+    ``phase == "repeat"`` slot carrying a numeric vector.
+    """
+
+    if not is_speed_row(row) or row.get("device") != "CPU":
+        return None
+    parsed = _length_batch(row)
+    if parsed is None or parsed[0] != 1:
+        return None
+    artifacts = row.get("artifacts")
+    slots = artifacts.get("slots") if isinstance(artifacts, Mapping) else None
+    if not isinstance(slots, list):
+        return None
+    for index, slot in enumerate(slots):
+        if isinstance(slot, Mapping) and slot.get("phase") == "repeat" and _vector(slot.get("output")) is not None:
+            return index
+    return None
+
+
+def _check_table_slot_outputs(row: dict) -> None:
+    """Refuse ``artifacts.slots[].output`` on any non-reference slot in ``table/routing.jsonl``."""
+
+    artifacts = row.get("artifacts")
+    slots = artifacts.get("slots") if isinstance(artifacts, dict) else None
+    if not isinstance(slots, list):
+        return
+    keep_index = table_reference_slot_index(row)
+    for index, slot in enumerate(slots):
+        if isinstance(slot, dict) and "output" in slot and index != keep_index:
+            raise ReceiptError(
+                f"{row['id']}: table row carries non-reference artifacts.slots[{index}].output; "
+                "strip slot outputs with for_table before writing table/routing.jsonl"
+            )
+
+
+def _scan_row_values(
+    root_value: object,
+    where: str = "$",
+    field: str | None = None,
+    *,
+    check_home_paths: bool = True,
+    host_port: bool = False,
+    row_id: str = "",
+    check_accounts: bool = False,
+    check_account_strings: bool = False,
+) -> None:
+    """Single-pass iterative scan over strings, dicts, and lists, skipping primitive scalars."""
+
+    stack: list[tuple[object, str, str | None]] = [(root_value, where, field)]
+    while stack:
+        value, loc, fld = stack.pop()
+        if isinstance(value, str):
+            if check_accounts and check_account_strings and _ACCOUNT_VALUE_TOKEN.search(value):
+                raise ReceiptError(
+                    f"{row_id}: unhashed account id in {loc}; hash with sha256:<64-hex> or omit"
+                )
+            if check_home_paths:
+                if _HOME.search(value):
+                    raise ReceiptError(f"home-directory path in {loc}")
+                if _UNC.search(value):
+                    raise ReceiptError(f"UNC path in {loc}")
+                host = _forbidden_host(value, host_port=host_port)
+                if host is not None:
+                    raise ReceiptError(f"hostname {host} in {loc}")
+                if _token_shaped(value, fld):
+                    raise ReceiptError(f"token-shaped value in {loc}")
+        elif isinstance(value, dict):
+            children: list[tuple[object, str, str | None]] = []
+            for key, item in value.items():
+                key_text = str(key)
+                if check_accounts:
+                    if _ACCOUNT_KEY.fullmatch(key_text):
+                        if not isinstance(item, str) or not _HASHED_ACCOUNT.fullmatch(item):
+                            raise ReceiptError(
+                                f"{row_id}: unhashed account id in {loc}.{key}; hash with sha256:<64-hex> or omit"
+                            )
+                    elif check_account_strings and _ACCOUNT_KEY_TOKEN.search(key_text):
+                        raise ReceiptError(
+                            f"{row_id}: unhashed account id in key {loc}.{key}; hash with sha256:<64-hex> or omit"
+                        )
+                if isinstance(item, (str, dict, list)):
+                    children.append((item, f"{loc}.{key}", key_text))
+            if children:
+                children.reverse()
+                stack.extend(children)
+        elif isinstance(value, list):
+            for index in range(len(value) - 1, -1, -1):
+                item = value[index]
+                if isinstance(item, (str, dict, list)):
+                    stack.append((item, f"{loc}[{index}]", fld))
+
+
 def _reject_home_paths(
     value: object, where: str = "$", field: str | None = None, *, host_port: bool = False
 ) -> None:
@@ -299,24 +463,7 @@ def _reject_home_paths(
     A bare single-label host and port is refused only when ``host_port`` is set.
     """
 
-    if isinstance(value, str):
-        if _HOME.search(value):
-            raise ReceiptError(f"home-directory path in {where}")
-        if _UNC.search(value):
-            raise ReceiptError(f"UNC path in {where}")
-        host = _forbidden_host(value, host_port=host_port)
-        if host is not None:
-            raise ReceiptError(f"hostname {host} in {where}")
-        if _token_shaped(value, field):
-            raise ReceiptError(f"token-shaped value in {where}")
-        return
-    if isinstance(value, dict):
-        for key, item in value.items():
-            _reject_home_paths(item, f"{where}.{key}", str(key), host_port=host_port)
-        return
-    if isinstance(value, list):
-        for index, item in enumerate(value):
-            _reject_home_paths(item, f"{where}[{index}]", field, host_port=host_port)
+    _scan_row_values(value, where, field, check_home_paths=True, host_port=host_port, check_accounts=False)
 
 
 def _forbidden_host(text: str, *, host_port: bool = False) -> str | None:
@@ -460,7 +607,7 @@ _ACCOUNT_KEY_TOKEN = re.compile(
 )
 
 
-def _check_remote_device(row: dict) -> None:
+def _check_remote_device(row: dict, *, check_accounts: bool = True) -> None:
     from interlock.devices import (
         DeviceRefused,
         RemoteDeviceIdentity,
@@ -472,62 +619,51 @@ def _check_remote_device(row: dict) -> None:
     remote_raw = row.get("remote_device")
     is_rig_check = isinstance(device, str) and device.startswith("rig:")
     is_remote = is_colab_device(device) or is_rig_check or remote_raw is not None
-    _reject_unhashed_account_fields(row, row["id"], check_strings=is_remote)
+    row_id = str(row.get("id", "$"))
+    if check_accounts:
+        _reject_unhashed_account_fields(row, row_id, check_strings=is_remote)
     if is_rig_check:
         if not isinstance(remote_raw, dict):
-            raise ReceiptError(f"{row['id']}: rig check {device} requires remote_device identity")
+            raise ReceiptError(f"{row_id}: rig check {device} requires remote_device identity")
         if row.get("not_for_import") is not True:
-            raise ReceiptError(f"{row['id']}: a rig check row must carry not_for_import: true")
+            raise ReceiptError(f"{row_id}: a rig check row must carry not_for_import: true")
         try:
             identity = RemoteDeviceIdentity.from_dict(remote_raw)
         except DeviceRefused as exc:
-            raise ReceiptError(f"{row['id']}: {exc}") from exc
+            raise ReceiptError(f"{row_id}: {exc}") from exc
         if identity.provider != "rig" or identity.logical_device != device:
             raise ReceiptError(
-                f"{row['id']}: remote_device {identity.logical_device!r} does not match device {device!r}"
+                f"{row_id}: remote_device {identity.logical_device!r} does not match device {device!r}"
             )
         return
     if is_rig_device(device):
         if remote_raw is not None:
             raise ReceiptError(
-                f"{row['id']}: remote rows are never pooled with rig rows ({device} cannot carry remote_device)"
+                f"{row_id}: remote rows are never pooled with rig rows ({device} cannot carry remote_device)"
             )
         return
     if is_colab_device(device):
         if not isinstance(remote_raw, dict):
-            raise ReceiptError(f"{row['id']}: colab device {device} requires remote_device identity")
+            raise ReceiptError(f"{row_id}: colab device {device} requires remote_device identity")
         try:
             identity = RemoteDeviceIdentity.from_dict(remote_raw)
         except DeviceRefused as exc:
-            raise ReceiptError(f"{row['id']}: {exc}") from exc
+            raise ReceiptError(f"{row_id}: {exc}") from exc
         if identity.logical_device != device:
             raise ReceiptError(
-                f"{row['id']}: remote_device {identity.logical_device!r} does not match device {device!r}"
+                f"{row_id}: remote_device {identity.logical_device!r} does not match device {device!r}"
             )
 
 
 def _reject_unhashed_account_fields(
     value: object, row_id: str, where: str = "$", *, check_strings: bool = True
 ) -> None:
-    if isinstance(value, dict):
-        for key, item in value.items():
-            key_text = str(key)
-            if _ACCOUNT_KEY.fullmatch(key_text):
-                if not isinstance(item, str) or not _HASHED_ACCOUNT.fullmatch(item):
-                    raise ReceiptError(
-                        f"{row_id}: unhashed account id in {where}.{key}; hash with sha256:<64-hex> or omit"
-                    )
-            elif check_strings and _ACCOUNT_KEY_TOKEN.search(key_text):
-                raise ReceiptError(
-                    f"{row_id}: unhashed account id in key {where}.{key}; hash with sha256:<64-hex> or omit"
-                )
-            _reject_unhashed_account_fields(item, row_id, f"{where}.{key}", check_strings=check_strings)
-    elif isinstance(value, list):
-        for idx, item in enumerate(value):
-            _reject_unhashed_account_fields(item, row_id, f"{where}[{idx}]", check_strings=check_strings)
-    elif check_strings and isinstance(value, str):
-        if _ACCOUNT_VALUE_TOKEN.search(value):
-            raise ReceiptError(
-                f"{row_id}: unhashed account id in {where}; hash with sha256:<64-hex> or omit"
-            )
+    _scan_row_values(
+        value,
+        where,
+        check_home_paths=False,
+        row_id=row_id,
+        check_accounts=True,
+        check_account_strings=check_strings,
+    )
 

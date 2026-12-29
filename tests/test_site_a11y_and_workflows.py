@@ -90,6 +90,10 @@ def test_ci_workflow_isolates_codecov_and_audits_site():
     assert test_job["permissions"] == {"contents": "read"}
     test_steps = test_job["steps"]
     assert any("npm audit --audit-level=moderate --prefix site" in s.get("run", "") for s in test_steps)
+    assert any(
+        "uv export --frozen --all-extras" in s.get("run", "") and "pip-audit" in s.get("run", "")
+        for s in test_steps
+    )
     upload_steps = [s for s in test_steps if s.get("uses", "").startswith("actions/upload-artifact@")]
     assert len(upload_steps) == 1
     assert upload_steps[0]["with"]["name"] == "codecov-coverage"

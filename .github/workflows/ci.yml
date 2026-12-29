@@ -71,7 +71,10 @@ jobs:
         run: uv run ruff check
 
       - name: Dependency audit
-        run: uv run --with pip-audit==2.10.1 pip-audit
+        run: |
+          uv run --with pip-audit==2.10.1 pip-audit
+          uv export --frozen --all-extras --no-hashes --no-emit-project --python 3.14 -o "$RUNNER_TEMP/requirements-all-extras.txt"
+          uv run --with pip-audit==2.10.1 pip-audit --no-deps -r "$RUNNER_TEMP/requirements-all-extras.txt"
 
       - name: Dependency audit (site)
         run: npm audit --audit-level=moderate --prefix site

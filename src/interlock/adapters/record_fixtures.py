@@ -10,6 +10,7 @@ stderr as it is sent. The prompt is not.
 from __future__ import annotations
 
 import http.client
+import ipaddress
 import json
 import sys
 import time
@@ -21,6 +22,7 @@ from interlock.adapters.ollama import refuse_cloud
 from interlock.adapters.ollama_cases import CASES, Case, fixture_document, request_body
 from interlock.guards import GuardError, require_card_empty, require_grant, require_heartbeat
 from interlock.harness.fill import MEMORY_ARGV, parse_mib
+from interlock.paths import require_within, validate_segment
 
 RECORD_TIMEOUT_S = 15.0
 IDLE_CEILING_MIB = 4096
@@ -115,11 +117,21 @@ def read_card_mib(run=None) -> int | None:
     return parse_mib(getattr(completed, "stdout", None))
 
 
+def _is_loopback_host(hostname: str) -> bool:
+    host = hostname.strip().lower()
+    if host == "localhost":
+        return True
+    try:
+        return ipaddress.ip_address(host).is_loopback
+    except ValueError:
+        return False
+
+
 def http_exchange(method: str, url: str, body: dict | None, timeout: float):
     """One local HTTP call. None means the server did not answer within ``timeout``."""
 
     parts = urlsplit(url)
-    if parts.scheme != "http" or not parts.hostname:
+    if parts.scheme != "http" or not parts.hostname or not _is_loopback_host(parts.hostname):
         raise RecordError("the recorder only opens local http")
     path = parts.path or "/"
     data = None if body is None else json.dumps(body).encode("utf-8")
@@ -231,10 +243,17 @@ def record_fixtures(
     if not isinstance(version, str) or not version.strip():
         raise RecordError("Ollama did not report a version")
     version = version.strip()
+    try:
+        validate_segment(version, label="Ollama version")
+        folder = out_dir / version
+        if folder.is_symlink():
+            raise ValueError("refusing symlink output directory")
+        require_within(folder, out_dir, strict=True)
+    except ValueError as exc:
+        raise RecordError(f"unsafe Ollama version {version!r}: {exc}") from exc
 
     tags = call("GET", f"{host}/api/tags", None, timeout)
     digest = _digest(tags, model)
-    folder = out_dir / version
     folder.mkdir(parents=True, exist_ok=True)
     written: dict[str, Path] = {}
 
@@ -274,7 +293,12 @@ def record_fixtures(
         )
         if case.name == "num_predict_1":
             document["cold_load_s"] = round(elapsed, 3)
-        path = folder / f"{case.name}.json"
+        try:
+            validate_segment(case.name, label="case name")
+            path = folder / f"{case.name}.json"
+            require_within(path, folder, strict=True)
+        except ValueError as exc:
+            raise RecordError(f"unsafe fixture path for {case.name!r}: {exc}") from exc
         path.write_text(json.dumps(document, indent=2) + "\n", encoding="utf-8", newline="\n")
         written[case.name] = path
 
