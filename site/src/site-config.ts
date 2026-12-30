@@ -11,7 +11,7 @@ export const config: DefaultSiteConfig = {
     'MIT Licensed — built by <a href="https://mcp-tool-shop.github.io/" style="color:var(--color-muted);text-decoration:underline">mcp-tool-shop</a>',
 
   hero: {
-    badge: 'v1.0.14',
+    badge: 'v1.0.15',
     headline: 'interlock',
     headlineAccent: 'local AI device router.',
     description:

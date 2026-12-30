@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+## [1.0.15] - 2026-12-29
+
+### Fixed
+- **WS08 Round-2 strict typing, reliability & site accessibility (`#200`):** Resolved all `161` `mypy` errors across all 59 modules (`0` errors), closed remaining reliability/security edge cases (`1,429+` tests, `93.96%` coverage), and upgraded `@mcptoolshop/site-theme` to `2.4.3`.
+
 ## [1.0.14] - 2026-12-29
 
 ### Security
