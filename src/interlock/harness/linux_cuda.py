@@ -283,16 +283,14 @@ def probe_nvidia_smi(
 ) -> LinuxGpuReading:
     """Read GPU identity, residency/used MiB, total MiB, driver and CUDA version via ``nvidia-smi``."""
 
-    raw_runner = runner
-
-    def runner(argv: list[str]) -> str:  # noqa: F811 - every call below goes through the refusal
+    def _run(argv: list[str]) -> str:
         try:
-            return raw_runner(argv)
+            return runner(argv)
         except (OSError, subprocess.SubprocessError) as exc:
             detail = (getattr(exc, "stderr", None) or "").strip() or str(exc)
             raise LinuxCudaError(f"REFUSED: no NVIDIA GPU available via nvidia-smi: {detail}") from exc
 
-    query_out = runner(
+    query_out = _run(
         [
             "nvidia-smi",
             "--query-gpu=name,memory.used,memory.total,driver_version",
@@ -312,7 +310,7 @@ def probe_nvidia_smi(
     except ValueError as exc:
         raise LinuxCudaError(f"non-numeric VRAM reading in {lines[0]!r}") from exc
 
-    header_out = runner(["nvidia-smi"])
+    header_out = _run(["nvidia-smi"])
     match = _CUDA_HEADER.search(header_out)
     if match is None:
         raise LinuxCudaError("nvidia-smi header did not report CUDA Version")
@@ -654,9 +652,13 @@ def project_host_ram(
     req_next = num_ctx_next * slots_next
     kv_total_next = prev["kv_total_mib"] * req_next / prev["req_total"]
     projkv = max(0.0, kv_total_next - prev["kv_gpu_mib"])
-    ollama_limit = prev["system_total_mib"] - prev["margin_mib"]
-    binds = cgroup_max_mib is not None and cgroup_max_mib < ollama_limit
-    limit = cgroup_max_mib if binds else ollama_limit
+    ollama_limit = float(prev["system_total_mib"] - prev["margin_mib"])
+    if cgroup_max_mib is not None and cgroup_max_mib < ollama_limit:
+        binds = True
+        limit = float(cgroup_max_mib)
+    else:
+        binds = False
+        limit = ollama_limit
     host_projected = projkv * factor
     refuse = host_projected > limit
     row = {
@@ -759,38 +761,44 @@ class LinuxOllamaServer:
         env["OLLAMA_NUM_PARALLEL"] = str(self.num_parallel)
         self.log_path.parent.mkdir(parents=True, exist_ok=True)
         self._log_offset = self.log_path.stat().st_size if self.log_path.is_file() else 0
-        if self._custom_popen:
-            self._proc = self._popen([self.exe, "serve"], env=env)
-        else:
-            self._log_handle = self.log_path.open("ab")
-            self._proc = self._popen(
-                [self.exe, "serve"],
-                env=env,
-                stdout=self._log_handle,
-                stderr=subprocess.STDOUT,
-            )
-        deadline = time.monotonic() + self.ready_timeout_s
-        last_exc: BaseException | None = None
-        while True:
-            if self._proc is not None and self._proc.poll() is not None:
-                raise LinuxCudaError(
-                    f"Ollama server exited before becoming ready (exit code {self._proc.poll()})"
-                )
-            try:
-                reply = self._poll_get(f"{self.base_url}/api/version")
-                self.version = str(reply.get("version") or UNRECORDED)
-                return self
-            except (OSError, RuntimeError, ValueError) as exc:
-                last_exc = exc
+        try:
+            if self._custom_popen:
+                self._proc = self._popen([self.exe, "serve"], env=env)
+            else:
+                popen_kwargs: dict[str, Any] = {"env": env, "stderr": subprocess.STDOUT}
+                if os.name == "nt":
+                    popen_kwargs["creationflags"] = getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0x200)
+                else:
+                    popen_kwargs["start_new_session"] = True
+                with self.log_path.open("ab") as log_handle:
+                    popen_kwargs["stdout"] = log_handle
+                    self._proc = self._popen([self.exe, "serve"], **popen_kwargs)
+            deadline = time.monotonic() + self.ready_timeout_s
+            last_exc: BaseException | None = None
+            while True:
                 if self._proc is not None and self._proc.poll() is not None:
                     raise LinuxCudaError(
-                        f"Ollama server exited before becoming ready (exit code {self._proc.poll()}): {exc}"
-                    ) from exc
-                if time.monotonic() >= deadline:
-                    raise LinuxCudaError(
-                        f"Ollama server on {self.host} did not become ready within {self.ready_timeout_s}s: {last_exc}"
-                    ) from last_exc
-                (self._sleep or time.sleep)(self.poll_interval_s)
+                        f"Ollama server exited before becoming ready (exit code {self._proc.poll()})"
+                    )
+                try:
+                    reply = self._poll_get(f"{self.base_url}/api/version")
+                    self.version = str(reply.get("version") or UNRECORDED)
+                    return self
+                except (OSError, RuntimeError, ValueError) as exc:
+                    last_exc = exc
+                    if self._proc is not None and self._proc.poll() is not None:
+                        raise LinuxCudaError(
+                            f"Ollama server exited before becoming ready (exit code {self._proc.poll()}): {exc}"
+                        ) from exc
+                    if time.monotonic() >= deadline:
+                        raise LinuxCudaError(
+                            f"Ollama server on {self.host} did not become ready within "
+                            f"{self.ready_timeout_s}s: {last_exc}"
+                        ) from last_exc
+                    (self._sleep or time.sleep)(self.poll_interval_s)
+        except BaseException:
+            self.stop()
+            raise
 
     def unload(self, model: str) -> None:
         self._http_post(f"{self.base_url}/api/generate", {"model": model, "keep_alive": 0})
@@ -862,14 +870,46 @@ class LinuxOllamaServer:
         self.__exit__(None, None, None)
 
     def __exit__(self, exc_type: Any, exc: Any, tb: Any) -> None:
+        import signal
+
+        proc = self._proc
         try:
-            if self._proc is not None and self._proc.poll() is None:
-                self._proc.terminate()
-                try:
-                    self._proc.wait(timeout=5.0)
-                except subprocess.TimeoutExpired:
-                    self._proc.kill()
-                    self._proc.wait()
+            if proc is not None:
+                if proc.poll() is None:
+                    pid = getattr(proc, "pid", None)
+                    signalled_group = False
+                    if (
+                        not self._custom_popen
+                        and sys.platform != "win32"
+                        and isinstance(pid, int)
+                        and not isinstance(pid, bool)
+                    ):
+                        try:
+                            if os.getpgid(pid) == pid:
+                                os.killpg(pid, signal.SIGTERM)
+                                signalled_group = True
+                        except OSError:
+                            signalled_group = False
+                    if not signalled_group:
+                        proc.terminate()
+                    try:
+                        proc.wait(timeout=5.0)
+                    except subprocess.TimeoutExpired:
+                        if signalled_group and sys.platform != "win32" and isinstance(pid, int):
+                            try:
+                                os.killpg(pid, signal.SIGKILL)
+                            except OSError:
+                                proc.kill()
+                        else:
+                            proc.kill()
+                        proc.wait()
+                else:
+                    wait = getattr(proc, "wait", None)
+                    if callable(wait):
+                        try:
+                            wait(timeout=5.0)
+                        except (TypeError, subprocess.TimeoutExpired, OSError):
+                            pass
         finally:
             if self._log_handle is not None:
                 self._log_handle.close()
@@ -1530,16 +1570,21 @@ def run_linux_generate_ladder(
             for prompt_len in sorted(prompt_lengths):
                 try:
                     deadline_s = CELL_DEADLINE_S
-                    measured = _with_deadline(
-                        lambda plen=prompt_len, conc=concurrency: _run_cell(plen, conc),
-                        deadline_s,
-                        lambda plen=prompt_len, conc=concurrency, limit=deadline_s: LinuxShapeFailure(
+
+                    def _run_this_cell(plen: int = prompt_len, conc: int = concurrency) -> Mapping[str, Any]:
+                        return _run_cell(plen, conc)
+
+                    def _deadline_error(
+                        plen: int = prompt_len, conc: int = concurrency, limit: float = deadline_s
+                    ) -> LinuxShapeFailure:
+                        return LinuxShapeFailure(
                             "unmeasured",
                             f"cell p{plen} c{conc} did not finish within its {limit:g} s outer deadline (a call did "
                             "not return)",
                             evidence={"num_ctx_sent": None, "request_timeout_s": None, "cell_deadline": True},
-                        ),
-                    )
+                        )
+
+                    measured = _with_deadline(_run_this_cell, deadline_s, _deadline_error)
                 except LinuxShapeFailure as exc:
                     _phase(f"cell p{prompt_len} c{concurrency}: end, {exc.failure_class}")
                     deadline_fired = bool((exc.evidence or {}).get("cell_deadline"))
@@ -1661,13 +1706,12 @@ def run_linux_generate_ladder(
                 repeats = sum(1 for s in slots if isinstance(s, Mapping) and s.get("phase") == "repeat") or 1
                 evaluated_tokens, token_method = _evaluated_or_requested(measured, prompt_len)
                 prefill_ms = float(measured.get("prefill_ms", ttft_ms))
-                repeat_prefills = [
-                    float(slot["prefill_ms"])
-                    for slot in slots
-                    if isinstance(slot, Mapping)
-                    and slot.get("phase") == "repeat"
-                    and isinstance(slot.get("prefill_ms"), (int, float))
-                ]
+                repeat_prefills: list[float] = []
+                for slot in slots:
+                    if isinstance(slot, Mapping) and slot.get("phase") == "repeat":
+                        p_val = slot.get("prefill_ms")
+                        if isinstance(p_val, (int, float)) and not isinstance(p_val, bool):
+                            repeat_prefills.append(float(p_val))
                 # The spread is recorded, never gated on: at concurrency above 1 one pass's mean prefill spikes 2 to
                 # 4x (T4 s1b), and a cache hit shows as a prefill far under PREFILL_TOK_S_CEILING, not as a slow pass.
                 prefill_spread = None
@@ -1992,7 +2036,7 @@ def probe_linux_gpu(
             "nvml",
         )
     try:
-        import pynvml  # type: ignore[import-not-found]
+        import pynvml
 
         reading = probe_nvml(nvml=pynvml, pool=resolved_pool)
         return reading.to_remote_identity(), tagged(
@@ -2434,6 +2478,8 @@ def _check_fully_resident(
     and either one is enough. Only what was read is put in the reason.
     """
 
+    size: int | None
+    size_vram: int | None
     try:
         size, size_vram = _query_ps_entry(server, model)
     except LinuxShapeFailure:
@@ -2490,7 +2536,7 @@ def _failure_for(
             for name, value in (("CPU KV", cpu_kv), ("mapped weights", mapped), ("system memory", system))
             if value is None
         ]
-        if not missing and cpu_kv + mapped > system + margin:
+        if cpu_kv is not None and mapped is not None and system is not None and cpu_kv + mapped > system + margin:
             failure = LinuxShapeFailure(
                 "oom",
                 f"host RAM: the load needed {cpu_kv + mapped:.0f} MiB in host RAM (CPU KV {cpu_kv:.0f} + mapped "
@@ -2711,8 +2757,8 @@ def _measure_generate_cell(
     used_before, _ = _sample_during_cell(sample_vram_mib)
     peak_mib = used_before
 
-    sent = {"num_ctx_sent": num_ctx}  # the first probe is sent with this window, so any failure below has one
-    calibration_budget = {**sent, "request_timeout_s": CALIBRATION_TIMEOUT_S}
+    sent: dict[str, Any] = {"num_ctx_sent": num_ctx}  # the first probe is sent with this window
+    calibration_budget: dict[str, Any] = {**sent, "request_timeout_s": CALIBRATION_TIMEOUT_S}
     load_rec: LoadRecord | None = None
     if active_manager is not None:
         try:
@@ -2737,7 +2783,7 @@ def _measure_generate_cell(
         raise _failure_for(server, exc, peak_mib, calibration_budget) from exc
     _note_host_ram_load(host_ram, server, cell=f"p{prompt_tokens} c{concurrency}", num_ctx=num_ctx, slots=slots)
     budget_s = request_timeout_s(concurrency, verify_s)
-    budget = {**sent, "request_timeout_s": budget_s}
+    budget: dict[str, Any] = {**sent, "request_timeout_s": budget_s}
     if load_rec is not None:
         budget["load_record"] = load_rec.to_dict()
     pass_s = math.ceil(max(1, concurrency) * verify_s) + REQUEST_TIMEOUT_DECODE_ALLOWANCE_S
@@ -2769,7 +2815,7 @@ def _measure_generate_cell(
         slot_count, slot_source = max(1, concurrency), "requested OLLAMA_NUM_PARALLEL (not read from the server log)"
     workers = max(1, concurrency)
     passes = ("warmup", *("repeat" for _ in range(max(1, repeats))))
-    slots: list[dict[str, Any]] = []
+    slot_records: list[dict[str, Any]] = []
     per_request: list[float] = []
 
     def _call_once(index: int) -> dict[str, Any]:
@@ -2836,7 +2882,7 @@ def _measure_generate_cell(
             overhead_ns = [
                 t - ld - p - e for t, ld, p, e in zip(total_ns, load_ns, prefill_ns, eval_durations_ns, strict=True)
             ]
-            slots.append(
+            slot_records.append(
                 {
                     "phase": phase,
                     # The aggregate decode rate: the pass's generated tokens over its decode window, from the earliest
@@ -2867,7 +2913,7 @@ def _measure_generate_cell(
             failure.args = (f"timeout: {failure.reason}",)
         raise failure from exc
 
-    repeat_slots = [s for s in slots if s["phase"] == "repeat"]
+    repeat_slots = [s for s in slot_records if s["phase"] == "repeat"]
     mid = len(repeat_slots) // 2
     ttft_ms = float(sorted(float(s["ttft_ms"]) for s in repeat_slots)[mid])
     prefill_ms = float(sorted(float(s["prefill_ms"]) for s in repeat_slots)[mid])
@@ -2890,7 +2936,7 @@ def _measure_generate_cell(
         "reloaded": load_rec.reloaded if load_rec is not None else False,
         "load_signal": load_rec.signal if load_rec is not None else OLLAMA_READY_SIGNAL,
         "expires_at": load_rec.expires_at if load_rec is not None else None,
-        "slots": slots,
+        "slots": slot_records,
         "prompt_tokens_evaluated": evaluated,
         "prompt_tokens_target": prompt_tokens,
         "num_ctx_sent": num_ctx,
@@ -3114,6 +3160,23 @@ def run_linux_spec(
                 ollama_tag = _ollama_model_tag(model_tag, quant, entry.get("ollama_tag"))
                 entry_size_bytes = int(entry["size_bytes"]) if entry.get("size_bytes") is not None else None
                 fill_manager = OllamaModelManager(active_server, engine_version=engine_version)
+                def _measure_fill_window(
+                    ctx: int,
+                    m: str = ollama_tag,
+                    q: str = quant,
+                    mgr: OllamaModelManager | None = fill_manager,
+                    sb: int | None = entry_size_bytes,
+                ) -> dict[str, Any]:
+                    return measure_linux_ollama_window(
+                        active_server,
+                        sample_vram_mib,
+                        model=m,
+                        num_ctx=ctx,
+                        quant=q,
+                        model_manager=mgr,
+                        size_bytes=sb,
+                    )
+
                 rows.append(
                     run_linux_fill_card(
                         spec_id=spec_id,
@@ -3131,17 +3194,7 @@ def run_linux_spec(
                         quant=quant,
                         licence=licence,
                         model_manager=fill_manager,
-                        measure_window=lambda ctx, m=ollama_tag, q=quant, mgr=fill_manager, sb=entry_size_bytes: (
-                            measure_linux_ollama_window(
-                                active_server,
-                                sample_vram_mib,
-                                model=m,
-                                num_ctx=ctx,
-                                quant=q,
-                                model_manager=mgr,
-                                size_bytes=sb,
-                            )
-                        ),
+                        measure_window=_measure_fill_window,
                     )
                 )
             return rows
@@ -3575,7 +3628,8 @@ def verify_c2_sources_live(
             )
             if matched_entry is None:
                 raise LinuxCudaError(f"live check failed for {repo}@{rev}: file {file!r} not found in tree")
-            lfs = matched_entry.get("lfs") if isinstance(matched_entry.get("lfs"), Mapping) else {}
+            raw_lfs = matched_entry.get("lfs")
+            lfs: Mapping[str, Any] = raw_lfs if isinstance(raw_lfs, Mapping) else {}
             actual_sha = str(lfs.get("oid") or matched_entry.get("oid") or "")
             if actual_sha != expected_digest:
                 raise LinuxCudaError(

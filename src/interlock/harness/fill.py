@@ -63,6 +63,7 @@ import time
 from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
+from typing import Any
 
 from interlock.adapters.base import AdapterError, StepRequest
 from interlock.adapters.ollama import (
@@ -203,10 +204,19 @@ class FillSeams:
     sleep: Callable[[float], None]
     clock: Callable[[], float]
     threaded: bool = True
+    adapter_reading: Callable[[], tuple[str, int, int] | None] | None = None
+    server_log: Callable[[], str | None] | None = None
+    server_log_path: Path | None = None
+    ggml_dll: Callable[[], Path | str | None] | None = None
+    runner_pid: Callable[[], int | None] | None = None
+    bind_pin: Callable[[str], None] | None = None
+    preflight: Callable[[dict, Path], dict] | None = None
+    preflight_done: bool = False
+    preflight_record: dict | None = None
 
     def __post_init__(self) -> None:
         self.sample: Callable[[], int | None] = lambda: None
-        self.over = False
+        self.over: bool = False
 
 
 def quiet_fill_seams() -> FillSeams:
@@ -632,7 +642,7 @@ def facts_from_log(text: str | None) -> dict[str, str | None]:
     them unrecorded and names the reason. ``/api/show`` is not a source.
     """
 
-    blank = {
+    blank: dict[str, str | None] = {
         "flash_attention": UNRECORDED,
         "kv_cache_type": UNRECORDED,
         "default_context": UNRECORDED,
@@ -659,7 +669,7 @@ def facts_from_log(text: str | None) -> dict[str, str | None]:
             return value.strip()
         return UNRECORDED
 
-    facts = {
+    facts: dict[str, str | None] = {
         "flash_attention": take("OLLAMA_FLASH_ATTENTION"),
         "kv_cache_type": take("OLLAMA_KV_CACHE_TYPE"),
         "default_context": take("OLLAMA_CONTEXT_LENGTH"),
@@ -928,12 +938,15 @@ def resolve_fill_paths(run) -> dict:
     from interlock.harness.ollama_serve import cuda_dll
 
     log_override = read_project_env(LOG_ENV)
+    log_path: str | None
+    log_source: str | None
     if isinstance(log_override, str) and log_override.strip():
         log_path, log_source = log_override.strip(), "INTERLOCK_OLLAMA_LOG"
     else:
         log_path = listener_log(run)
         log_source = "listener-parent" if log_path else None
     exe_override = read_project_env(EXE_ENV)
+    exe: str | None
     if isinstance(exe_override, str) and exe_override.strip():
         exe, exe_source = exe_override.strip(), "INTERLOCK_OLLAMA_EXE"
     else:
@@ -1738,7 +1751,7 @@ def _measure_model(
     runner = pid_value if isinstance(pid_value, int) and not isinstance(pid_value, bool) else None
     # Quiet tests keep the config-line reading. A live preflight replaces these
     # with the first-load lines before any measured window is kept.
-    chosen = {
+    chosen: dict[str, Any] = {
         "flash": str(facts["flash_attention"]),
         "kv": str(facts["kv_cache_type"]),
         "flash_attn": None,
@@ -2049,9 +2062,9 @@ def _measure_model(
                 if sampler.over:
                     aborted.append(ctx)
                     return _over(sampler.peak)
-                kind = _kind(str(exc))
-                if kind:
-                    raise _Repairable(kind, str(exc))  # noqa: B904  # pragma: no cover  # from changes the chain
+                repair_kind = _kind(str(exc))
+                if repair_kind:
+                    raise _Repairable(repair_kind, str(exc))  # noqa: B904  # pragma: no cover  # from changes the chain
                 return Observation(False, sampler.peak, error=str(exc))
             if _count_leaves_loaded(entry.get("keep_alive")):
                 stop_if_unload_timed_out()
@@ -2065,9 +2078,9 @@ def _measure_model(
                 if sampler.over:
                     aborted.append(ctx)
                     return _over(sampler.peak)
-                kind = _kind(str(exc))
-                if kind:
-                    raise _Repairable(kind, str(exc))  # noqa: B904  # pragma: no cover  # from changes the chain
+                repair_kind = _kind(str(exc))
+                if repair_kind:
+                    raise _Repairable(repair_kind, str(exc))  # noqa: B904  # pragma: no cover  # from changes the chain
                 return Observation(False, sampler.peak, error=str(exc))
             if cold_tokens != tokens:
                 if _count_leaves_loaded(entry.get("keep_alive")):
@@ -2116,9 +2129,9 @@ def _measure_model(
             if sampler.over:
                 aborted.append(ctx)
                 return _over(sampler.peak)
-            kind = _kind(str(exc))
-            if kind:
-                raise _Repairable(kind, str(exc))  # noqa: B904  # pragma: no cover  # from changes the chain
+            repair_kind = _kind(str(exc))
+            if repair_kind:
+                raise _Repairable(repair_kind, str(exc))  # noqa: B904  # pragma: no cover  # from changes the chain
             return Observation(False, sampler.peak, error=str(exc))
         _gate_load_lines(kind)
         if sampler.over:
@@ -2126,9 +2139,9 @@ def _measure_model(
             return _over(sampler.peak)
         if not result.ok:
             error = result.error or "generate failed"
-            kind = _kind(error)
-            if kind:
-                raise _Repairable(kind, error)
+            repair_kind = _kind(error)
+            if repair_kind:
+                raise _Repairable(repair_kind, error)
             return Observation(False, sampler.peak, error=error)
         resident, size, vram = _residency(adapter.loaded_models(), model)
         if size is not None and vram is not None:
@@ -2159,6 +2172,8 @@ def _measure_model(
         nonlocal resident_floor
         reading = _read_dedicated(seams.dedicated_mib)
         if not model_resident:
+            if idle_dedicated is None:
+                return reading, None
             if reading is not None and abs(reading - idle_dedicated) <= tolerance:
                 return reading, None
             return wait_for_dedicated(
@@ -2564,7 +2579,7 @@ def _row(
         settings["prompt_token_cold"] = prompt_meta[3]
     if dedicated is not None:
         settings["dedicated_mib"] = dedicated
-    provenance = {"experiment_spec": spec_rel, "run_id": run_id}
+    provenance: dict[str, Any] = {"experiment_spec": spec_rel, "run_id": run_id}
     if isinstance(preflight, dict):
         settings["adapter_instance"] = preflight["instance"]
         settings["adapter_match_dedicated_mib"] = preflight["dedicated_mib"]

@@ -74,6 +74,7 @@ import threading
 import time
 import warnings
 from pathlib import Path
+from typing import Any
 
 from interlock.adapters.base import (
     AdapterError,
@@ -323,6 +324,7 @@ class OpenvinoAdapter:
         self._session: dict | None = None
         self._poisoned: set = set()  # (model, device) keys that hung once
         self._lost_devices: set = set()  # ov ids that reset this run
+        self._core_obj: Any = None
         self.compile_tracker = None  # the harness's watcher reads it (CompileTracker)
         self.build_guard = None  # blocked order's pre-build memory check (BuildGuard)
 
@@ -394,12 +396,12 @@ class OpenvinoAdapter:
         """
 
         if directory is not None:
-            key = (model, f"dir:{directory}")
-            if key not in self._tokenizers:
+            dir_key = (model, f"dir:{directory}")
+            if dir_key not in self._tokenizers:
                 loader = self._tokenizer_loader or _directory_tokenizer_loader
-                self._tokenizers[key] = loader(str(directory), None)
-            return self._tokenizers[key]
-        key = (model, revision)
+                self._tokenizers[dir_key] = loader(str(directory), None)
+            return self._tokenizers[dir_key]
+        key: tuple[str, str | None] = (model, revision)
         if key not in self._tokenizers:
             loader = self._tokenizer_loader or _default_tokenizer_loader
             self._tokenizers[key] = loader(model, revision)
@@ -414,6 +416,8 @@ class OpenvinoAdapter:
                 if cand.exists():
                     return cand
             raise AdapterError(f"{model} has no openvino_model.xml or model.onnx")
+        if not isinstance(revision, str) or not revision.strip() or revision.strip().lower() == "unrecorded":
+            raise AdapterError(f"refusing unpinned Hugging Face download for {model!r}; pin a revision")
         try:
             from huggingface_hub import hf_hub_download
         except ImportError as exc:
@@ -421,7 +425,7 @@ class OpenvinoAdapter:
         last: Exception | None = None
         for name in ("openvino_model.xml", "model.onnx", "onnx/model.onnx"):
             try:
-                artifact = Path(hf_hub_download(model, name, revision=revision))
+                artifact = Path(hf_hub_download(model, name, revision=revision.strip()))
             except Exception as exc:
                 last = exc
                 continue
@@ -429,7 +433,7 @@ class OpenvinoAdapter:
                 # OpenVINO IR: the .xml reads its weights from the sibling .bin.
                 weights = name[:-4] + ".bin"
                 try:
-                    hf_hub_download(model, weights, revision=revision)
+                    hf_hub_download(model, weights, revision=revision.strip())
                 except Exception as exc:
                     raise AdapterError(f"{model} artifact {name} has no weights {weights}: {exc}") from exc
             return artifact
@@ -523,13 +527,224 @@ class OpenvinoAdapter:
         result = model(arrays)
         return first_batch(np.asarray(result[model.outputs[0]]).tolist())
 
+    def _pipeline(
+        self,
+        model: str,
+        ov_id: str,
+        compile_config: dict,
+        prefix_caching: str = "default",
+        directory: Path | None = None,
+        hf_cache: str | None = None,
+        cold_copy: bool = False,
+    ):
+        if directory is None:
+            directory = _model_dir(model)
+        key = _pipeline_key(model, ov_id, compile_config, prefix_caching, hf_cache, cold_copy, directory)
+        entry = self._pipelines.get(key)
+        if entry is None:
+            if self.build_guard is not None and self._pipelines:
+                # Blocked order keeps at most one generate pipeline resident: a second
+                # key inside a block (a different NPU prompt length, say) is a spec
+                # fault, not something to build on top of the first.
+                raise AdapterError(
+                    f"a second generate pipeline for {model} on {ov_id} would be resident beside "
+                    f"{len(self._pipelines)} already built; blocked order keeps at most one, so split the block"
+                )
+            genai = self._genai_module or _real_genai_module()
+            if directory is None:
+                directory = _model_dir(model)
+            t0 = self.clock()
+            with self._building(model):
+                with self._compiling(f"LLMPipeline {ov_id}"):
+                    properties = dict(compile_config or {})
+                    if prefix_caching in {"on", "off"}:
+                        # the only documented control: a scheduler_config selects the
+                        # continuous-batching backend and carries enable_prefix_caching
+                        scheduler = genai.SchedulerConfig()
+                        scheduler.enable_prefix_caching = prefix_caching == "on"
+                        properties["scheduler_config"] = scheduler
+                    pipe = genai.LLMPipeline(str(directory), ov_id, properties)
+            compile_s = self.clock() - t0
+            entry = {"pipe": pipe, "warmed": False, "path": str(directory)}
+            self._pipelines[key] = entry
+            return pipe, compile_s
+        return entry["pipe"], None
+
+    def run(self, request: StepRequest) -> StepResult:
+        if request.engine != "openvino":
+            raise AdapterError(f"the OpenVINO adapter was handed engine {request.engine!r}")
+        s = _Settings(request)
+        resolved: dict[str, Any] = {"quant": quant_of(request.model, s.get("quant"))}
+        if request.task in ("embed", "nli", "rerank"):
+            step = _run_embed
+        elif request.task == "generate":
+            step = _run_generate
+        else:
+            raise AdapterError(f"the OpenVINO adapter does not run task {request.task!r}")
+        try:
+            return step(self, request, s, resolved)
+        except AdapterError:
+            raise  # a refusal, raised before measuring
+        except Exception as exc:
+            return StepResult(ok=False, error=str(exc), resolved=resolved or None, sensors=None)
+
+    def _clear_model(self, model: str, device: str | None = None) -> None:
+        """Drop the compiled embedders and pipelines for this model; the process keeps nothing.
+
+        A cold copy of this model is deleted here, including when the arm failed.
+        """
+        del device
+        repo = parse_model_ref(model)[0]
+        self._compiled = {k: v for k, v in self._compiled.items() if k[0] != repo and k[0] != model}
+        self._pipelines = {k: v for k, v in self._pipelines.items() if k[0] not in (model, repo)}
+        for key in list(self._tokenizers):
+            if key[0] in (model, repo):
+                del self._tokenizers[key]
+        deleted: list[Path] = []
+        kept: list[tuple[str, Path]] = []
+        for owned, path in self._cold_copies:
+            if owned == model or parse_model_ref(owned)[0] == repo:
+                shutil.rmtree(path, ignore_errors=True)
+                deleted.append(path)
+            else:
+                kept.append((owned, path))
+        self._cold_copies = kept
+        self._arm_dirs = {step: pair for step, pair in self._arm_dirs.items() if pair[0] not in deleted}
+        gc.collect()
+
+    def unload(self, model: str, device: str | None = None) -> None:
+        if self._session is not None:
+            raise AdapterError("a companion session is still running; stop_session before unload")
+        self._clear_model(model, device)
+
+    def start_session(self, request: StepRequest) -> None:
+        """Begin a companion load; returns while it runs. State lives on the adapter,
+        keyed by the arm's model+device, so stop_session can end exactly this load."""
+        if self._session is not None:
+            raise AdapterError("a companion session is already running; pair one arm at a time")
+        s = _Settings(request)
+        ov_id = self._resolve_ov_id(request.device)
+        stop = threading.Event()
+        box: dict[str, Any] = {"fault": None, "call_s": None}
+
+        def loop() -> None:
+            try:
+                if request.task == "generate":
+                    genai = self._genai_module or _real_genai_module()
+                    config_map = _compile_config(s)
+                    with _offline_when_hot(s):
+                        load_dir, _snapshot = _prepare_dir(self, request, s)
+                        tokenizer = self._load_tokenizer(request.model, None, directory=load_dir)
+                        if ov_id == "NPU":
+                            n_tok = len(self._encode(tokenizer, str(s.get("prompt") or "hello"))[0])
+                            config_map.update(_npu_genai_config(n_tok, int(s.get("num_predict", 128))))
+                        pipe, _ = self._pipeline(
+                            request.model,
+                            ov_id,
+                            config_map,
+                            _prefix_mode(s),
+                            load_dir,
+                            s.get("hf_cache") or "archive",
+                            s.get("cold_copy") is True,
+                        )
+                    config = genai.GenerationConfig()
+                    config.max_new_tokens = _SESSION_NEW_TOKENS
+                    while not stop.is_set():
+                        t0 = self.clock()
+                        bound = _bound(self, s)
+                        status, _ = _timed_call(
+                            lambda: pipe.generate(str(s.get("prompt") or "hello"), config),
+                            bound,
+                            kind="companion",
+                            model=request.model,
+                            device=ov_id,
+                        )
+                        if status == "hang":
+                            box["fault"] = AdapterError(f"hang: companion call exceeded {bound:g} s")
+                            return
+                        box["call_s"] = self.clock() - t0
+                else:
+                    repo, ref = parse_model_ref(request.model)
+                    static = parse_static_shape(s.get("static_shape"))
+                    _require_static_shape(ov_id, static, s)
+                    tokenizer = self._load_tokenizer(repo, ref)
+                    ids, mask, tt = self._encode(tokenizer, str(s.get("prompt") or "hello"))
+                    if static is not None:
+                        ids, mask, dropped = pad_truncate(
+                            ids, static[1], int(getattr(tokenizer, "pad_token_id", 0) or 0)
+                        )
+                        box["truncated_tokens"] = dropped
+                        tt = pad_like(tt, static[1])
+                    else:
+                        box["truncated_tokens"] = 0
+                    entry = self._embedder(repo, ref, ov_id, static, _compile_config(s))
+                    rows = static[0] if static else int(s.get("batch", 1))
+                    while not stop.is_set():
+                        t0 = self.clock()
+                        bound = _bound(self, s)
+                        status, _ = _timed_call(
+                            lambda: self._infer_embed(entry, ids, mask, tt, rows, request.task),
+                            bound,
+                            kind="companion",
+                            model=request.model,
+                            device=ov_id,
+                        )
+                        if status == "hang":
+                            box["fault"] = AdapterError(f"hang: companion call exceeded {bound:g} s")
+                            return
+                        box["call_s"] = self.clock() - t0
+            except Exception as exc:  # surfaced as a refusal on start, or on stop mid-run
+                if _is_device_lost(exc):
+                    self._lost_devices.add(ov_id)
+                box["fault"] = exc
+
+        worker = threading.Thread(target=loop, name=f"interlock-ov-{request.step_id}", daemon=True)
+        self._session = {"stop": stop, "worker": worker, "box": box, "model": request.model, "device": ov_id}
+        worker.start()
+        time.sleep(0.05)
+        if box["fault"] is not None:
+            stop.set()
+            worker.join(timeout=5.0)
+            self._session = None
+            fault = box["fault"]
+            if isinstance(fault, AdapterError):
+                raise fault
+            raise AdapterError(f"the companion session failed to start: {fault}")
+
+    def stop_session(self, request: StepRequest) -> None:
+        """End the companion load. This is not unload; the model stays compiled."""
+        sess = self._session
+        if sess is None:
+            return
+        if request.model != sess["model"]:
+            raise AdapterError(
+                f"stop_session for {request.model!r} while a session for {sess['model']!r} is running"
+            )
+        sess["stop"].set()
+        sess["worker"].join(timeout=10.0)
+        if sess["worker"].is_alive():
+            warnings.warn(  # pragma: no cover  # the worker is still alive after the join
+                "an OpenVINO session thread did not stop within 10 s; it exits with the process",
+                RuntimeWarning,
+                stacklevel=2,
+            )
+        self._session = None
+        fault = sess["box"]["fault"]
+        if isinstance(fault, AdapterError):
+            raise fault
+        if fault is not None:
+            raise AdapterError(f"the companion session failed mid-run: {fault}")
+
 
 def _default_tokenizer_loader(model: str, revision: str | None):
+    if not Path(model).is_dir():
+        if not isinstance(revision, str) or not revision.strip() or revision.strip().lower() == "unrecorded":
+            raise AdapterError(f"refusing unpinned Hugging Face tokenizer download for {model!r}; pin a revision")
     try:
         from transformers import AutoTokenizer
     except ImportError as exc:
         raise AdapterError("the 'transformers' package is needed for tokenizers; install the intel extra") from exc
-    kwargs = {"revision": revision} if revision else {}
+    kwargs = {"revision": revision.strip()} if isinstance(revision, str) and revision.strip() else {}
     return AutoTokenizer.from_pretrained(model, **kwargs)
 
 
@@ -827,7 +1042,7 @@ def _run_embed(self, request: StepRequest, s: _Settings, resolved: dict) -> Step
         resolved["last_row_is_eos"] = eos_appended and dropped == 0
     if (static[0] if static else batch_rows) > 1:
         resolved["batch_fill"] = "repeat"
-    kwargs = dict(
+    kwargs: dict[str, Any] = dict(
         ok=True,
         latency_ms=call_s * 1000,
         throughput=(static[0] if static else batch_rows) / call_s if call_s > 0 else None,
@@ -949,7 +1164,7 @@ def _run_generate(self, request: StepRequest, s: _Settings, resolved: dict) -> S
         throughput = _mean(perf.get_throughput())
     except Exception as exc:
         resolved.setdefault("genai", {})["throughput_error"] = f"{type(exc).__name__}: {exc}"
-    kwargs = dict(
+    kwargs: dict[str, Any] = dict(
         ok=True,
         latency_ms=call_s * 1000,
         throughput=throughput,
@@ -1065,16 +1280,18 @@ def _note_storage(self, s: _Settings, resolved: dict, snapshot: Path, load_dir: 
 
 def _model_dir(model: str) -> Path:
     """openvino-genai loads a whole export directory, not a single file."""
-    path = Path(parse_model_ref(model)[0])
+    repo, ref = parse_model_ref(model)
+    path = Path(repo)
     if path.is_dir():
         return path
-    repo, ref = parse_model_ref(model)
+    if not isinstance(ref, str) or not ref.strip() or ref.strip().lower() == "unrecorded":
+        raise AdapterError(f"refusing unpinned Hugging Face snapshot download for {model!r}; pin a revision")
     try:
         from huggingface_hub import snapshot_download
     except ImportError as exc:
         raise AdapterError("huggingface_hub is needed for hub model ids") from exc
     try:
-        return Path(snapshot_download(repo, revision=ref))
+        return Path(snapshot_download(repo, revision=ref.strip()))
     except Exception as exc:
         raise AdapterError(f"the model {model} could not be fetched: {exc}") from exc
 
@@ -1133,223 +1350,6 @@ def _prefix_recorded(mode: str) -> str:
     if mode == "default":
         return PREFIX_UNCONTROLLED
     return f"{mode} (continuous-batching scheduler_config)"
-
-
-def _pipeline(
-    self,
-    model: str,
-    ov_id: str,
-    compile_config: dict,
-    prefix_caching: str = "default",
-    directory: Path | None = None,
-    hf_cache: str | None = None,
-    cold_copy: bool = False,
-):
-    if directory is None:
-        directory = _model_dir(model)
-    key = _pipeline_key(model, ov_id, compile_config, prefix_caching, hf_cache, cold_copy, directory)
-    entry = self._pipelines.get(key)
-    if entry is None:
-        if self.build_guard is not None and self._pipelines:
-            # Blocked order keeps at most one generate pipeline resident: a second
-            # key inside a block (a different NPU prompt length, say) is a spec
-            # fault, not something to build on top of the first.
-            raise AdapterError(
-                f"a second generate pipeline for {model} on {ov_id} would be resident beside "
-                f"{len(self._pipelines)} already built; blocked order keeps at most one, so split the block"
-            )
-        genai = self._genai_module or _real_genai_module()
-        if directory is None:
-            directory = _model_dir(model)
-        t0 = self.clock()
-        with self._building(model):
-            with self._compiling(f"LLMPipeline {ov_id}"):
-                properties = dict(compile_config or {})
-                if prefix_caching in {"on", "off"}:
-                    # the only documented control: a scheduler_config selects the
-                    # continuous-batching backend and carries enable_prefix_caching
-                    scheduler = genai.SchedulerConfig()
-                    scheduler.enable_prefix_caching = prefix_caching == "on"
-                    properties["scheduler_config"] = scheduler
-                pipe = genai.LLMPipeline(str(directory), ov_id, properties)
-        compile_s = self.clock() - t0
-        entry = {"pipe": pipe, "warmed": False, "path": str(directory)}
-        self._pipelines[key] = entry
-        return pipe, compile_s
-    return entry["pipe"], None
-
-
-def _run(self, request: StepRequest) -> StepResult:
-    if request.engine != "openvino":
-        raise AdapterError(f"the OpenVINO adapter was handed engine {request.engine!r}")
-    s = _Settings(request)
-    resolved: dict = {"quant": quant_of(request.model, s.get("quant"))}
-    if request.task in ("embed", "nli", "rerank"):
-        step = _run_embed
-    elif request.task == "generate":
-        step = _run_generate
-    else:
-        raise AdapterError(f"the OpenVINO adapter does not run task {request.task!r}")
-    try:
-        return step(self, request, s, resolved)
-    except AdapterError:
-        raise  # a refusal, raised before measuring
-    except Exception as exc:
-        return StepResult(ok=False, error=str(exc), resolved=resolved or None, sensors=None)
-
-
-def _unload(self, model: str, device: str | None = None) -> None:
-    """Drop the compiled embedders and pipelines for this model; the process keeps nothing.
-
-    A cold copy of this model is deleted here, including when the arm failed.
-    """
-    self._compiled = {k: v for k, v in self._compiled.items() if k[0] != parse_model_ref(model)[0] and k[0] != model}
-    self._pipelines = {k: v for k, v in self._pipelines.items() if k[0] not in (model, parse_model_ref(model)[0])}
-    for key in list(self._tokenizers):
-        if key[0] in (model, parse_model_ref(model)[0]):
-            del self._tokenizers[key]
-    repo = parse_model_ref(model)[0]
-    deleted: list[Path] = []
-    kept = []
-    for owned, path in self._cold_copies:
-        if owned == model or parse_model_ref(owned)[0] == repo:
-            shutil.rmtree(path, ignore_errors=True)
-            deleted.append(path)
-        else:
-            kept.append((owned, path))
-    self._cold_copies = kept
-    self._arm_dirs = {step: pair for step, pair in self._arm_dirs.items() if pair[0] not in deleted}
-    gc.collect()
-
-
-OpenvinoAdapter.run = _run
-OpenvinoAdapter.unload = _unload
-OpenvinoAdapter._pipeline = _pipeline
-
-def _start_session(self, request: StepRequest) -> None:
-    """Begin a companion load; returns while it runs. State lives on the adapter,
-    keyed by the arm's model+device, so stop_session can end exactly this load."""
-    if self._session is not None:
-        raise AdapterError("a companion session is already running; pair one arm at a time")
-    s = _Settings(request)
-    ov_id = self._resolve_ov_id(request.device)
-    stop = threading.Event()
-    box: dict = {"fault": None, "call_s": None}
-
-    def loop() -> None:
-        try:
-            if request.task == "generate":
-                genai = self._genai_module or _real_genai_module()
-                config_map = _compile_config(s)
-                with _offline_when_hot(s):
-                    load_dir, _snapshot = _prepare_dir(self, request, s)
-                    tokenizer = self._load_tokenizer(request.model, None, directory=load_dir)
-                    if ov_id == "NPU":
-                        n_tok = len(self._encode(tokenizer, str(s.get("prompt") or "hello"))[0])
-                        config_map.update(_npu_genai_config(n_tok, int(s.get("num_predict", 128))))
-                    pipe, _ = _pipeline(
-                        self,
-                        request.model,
-                        ov_id,
-                        config_map,
-                        _prefix_mode(s),
-                        load_dir,
-                        s.get("hf_cache") or "archive",
-                        s.get("cold_copy") is True,
-                    )
-                config = genai.GenerationConfig()
-                config.max_new_tokens = _SESSION_NEW_TOKENS
-                while not stop.is_set():
-                    t0 = self.clock()
-                    bound = _bound(self, s)
-                    status, _ = _timed_call(
-                        lambda: pipe.generate(str(s.get("prompt") or "hello"), config), bound,
-                        kind="companion", model=request.model, device=ov_id,
-                    )
-                    if status == "hang":
-                        box["fault"] = AdapterError(f"hang: companion call exceeded {bound:g} s")
-                        return
-                    box["call_s"] = self.clock() - t0
-            else:
-                repo, ref = parse_model_ref(request.model)
-                static = parse_static_shape(s.get("static_shape"))
-                _require_static_shape(ov_id, static, s)
-                tokenizer = self._load_tokenizer(repo, ref)
-                ids, mask, tt = self._encode(tokenizer, str(s.get("prompt") or "hello"))
-                if static is not None:
-                    ids, mask, dropped = pad_truncate(
-                        ids, static[1], int(getattr(tokenizer, "pad_token_id", 0) or 0)
-                    )
-                    box["truncated_tokens"] = dropped
-                    tt = pad_like(tt, static[1])
-                else:
-                    box["truncated_tokens"] = 0
-                entry = self._embedder(repo, ref, ov_id, static, _compile_config(s))
-                rows = static[0] if static else int(s.get("batch", 1))
-                while not stop.is_set():
-                    t0 = self.clock()
-                    bound = _bound(self, s)
-                    status, _ = _timed_call(
-                        lambda: self._infer_embed(entry, ids, mask, tt, rows, request.task), bound,
-                        kind="companion", model=request.model, device=ov_id,
-                    )
-                    if status == "hang":
-                        box["fault"] = AdapterError(f"hang: companion call exceeded {bound:g} s")
-                        return
-                    box["call_s"] = self.clock() - t0
-        except Exception as exc:  # surfaced as a refusal on start, or on stop mid-run
-            if _is_device_lost(exc):
-                self._lost_devices.add(ov_id)
-            box["fault"] = exc
-
-    worker = threading.Thread(target=loop, name=f"interlock-ov-{request.step_id}", daemon=True)
-    self._session = {"stop": stop, "worker": worker, "box": box, "model": request.model, "device": ov_id}
-    worker.start()
-    time.sleep(0.05)
-    if box["fault"] is not None:
-        stop.set()
-        worker.join(timeout=5.0)
-        self._session = None
-        fault = box["fault"]
-        if isinstance(fault, AdapterError):
-            raise fault
-        raise AdapterError(f"the companion session failed to start: {fault}")
-
-
-def _stop_session(self, request: StepRequest) -> None:
-    """End the companion load. This is not unload; the model stays compiled."""
-    sess = self._session
-    if sess is None:
-        return
-    if request.model != sess["model"]:
-        raise AdapterError(
-            f"stop_session for {request.model!r} while a session for {sess['model']!r} is running"
-        )
-    sess["stop"].set()
-    sess["worker"].join(timeout=10.0)
-    if sess["worker"].is_alive():
-        warnings.warn(  # pragma: no cover  # the worker is still alive after the join
-            "an OpenVINO session thread did not stop within 10 s; it exits with the process",
-            RuntimeWarning,
-            stacklevel=2,
-        )
-    self._session = None
-    fault = sess["box"]["fault"]
-    if isinstance(fault, AdapterError):
-        raise fault
-    if fault is not None:
-        raise AdapterError(f"the companion session failed mid-run: {fault}")
-
-
-def _guarded_unload(self, model: str, device: str | None = None) -> None:
-    if self._session is not None:
-        raise AdapterError("a companion session is still running; stop_session before unload")
-    _unload(self, model, device)
-
-
-OpenvinoAdapter.start_session = _start_session
-OpenvinoAdapter.stop_session = _stop_session
-OpenvinoAdapter.unload = _guarded_unload
 
 
 def adapter(**kwargs) -> OpenvinoAdapter:

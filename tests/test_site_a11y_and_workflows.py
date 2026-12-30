@@ -34,7 +34,11 @@ def test_starlight_custom_css_scopes_light_and_dark_amber_tokens():
 
 def test_site_config_package_and_mobile_menu_escape_handler():
     pkg = json.loads((SITE / "package.json").read_text(encoding="utf-8"))
-    assert pkg["dependencies"]["@mcptoolshop/site-theme"] == "^2.4.1"
+    assert pkg["dependencies"]["@mcptoolshop/site-theme"] == "^2.4.2"
+    assert pkg["scripts"]["check"] == "astro check"
+    dev_deps = pkg["devDependencies"]
+    assert "@astrojs/check" in dev_deps
+    assert "typescript" in dev_deps
     overrides = pkg["overrides"]
     assert overrides["css-what"] == "^8.1.0"
     assert overrides["domutils"] == "^4.1.0"
@@ -80,20 +84,22 @@ def test_every_checkout_step_disables_persisted_credentials():
 def test_ci_workflow_isolates_codecov_and_audits_site():
     text, data = _load_workflow("ci.yml")
     push_paths = data[True]["push"]["paths"]
-    for required in ("site/package.json", "site/package-lock.json", "site/astro.config.mjs"):
-        assert required in push_paths
+    assert "site/**" in push_paths
 
     jobs = data["jobs"]
-    assert list(jobs.keys()) == ["test", "test-py313", "test-py314", "codecov"]
+    assert list(jobs.keys()) == ["test", "test-py313", "test-py314", "codecov", "site-changes", "site-check"]
 
     test_job = jobs["test"]
     assert test_job["permissions"] == {"contents": "read"}
     test_steps = test_job["steps"]
-    assert any("npm audit --audit-level=moderate --prefix site" in s.get("run", "") for s in test_steps)
+    assert any("uv run mypy src/interlock" in s.get("run", "") for s in test_steps)
     assert any(
         "uv export --frozen --all-extras" in s.get("run", "") and "pip-audit" in s.get("run", "")
         for s in test_steps
     )
+    for py_leg in ("test-py313", "test-py314"):
+        assert any("uv run mypy src/interlock" in s.get("run", "") for s in jobs[py_leg]["steps"])
+
     upload_steps = [s for s in test_steps if s.get("uses", "").startswith("actions/upload-artifact@")]
     assert len(upload_steps) == 1
     assert upload_steps[0]["with"]["name"] == "codecov-coverage"
@@ -110,11 +116,34 @@ def test_ci_workflow_isolates_codecov_and_audits_site():
     assert any(s.get("uses", "").startswith("codecov/codecov-action@") for s in codecov_job["steps"])
     assert text.index("\n  test-py314:\n") < text.index("\n  codecov:\n")
 
+    site_check = jobs["site-check"]
+    assert site_check["needs"] == "site-changes"
+    assert site_check["permissions"] == {"contents": "read"}
+    assert site_check["timeout-minutes"] == 15
+    node_step = next(s for s in site_check["steps"] if s.get("uses", "").startswith("actions/setup-node@"))
+    assert node_step["with"]["node-version"] == 22
+    assert node_step["with"]["cache"] == "npm"
+    assert node_step["with"]["cache-dependency-path"] == "site/package-lock.json"
+    site_runs = [s.get("run", "") for s in site_check["steps"]]
+    assert any("npm ci" in r for r in site_runs)
+    assert any("npm audit --audit-level=moderate" in r for r in site_runs)
+    assert any("npm run check" in r for r in site_runs)
+    assert any("npm run build" in r for r in site_runs)
+
 
 def test_pages_scorecard_and_release_workflow_hardening():
     _, pages = _load_workflow("pages.yml")
-    assert pages["permissions"] == {"contents": "read"}
+    assert pages["permissions"] == {}
+    assert pages["concurrency"]["cancel-in-progress"] is False
+    assert pages["jobs"]["build"]["permissions"] == {"contents": "read"}
+    assert pages["jobs"]["build"]["timeout-minutes"] == 10
     assert pages["jobs"]["deploy"]["permissions"] == {"pages": "write", "id-token": "write"}
+    assert pages["jobs"]["deploy"]["timeout-minutes"] == 10
+    pages_node = next(
+        s for s in pages["jobs"]["build"]["steps"] if s.get("uses", "").startswith("actions/setup-node@")
+    )
+    assert pages_node["with"]["cache"] == "npm"
+    assert pages_node["with"]["cache-dependency-path"] == "site/package-lock.json"
 
     _, scorecard = _load_workflow("scorecard.yml")
     assert scorecard["permissions"] == {}
@@ -127,11 +156,41 @@ def test_pages_scorecard_and_release_workflow_hardening():
 
     release_text, release = _load_workflow("release.yml")
     assert "TAG_PINNED" in release_text
+    assert release[True]["workflow_dispatch"]["inputs"]["dry_run"]["type"] == "boolean"
+    verify_job = release["jobs"]["verify"]
+    assert verify_job["permissions"] == {"contents": "read"}
+    assert verify_job["timeout-minutes"] == 25
+    verify_runs = [s.get("run", "") for s in verify_job["steps"]]
+    for expected in (
+        "uv sync --frozen --extra relay",
+        "uv run ruff check",
+        "uv run mypy src/interlock",
+        "pip-audit",
+        "uv run pytest",
+        "uv run interlock check",
+    ):
+        assert any(expected in r for r in verify_runs), f"release verify missing {expected}"
+    assert release["jobs"]["build"]["needs"] == "verify"
+    assert "dry_run" in release["jobs"]["build"]["if"]
+    assert release["jobs"]["publish"]["environment"] == "pypi"
     release_steps = release["jobs"]["release"]["steps"]
     create_step = next(s for s in release_steps if s.get("name") == "Create and seal immutable GitHub Release")
     assert create_step["env"]["TAG"] == "${{ github.ref_name }}"
     assert "${{ github.ref_name }}" not in create_step["run"]
     assert "^v[0-9]+\\.[0-9]+\\.[0-9]+([.-][0-9A-Za-z.-]+)?$" in create_step["run"]
+
+
+def test_every_step_based_workflow_job_has_explicit_timeout():
+    checked = 0
+    for workflow_path in sorted(WORKFLOWS.glob("*.yml")):
+        data = yaml.safe_load(workflow_path.read_text(encoding="utf-8"))
+        for job_name, job in data["jobs"].items():
+            if "steps" in job:
+                checked += 1
+                assert isinstance(job.get("timeout-minutes"), int) and job["timeout-minutes"] > 0, (
+                    f"{workflow_path.name}:{job_name} missing explicit timeout-minutes"
+                )
+    assert checked >= 12
 
 
 @pytest.mark.skipif(not SITE_DIST.is_dir(), reason="site/dist not built in this environment")

@@ -49,6 +49,7 @@ interlock = "interlock.cli:main"
 [dependency-groups]
 dev = [
     "hypothesis==6.170.27",
+    "mypy==2.5.0",
     "pytest==9.2.0",
     "pytest-cov==7.1.0",
     "ruff==0.17.6",
@@ -92,6 +93,38 @@ line-length = 120
 
 [tool.ruff.lint]
 select = ["E", "F", "W", "B", "I", "UP", "S"]
+
+[tool.mypy]
+python_version = "3.13"
+files = ["src/interlock"]
+warn_unused_ignores = true
+
+[[tool.mypy.overrides]]
+module = [
+    "huggingface_hub",
+    "huggingface_hub.*",
+    "jsonschema",
+    "jsonschema.*",
+    "nemo_relay",
+    "nemo_relay.*",
+    "numpy",
+    "numpy.*",
+    "openvino",
+    "openvino.*",
+    "openvino_genai",
+    "openvino_genai.*",
+    "psutil",
+    "psutil.*",
+    "pynvml",
+    "pynvml.*",
+    "tokenizers",
+    "tokenizers.*",
+    "transformers",
+    "transformers.*",
+    "yaml",
+    "yaml.*",
+]
+ignore_missing_imports = true
 
 [tool.ruff.lint.per-file-ignores]
 # Pytest asserts are the test. They are not a check that disappears under -O.

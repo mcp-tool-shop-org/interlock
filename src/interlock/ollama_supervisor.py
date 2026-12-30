@@ -45,11 +45,20 @@ import re
 import subprocess
 import sys
 import time
+from collections.abc import Callable
 from dataclasses import dataclass, replace
 from pathlib import Path
+from typing import Any
 from urllib.parse import urlsplit
 
-from interlock.guards import NO_WATCHDOG, GuardError, WatchdogOptOut, require_grant, require_heartbeat
+from interlock.guards import (
+    NO_WATCHDOG,
+    GuardError,
+    WatchdogOptOut,
+    require_grant,
+    require_heartbeat,
+    validate_loopback_http_url,
+)
 
 URL_5090 = "http://127.0.0.1:11434"
 URL_CPU = "http://127.0.0.1:11490"
@@ -208,26 +217,26 @@ class Process:
 class SupervisorSeams:
     """Every effect. Tests fill these in. The command uses :func:`real_seams`."""
 
-    health_get: object
-    processes: object
-    stop: object
-    spawn: object
-    card_mib: object
-    ps: object
-    environment: object
-    argv: object
-    clock: object = time.monotonic
-    sleep: object = time.sleep
-    now: object = None
-    wall: object = time.time
-    load_start: object = None
-    process_env: object = None
-    log_size: object = None
-    log_segment: object = None
-    listening: object = None
-    executable: object = None
-    localappdata: object = None
-    platform: object = None
+    health_get: Callable[..., Any]
+    processes: Callable[..., Any]
+    stop: Callable[..., Any]
+    spawn: Callable[..., Any]
+    card_mib: Callable[..., Any]
+    ps: Callable[..., Any]
+    environment: Callable[..., Any]
+    argv: Callable[..., Any]
+    clock: Callable[[], float] = time.monotonic
+    sleep: Callable[[float], None] = time.sleep
+    now: Callable[[], str] | None = None
+    wall: Callable[[], float] = time.time
+    load_start: Callable[..., Any] | None = None
+    process_env: Callable[..., Any] | None = None
+    log_size: Callable[..., Any] | None = None
+    log_segment: Callable[..., Any] | None = None
+    listening: Callable[..., Any] | None = None
+    executable: Callable[..., Any] | None = None
+    localappdata: str | Callable[..., Any] | None = None
+    platform: str | Callable[..., Any] | None = None
 
     def __post_init__(self) -> None:
         if self.now is None:
@@ -857,7 +866,7 @@ def spawn_detached(
             f"the Ollama log could not be opened ({exc}). " + SIGNIN_NOTE
         ) from exc
     system = platform or sys.platform
-    flags: dict = {"stdout": handle, "stderr": handle, "env": env}
+    flags: dict[str, Any] = {"stdout": handle, "stderr": handle, "env": env}
     if system == "win32":
         flags["creationflags"] = getattr(subprocess, "DETACHED_PROCESS", 0x00000008) | getattr(
             subprocess, "CREATE_NEW_PROCESS_GROUP", 0x00000200
@@ -865,16 +874,15 @@ def spawn_detached(
     else:
         flags["start_new_session"] = True
     launcher = popen or subprocess.Popen
-    try:
+    with handle:
         proc = launcher(list(argv), **flags)
-    except Exception:
-        handle.close()
-        raise
     pid = getattr(proc, "pid", None)
     if isinstance(pid, bool) or not isinstance(pid, int) or pid <= 0:
-        handle.close()
         raise SupervisorStop("ollama serve did not return a pid. " + SIGNIN_NOTE)
     return pid
+
+
+_CUDA_HEADER = re.compile(r"CUDA\s+(?:UMD\s+)?Version\s*:\s*([0-9]+\.[0-9]+)")
 
 
 def card_mib_from_text(text: str | None) -> int | None:
@@ -903,28 +911,28 @@ def read_card_mib(*, run=None) -> int | None:
 
 
 def read_cuda(*, run=None) -> str | None:
-    completed = _run(run, ["nvidia-smi", "--query-gpu=cuda_version", "--format=csv,noheader,nounits"])
+    completed = _run(run, ["nvidia-smi"])
     if completed is None or getattr(completed, "returncode", 1) != 0:
         return None
     text = getattr(completed, "stdout", None)
     if not isinstance(text, str):
         return None
-    lines = [line.strip() for line in text.splitlines() if line.strip()]
-    if len(lines) != 1:
-        return None
-    return lines[0]
+    match = _CUDA_HEADER.search(text)
+    return match.group(1) if match is not None else None
 
 
 def http_get(url: str, path: str, timeout: float, *, connection=None):
     """GET one local path. A test passes ``connection`` and opens nothing."""
 
-    parts = urlsplit(url)
-    if parts.scheme != "http" or parts.hostname not in {"127.0.0.1", "localhost"}:
+    try:
+        parts = validate_loopback_http_url(url)
+    except GuardError:
         return None, None, "Ollama health only opens local http"
     if not path.startswith("/"):
         return None, None, "Ollama health only opens local http"
     factory = connection or http.client.HTTPConnection
-    conn = factory(parts.hostname, parts.port or 80, timeout=timeout)
+    host = parts.hostname or "127.0.0.1"
+    conn = factory(host, parts.port or 80, timeout=timeout)
     try:
         conn.request("GET", path)
         response = conn.getresponse()
@@ -1011,7 +1019,13 @@ class OllamaSupervisor:
         self._epoch = 0
         self._cold_after = False
         self.grant = grant
-        self.heartbeat = heartbeat if heartbeat is None or heartbeat is NO_WATCHDOG else Path(heartbeat)
+        self.heartbeat: Path | WatchdogOptOut | None
+        if heartbeat is None or heartbeat is NO_WATCHDOG:
+            self.heartbeat = heartbeat
+        elif isinstance(heartbeat, (Path, str)):
+            self.heartbeat = Path(heartbeat)
+        else:
+            self.heartbeat = heartbeat
         self.start = start
         self._env_checked = False
         self._restarts_disabled: str | None = None
@@ -1519,10 +1533,14 @@ class OllamaSupervisor:
                     else "the Ollama environment could not be read after the restart; the run stops"
                 ),
             )
-        mismatch = environment_mismatch(
-            self._recorded,
-            current,
-            check_backend=not self._backend_pending,
+        mismatch = (
+            environment_mismatch(
+                self._recorded,
+                current,
+                check_backend=not self._backend_pending,
+            )
+            if current is not None
+            else None
         )
         if mismatch is None and self._segment_env is not None and self._measured_env is not None:
             mismatch = ollama_env_mismatch(
@@ -1579,8 +1597,9 @@ class OllamaSupervisor:
 
     def _commit(self, port, why, old_pids, new_pid, started, healthy_at, version, note) -> RestartRecord:
         seconds = None if healthy_at is None else healthy_at - started
+        now_fn = self.seams.now or _now
         record = RestartRecord(
-            when=self.seams.now(),
+            when=now_fn(),
             port=port,
             why=why,
             old_pid=old_pids[0] if old_pids else None,

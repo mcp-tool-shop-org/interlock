@@ -187,16 +187,63 @@ def get_json(url: str, opener) -> dict:
     return payload
 
 
-def stop_process_tree(pid: int, *, system: str | None = None, run=None) -> None:
+def _reap_process(process: object, *, timeout_s: float = 5.0) -> None:
+    """Reap a stopped child process so it does not remain a zombie."""
+
+    wait = getattr(process, "wait", None)
+    if not callable(wait):
+        return
+    try:
+        wait(timeout=timeout_s)
+    except TypeError:
+        wait()
+    except subprocess.TimeoutExpired:
+        kill = getattr(process, "kill", None)
+        if callable(kill):
+            try:
+                kill()
+            except OSError:
+                pass
+        try:
+            wait(timeout=timeout_s)
+        except Exception:  # noqa: S110  # best-effort final reap
+            pass
+    except OSError:
+        pass
+
+
+def stop_process_tree(
+    pid: int,
+    *,
+    system: str | None = None,
+    run=None,
+    grace_s: float = 2.0,
+    poll_interval_s: float = 0.05,
+    sleep=time.sleep,
+    now=time.monotonic,
+) -> None:
     """Stop the child and every process it started. ``run`` is injectable."""
 
     system = os.name if system is None else system
-    if run is None:
-        run = subprocess.run
+    custom_run = run is not None
+    runner = subprocess.run if run is None else run
     if system == "nt":
-        run(["taskkill", "/PID", str(pid), "/T", "/F"], check=False)
+        runner(["taskkill", "/PID", str(pid), "/T", "/F"], check=False)
         return
-    run(["kill", "--", f"-{pid}"], check=False)
+    first = runner(["kill", "--", f"-{pid}"], check=False)
+    if custom_run and first is None:
+        return
+    if getattr(first, "returncode", 1) != 0:
+        return
+    deadline = now() + grace_s
+    while True:
+        probe = runner(["kill", "-0", "--", f"-{pid}"], check=False)
+        if probe is None or getattr(probe, "returncode", 1) != 0:
+            return
+        if now() >= deadline:
+            runner(["kill", "-9", "--", f"-{pid}"], check=False)
+            return
+        sleep(poll_interval_s)
 
 
 def parse_pin_json(text: str) -> dict:
@@ -318,11 +365,14 @@ class Server:
             if not self._stopped:
                 self._stopped = True
                 pid = getattr(running.process, "pid", None)
-                if pid is not None:
-                    try:
-                        self._stop_tree(pid)
-                    except Exception:  # noqa: S110  # pragma: no cover  # the stop message still has to be raised
-                        pass
+                try:
+                    if pid is not None:
+                        try:
+                            self._stop_tree(pid)
+                        except Exception:  # noqa: S110  # pragma: no cover  # the stop message still has to be raised
+                            pass
+                finally:
+                    _reap_process(running.process)
         text = message if not tail else f"{message}\n{tail}"
         raise ServeError(text)
 
@@ -346,8 +396,11 @@ class Server:
         if not self._stopped:
             self._stopped = True
             pid = getattr(self.running.process, "pid", None)
-            if pid is not None:
-                self._stop_tree(pid)
+            try:
+                if pid is not None:
+                    self._stop_tree(pid)
+            finally:
+                _reap_process(self.running.process)
         if error is not None:
             raise error
         return self.running

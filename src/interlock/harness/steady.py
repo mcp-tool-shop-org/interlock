@@ -11,6 +11,7 @@ warm-ups. Warm-up samples stay out of the percentiles because they are a
 from __future__ import annotations
 
 from collections import deque
+from collections.abc import Mapping
 
 from interlock.harness.timing import Slot
 
@@ -54,7 +55,7 @@ def warmup_policy(spec: dict) -> dict | None:
     """The until-steady policy, or None when ``warmups`` is a fixed integer."""
 
     value = spec.get("warmups")
-    if isinstance(value, int):
+    if isinstance(value, int) or not isinstance(value, Mapping):
         return None
     return {"max": int(value["max"]), "tolerance": float(value["tolerance"])}
 
@@ -163,6 +164,11 @@ class UntilSteady:
         self.stream = stream
         self.on_empty()
 
+    def _require_stream(self) -> SlotStream:
+        if self.stream is None:
+            raise RuntimeError("UntilSteady is not attached to a SlotStream")
+        return self.stream
+
     def on_empty(self) -> bool:
         self.index += 1
         if self.index >= len(self.blocks):
@@ -175,9 +181,10 @@ class UntilSteady:
         self.round = 0
         self.accepting = False
         self.finished_warm = False
+        stream = self._require_stream()
         if not block.drift:
             for arm in block.arms:
-                self.stream.add(Slot("cold", arm, 0, "cold"), block.id)
+                stream.add(Slot("cold", arm, 0, "cold"), block.id)
         self._start_round()
         return True
 
@@ -209,8 +216,9 @@ class UntilSteady:
             return
         self.accepting = True
         self.waiting = {arm: False for arm in arms}
+        stream = self._require_stream()
         for arm in arms:
-            self.stream.add(Slot("warmup", arm, self.round), block.id)
+            stream.add(Slot("warmup", arm, self.round), block.id)
 
     def _finish_warm(self) -> None:
         if self.finished_warm:
@@ -223,8 +231,9 @@ class UntilSteady:
             if arm in self.dropped:
                 continue
             self.settled[arm] = arm in self.steady
+        stream = self._require_stream()
         for round_index in range(block.repeats):
             for arm in block.arms:
                 if arm in self.dropped:
                     continue
-                self.stream.add(Slot("repeat", arm, round_index), block.id)
+                stream.add(Slot("repeat", arm, round_index), block.id)

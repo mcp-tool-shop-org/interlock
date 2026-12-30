@@ -33,6 +33,7 @@ import time
 from contextlib import contextmanager
 from dataclasses import dataclass, field
 from pathlib import Path
+from typing import Any
 from urllib.parse import urlsplit
 
 KINDS = ("generate", "embed", "count", "show", "tags", "ps", "unload", "companion")
@@ -165,7 +166,7 @@ class Tracer:
         self._slot: dict = {}
         self._slot_calls: list[int] = []
         self._open: dict[int, CallRecord] = {}
-        self._sink = None
+        self._sink: Any = None
         # Every sink call happens under self._lock (the lock order is always tracer, then sink), so a watcher
         # close can't land between a call's count and its sink event (Argon round 2, M-New-1).
         self._closed = False

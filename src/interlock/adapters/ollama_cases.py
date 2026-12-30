@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import json
 from dataclasses import dataclass
+from typing import NoReturn
 from urllib.parse import urlsplit
 
 from interlock.adapters.base import StepRequest
@@ -225,7 +226,7 @@ def _covered(name: str) -> bool:
     return name in covered_parameters()
 
 
-def _no_reply(detail: str) -> None:
+def _no_reply(detail: str) -> NoReturn:
     raise RecordedNoReply(f"recorded behaviour is no reply ({detail})")
 
 

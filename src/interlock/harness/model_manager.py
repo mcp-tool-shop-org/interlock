@@ -480,7 +480,12 @@ def _make_load_failed(
     from interlock.harness.linux_cuda import LinuxShapeFailure
 
     class _LoadFailed(LinuxShapeFailure, LoadFailedError):
-        pass
+        cap_s: float
+        last_status: str
+        model: str
+        quant: str
+        ctx: int | None
+        load_record: LoadRecord | None
 
     evidence: dict[str, Any] = {
         "load_cap_s": cap_s,

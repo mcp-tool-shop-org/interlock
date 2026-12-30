@@ -18,7 +18,6 @@ import { config } from '../site-config';
   repoUrl={config.repoUrl}
   packageUrl={config.packageUrl}
   packageLabel={config.packageLabel}
-  npmUrl={config.npmUrl}
   footerText={config.footerText}
   nav={config.sections.map(s => ({ href: `#${s.id}`, label: s.title }))}
 >
@@ -35,7 +34,7 @@ import { config } from '../site-config';
 </BaseLayout>
 
 <script>
-  for (const menu of document.querySelectorAll('header details')) {
+  for (const menu of document.querySelectorAll<HTMLDetailsElement>('header details')) {
     const summary = menu.querySelector('summary');
     document.addEventListener('keydown', (event) => {
       if (event.key === 'Escape' && menu.open) {

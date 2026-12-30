@@ -580,3 +580,33 @@ def test_remote_row_precise_account_rule_values_and_keys(
     else:
         validate_row(candidate)
 
+
+def test_check_tree_scans_jsonl_run_receipts_for_privacy_and_secrets(tmp_path: Path):
+    receipts = tmp_path / "receipts"
+    receipts.mkdir()
+
+    # Home path, non-loopback host, token prefix, unhashed account, and malformed-line secret.
+    cases = [
+        ("home.jsonl", json.dumps({"id": "h1", "path": "C:" + "\\Users\\" + "someone\\x"}) + "\n", "home-directory"),
+        ("host.jsonl", json.dumps({"id": "h2", "server": "http://0.0.0.0:11441"}) + "\n", "hostname"),
+        ("tok.jsonl", json.dumps({"id": "h3", "note": "gh" + "p_abcdef123456"}) + "\n", "token-shaped"),
+        ("acct.jsonl", json.dumps({"id": "h4", "account_id": "plain-user"}) + "\n", "unhashed account id"),
+        ("partial.jsonl", "not valid json http://10.20.30.40/leak\n", "hostname"),
+    ]
+    for name, content, expected in cases:
+        sub = tmp_path / name[:-6]
+        (sub / "receipts").mkdir(parents=True)
+        (sub / "receipts" / name).write_text(content, encoding="utf-8")
+        problems = check_tree(sub)
+        assert len(problems) == 1 and expected in problems[0], (name, problems)
+
+    # Host-port flag applies to JSONL run receipts as well.
+    hp = tmp_path / "hp"
+    (hp / "receipts").mkdir(parents=True)
+    (hp / "receipts" / "run.jsonl").write_text(
+        json.dumps({"id": "hp1", "line": "OLLAMA_MAX_QUEUE:512"}) + "\n", encoding="utf-8"
+    )
+    assert check_tree(hp) == []
+    hp_problems = check_tree(hp, host_port=True)
+    assert len(hp_problems) == 1 and "hostname" in hp_problems[0]
+

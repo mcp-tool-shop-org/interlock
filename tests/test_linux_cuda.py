@@ -2677,3 +2677,83 @@ def test_the_live_source_reads_send_a_user_agent_that_follows_the_package_versio
     _default_live_fetch("https://huggingface.co/api/models/example/model")
     assert seen[0].get_header("User-agent") == "interlock-c2-sources/9.9.9"
 
+
+def test_linux_ollama_server_cleans_up_on_startup_failure_and_closes_parent_log_fd(tmp_path: Path, monkeypatch):
+    import os
+    import sys
+
+    from interlock.harness.linux_cuda import LinuxCudaError, LinuxOllamaServer
+
+    terminated = []
+    waited = []
+
+    class HangingProc:
+        pid = 9001
+
+        def poll(self):
+            return None
+
+        def terminate(self):
+            terminated.append(self.pid)
+
+        def wait(self, timeout=None):
+            waited.append(timeout)
+            return 0
+
+    srv = LinuxOllamaServer(
+        log_path=tmp_path / "timeout.log",
+        popen=lambda *_a, **_kw: HangingProc(),
+        http_get=lambda _u: (_ for _ in ()).throw(ConnectionRefusedError("still down")),
+        http_post=lambda _u, _p: {},
+        ready_timeout_s=0.0,
+        poll_interval_s=0.0,
+        sleep=lambda _s: None,
+    )
+    with pytest.raises(LinuxCudaError, match="did not become ready"):
+        srv.start()
+    assert terminated == [9001]
+    assert len(waited) == 1
+    assert srv._log_handle is None
+
+    # Default Popen path closes parent log handle immediately on both success and failure, and isolates POSIX groups.
+    captured_handles = []
+    captured_kwargs = []
+
+    def spy_popen(argv, **kwargs):
+        captured_kwargs.append(kwargs)
+        captured_handles.append(kwargs["stdout"])
+        return HangingProc()
+
+    monkeypatch.setattr("interlock.harness.linux_cuda.subprocess.Popen", spy_popen)
+    log_file = tmp_path / "real-path.log"
+    srv_default = LinuxOllamaServer(
+        log_path=log_file,
+        http_get=lambda _u: {"version": "0.6.2"},
+        http_post=lambda _u, _p: {},
+    )
+    with srv_default:
+        assert srv_default._log_handle is None
+        assert captured_handles[0].closed is True
+        if os.name == "nt":
+            assert "creationflags" in captured_kwargs[0]
+        else:
+            assert captured_kwargs[0].get("start_new_session") is True
+
+    # Real lightweight Python child: startup fails when child exits early; child is reaped and log file is unlocked.
+    monkeypatch.undo()
+    real_log = tmp_path / "real-child.log"
+    real_srv = LinuxOllamaServer(
+        exe=sys.executable,
+        log_path=real_log,
+        http_get=lambda _u: (_ for _ in ()).throw(ConnectionRefusedError("not a server")),
+        http_post=lambda _u, _p: {},
+        ready_timeout_s=2.0,
+        poll_interval_s=0.02,
+    )
+    with pytest.raises(LinuxCudaError, match="exited before becoming ready"):
+        real_srv.start()
+    assert real_srv._proc is not None and real_srv._proc.poll() is not None
+    assert real_srv._log_handle is None
+    # Parent closed its log FD so deleting the file succeeds even on Windows.
+    real_log.unlink()
+

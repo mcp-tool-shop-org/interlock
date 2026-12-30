@@ -68,14 +68,16 @@ def roster_pairs(spec: dict) -> list[tuple[str, str]]:
         entries = spec.get("models") or []
         for entry in entries:
             if isinstance(entry, dict) and isinstance(entry.get("model"), str):
-                device = entry.get("device") if isinstance(entry.get("device"), str) else "5090"
+                raw_device = entry.get("device")
+                device = raw_device if isinstance(raw_device, str) else "5090"
                 pairs.append((entry["model"], device))
         return pairs
     for entry in spec.get("arms") or []:
         if not isinstance(entry, dict) or entry.get("engine") != "ollama":
             continue
         if isinstance(entry.get("model"), str):
-            device = entry.get("device") if isinstance(entry.get("device"), str) else "5090"
+            raw_device = entry.get("device")
+            device = raw_device if isinstance(raw_device, str) else "5090"
             pairs.append((entry["model"], device))
     return pairs
 

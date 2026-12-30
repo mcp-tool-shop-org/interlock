@@ -689,6 +689,18 @@ def _split(rows: Sequence[Mapping], request: Request, constraint: str, limit: ob
     return kept, dropped
 
 
+def _as_int(value: object) -> int:
+    if isinstance(value, bool) or not isinstance(value, (int, float, str)):
+        raise TypeError(f"expected integer limit, got {type(value).__name__}")
+    return int(value)
+
+
+def _as_float(value: object) -> float:
+    if isinstance(value, bool) or not isinstance(value, (int, float, str)):
+        raise TypeError(f"expected numeric limit, got {type(value).__name__}")
+    return float(value)
+
+
 def _keeps(row: Mapping, request: Request, constraint: str, limit: object) -> bool:
     if constraint == "task":
         return row.get("task") == request.task
@@ -701,7 +713,7 @@ def _keeps(row: Mapping, request: Request, constraint: str, limit: object) -> bo
     if constraint == "concurrency":
         return row_concurrency(row) == limit
     if constraint == "ctx":
-        return _meets_ctx(row, int(limit))  # type: ignore[arg-type]
+        return _meets_ctx(row, _as_int(limit))
     if constraint == "quote_rule":
         return _quote_rule(row) == limit
     if constraint == "num_predict":
@@ -713,13 +725,13 @@ def _keeps(row: Mapping, request: Request, constraint: str, limit: object) -> bo
     if constraint == "budget":
         if not _is_remote(row):
             return True
-        return _within_budget(row, float(limit))  # type: ignore[arg-type]
+        return _within_budget(row, _as_float(limit))
     if constraint.startswith("min:"):
-        return _meets_min(row, constraint.split(":", 1)[1], float(limit))  # type: ignore[arg-type]
+        return _meets_min(row, constraint.split(":", 1)[1], _as_float(limit))
     if constraint == "max_latency_ms":
-        return _meets_max_latency(row, float(limit))  # type: ignore[arg-type]
+        return _meets_max_latency(row, _as_float(limit))
     if constraint == "max_ttft_ms":
-        return _meets_ttft(row, float(limit))  # type: ignore[arg-type]
+        return _meets_ttft(row, _as_float(limit))
     return True
 
 
