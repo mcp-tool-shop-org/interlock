@@ -2677,3 +2677,106 @@ def test_e4b_header_sanitizes_raw_server_config_line_and_guards_urls(tmp_path: P
     }
     req = lane.request(arm, "hello")
     assert req.model == f"cross-encoder/nli-deberta-v3-base@{sha}"
+
+
+def test_reap_process_stop_tree_and_probe_edge_branches(monkeypatch):
+    import subprocess
+
+    from interlock.harness.e4b import _record_probe_error, _sanitize_server_config_line
+    from interlock.harness.ollama_serve import _reap_process
+
+    # _reap_process handles zero-arg wait, TimeoutExpired + kill (including OSError), and OSError.
+    reaped: list[str] = []
+
+    class _ZeroArgWait:
+        def wait(self):
+            reaped.append("zero-arg")
+
+    _reap_process(_ZeroArgWait())
+    assert reaped == ["zero-arg"]
+
+    class _TimeoutThenKill:
+        def __init__(self, *, kill_fails: bool = False, final_fails: bool = False):
+            self.calls = 0
+            self.killed = False
+            self._kill_fails = kill_fails
+            self._final_fails = final_fails
+
+        def wait(self, timeout=None):
+            self.calls += 1
+            if self.calls == 1:
+                raise subprocess.TimeoutExpired("ollama", timeout or 5.0)
+            if self._final_fails:
+                raise RuntimeError("wait failed")
+            return 0
+
+        def kill(self):
+            self.killed = True
+            if self._kill_fails:
+                raise OSError("already gone")
+
+    p1 = _TimeoutThenKill()
+    _reap_process(p1)
+    assert p1.killed is True and p1.calls == 2
+
+    p2 = _TimeoutThenKill(kill_fails=True, final_fails=True)
+    _reap_process(p2)
+    assert p2.killed is True and p2.calls == 2
+
+    class _OSErrorWait:
+        def wait(self, timeout=None):
+            raise OSError("no child")
+
+    _reap_process(_OSErrorWait())
+
+    # stop_process_tree POSIX branches: ESRCH on SIGTERM, clean exit after poll, and sleep before poll exit.
+    seen_esrch: list[list[str]] = []
+    stop_process_tree(
+        81,
+        system="posix",
+        run=lambda cmd, check=False: (seen_esrch.append(cmd), subprocess.CompletedProcess(cmd, 1))[1],
+    )
+    assert seen_esrch == [["kill", "--", "-81"]]
+
+    poll_calls: list[list[str]] = []
+    slept: list[float] = []
+
+    def exit_after_one_sleep(cmd, check=False):
+        poll_calls.append(cmd)
+        if cmd[:2] == ["kill", "-0"] and len(poll_calls) >= 3:
+            return subprocess.CompletedProcess(cmd, 1)
+        return subprocess.CompletedProcess(cmd, 0)
+
+    ticks = iter([0.0, 0.0, 0.01])
+    stop_process_tree(
+        82,
+        system="posix",
+        run=exit_after_one_sleep,
+        grace_s=1.0,
+        poll_interval_s=0.02,
+        sleep=slept.append,
+        now=lambda: next(ticks),
+    )
+    assert slept == [0.02]
+    assert poll_calls[-1] == ["kill", "-0", "--", "-82"]
+
+    # e4b probe helpers: _record_probe_error fallback, bytes stdout, OSError, live_sample_cpu, config sanitizer.
+    _record_probe_error(None, "nvml", RuntimeError("ignored"))
+    plain_rec = SimpleNamespace(errors=[])
+    _record_probe_error(plain_rec, "smi", RuntimeError("plain err"))
+    assert plain_rec.errors == ["smi: RuntimeError: plain err"]
+
+    assert smi_query(lambda _a: SimpleNamespace(stdout=b"1800, 220 W\n")) == "1800, 220 W\n"
+    assert smi_query(lambda _a: (_ for _ in ()).throw(OSError("missing"))) == ""
+    assert typeperf_once("c", lambda _a: SimpleNamespace(stdout=b'"t","42.5"\n')) == 42.5
+    assert typeperf_once("c", lambda _a: (_ for _ in ()).throw(OSError("missing"))) is None
+
+    monkeypatch.setattr("interlock.harness.e4b.capture_run", lambda _a: SimpleNamespace(stdout='"t","88.0"\n'))
+    assert live_sample_cpu("utility") == 88.0
+    assert live_sample_cpu("performance") == 88.0
+    assert live_sample_cpu("unknown") is None
+
+    assert _sanitize_server_config_line(None) is None
+    assert _sanitize_server_config_line("plain C:" + "\\Users\\" + "someone\\log") == "plain ~\\log"
+    port_like = _sanitize_server_config_line('msg="server config" env="map[OLLAMA_CONTEXT_LENGTH:8192]"')
+    assert port_like is not None and "OLLAMA_CONTEXT_LENGTH=8192" in port_like

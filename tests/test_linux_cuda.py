@@ -2757,3 +2757,83 @@ def test_linux_ollama_server_cleans_up_on_startup_failure_and_closes_parent_log_
     # Parent closed its log FD so deleting the file succeeds even on Windows.
     real_log.unlink()
 
+
+def test_linux_ollama_server_posix_process_group_teardown_and_fallbacks(tmp_path: Path, monkeypatch):
+    import os
+    import signal
+    import subprocess
+
+    from interlock.harness.linux_cuda import LinuxOllamaServer
+
+    monkeypatch.setattr("interlock.harness.linux_cuda.sys.platform", "linux")
+    sigkill = getattr(signal, "SIGKILL", 9)
+    monkeypatch.setattr(signal, "SIGKILL", sigkill, raising=False)
+
+    # 1. Normal POSIX process-group SIGTERM, then TimeoutExpired -> SIGKILL escalation via os.killpg.
+    sent: list[tuple[int, int]] = []
+    monkeypatch.setattr(os, "getpgid", lambda pid: pid, raising=False)
+    monkeypatch.setattr(os, "killpg", lambda pgid, sig: sent.append((pgid, sig)), raising=False)
+
+    class _GroupProc:
+        pid = 4321
+
+        def __init__(self, *, hang_term: bool = False):
+            self._hang_term = hang_term
+            self.wait_calls = 0
+            self.terminated = False
+            self.killed = False
+
+        def poll(self):
+            return None
+
+        def terminate(self):
+            self.terminated = True
+
+        def kill(self):
+            self.killed = True
+
+        def wait(self, timeout=None):
+            self.wait_calls += 1
+            if self._hang_term and self.wait_calls == 1:
+                raise subprocess.TimeoutExpired("ollama", timeout or 5.0)
+            return 0
+
+    srv = LinuxOllamaServer(log_path=tmp_path / "pg.log")
+    srv._proc = _GroupProc(hang_term=True)
+    srv.stop()
+    assert sent == [(4321, signal.SIGTERM), (4321, sigkill)]
+    assert srv._proc.terminated is False and srv._proc.killed is False
+
+    # 2. SIGKILL os.killpg raising OSError falls back to proc.kill().
+    def fail_sigkill(pgid, sig):
+        sent.append((pgid, sig))
+        if sig == sigkill:
+            raise OSError("pgid gone")
+
+    sent.clear()
+    monkeypatch.setattr(os, "killpg", fail_sigkill, raising=False)
+    srv2 = LinuxOllamaServer(log_path=tmp_path / "pg2.log")
+    srv2._proc = _GroupProc(hang_term=True)
+    srv2.stop()
+    assert srv2._proc.killed is True
+
+    # 3. getpgid OSError falls back to proc.terminate(), and already-exited proc wait timeout is tolerated.
+    monkeypatch.setattr(os, "getpgid", lambda _pid: (_ for _ in ()).throw(OSError("no pgid")), raising=False)
+    srv3 = LinuxOllamaServer(log_path=tmp_path / "pg3.log")
+    srv3._proc = _GroupProc(hang_term=False)
+    srv3.stop()
+    assert srv3._proc.terminated is True
+
+    class _ExitedSlowReap:
+        pid = 4322
+
+        def poll(self):
+            return 1
+
+        def wait(self, timeout=None):
+            raise subprocess.TimeoutExpired("ollama", timeout or 5.0)
+
+    srv4 = LinuxOllamaServer(log_path=tmp_path / "pg4.log")
+    srv4._proc = _ExitedSlowReap()
+    srv4.stop()
+

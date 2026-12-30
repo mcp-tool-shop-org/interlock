@@ -170,3 +170,27 @@ def test_loopback_url_and_hf_pinning_guards():
     watch._operator_stop_reason = lambda: "operator requested stop"  # type: ignore[method-assign]
     assert watch.tick() is True
     assert exits == [EXIT_OPERATOR_STOP]
+
+
+def test_loopback_localhost_resolution_and_missing_host_edge_cases(monkeypatch):
+    from interlock.guards import validate_loopback_http_url
+
+    with pytest.raises(GuardError, match="no hostname"):
+        validate_loopback_http_url("http:///no-host")
+
+    monkeypatch.setattr(
+        "interlock.guards.socket.getaddrinfo",
+        lambda _host, _port: [(2, 1, 0, "", ("127.0.0.1", 0)), (10, 1, 0, "", ("::1", 0, 0, 0))],
+    )
+    assert validate_loopback_http_url("http://localhost:11434/api/ps").hostname == "localhost"
+
+    for bad_addrinfo in (
+        lambda _h, _p: (_ for _ in ()).throw(OSError("dns down")),
+        lambda _h, _p: [],
+        lambda _h, _p: [(2, 1, 0, "", (12345, 0))],
+        lambda _h, _p: [(2, 1, 0, "", ("192.0.2.1", 0))],
+        lambda _h, _p: [(2, 1, 0, "", ("not-an-ip", 0))],
+    ):
+        monkeypatch.setattr("interlock.guards.socket.getaddrinfo", bad_addrinfo)
+        with pytest.raises(GuardError, match="loopback"):
+            validate_loopback_http_url("http://localhost:11434/api/ps")

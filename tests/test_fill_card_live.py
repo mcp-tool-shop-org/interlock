@@ -2350,3 +2350,119 @@ def test_missing_cuda_host_lines_refuse_after_the_first_load(tmp_path: Path, mon
     assert "CUDA_Host compute" in row["notes"]
     assert "CUDA_Host output" in row["notes"]
     assert "Users" not in (repo / "receipts" / "fill-missing-host.jsonl").read_text(encoding="utf-8")
+
+
+def test_fill_card_handles_none_idle_dedicated_and_adapter_errors(tmp_path: Path):
+    from interlock.guards import NO_WATCHDOG
+    from interlock.harness.marker import RunMarker
+
+    spec = _spec([_model()], max_ctx=4096)
+
+    def _marker(run_id: str) -> RunMarker:
+        return RunMarker(
+            tmp_path,
+            run_id,
+            spec_rel="experiments/e5/spec.yaml",
+            spec_blob="0" * 40,
+            devices=["5090"],
+            start="2026-10-13T00:00:00Z",
+        )
+
+    # 1. idle_dedicated is None (seams.dedicated_mib returns None): _settle_before_call handles None cleanly.
+    class _OkAdapter:
+        def __init__(self) -> None:
+            self._loaded = False
+
+        def show(self, _model, _device="5090"):
+            return {"model_info": {"llama.context_length": 4096}}
+
+        def cancel(self):
+            return None
+
+        def tag_size(self, _model, device="5090"):
+            return 4 * 1024**3
+
+        def count_tokens(self, _model, text, **_kw):
+            return max(1, len(text.split()))
+
+        def unload(self, _model, **_kw):
+            self._loaded = False
+            return None
+
+        def loaded_models(self, **_kw):
+            if not self._loaded:
+                return []
+            return [{"name": "qwen3:8b", "size": 4_000_000_000, "size_vram": 4_000_000_000}]
+
+        def run(self, request):
+            self._loaded = True
+            return type(
+                "Res",
+                (),
+                {
+                    "ok": True,
+                    "error": None,
+                    "throughput": 120.0,
+                    "prompt_tok_s": 400.0,
+                    "prompt_eval_duration_ns": 10_000_000,
+                },
+            )()
+
+    seams = quiet_fill_seams()
+    seams.card_mib = lambda: 2000
+    seams.shared_mib = lambda: 0
+    seams.dedicated_mib = lambda: None
+    rows = run_fill_card(
+        spec,
+        adapters={"ollama": _OkAdapter()},
+        seams=seams,
+        grant="g",
+        root=tmp_path,
+        spec_rel="experiments/e5/spec.yaml",
+        run_id="idle-none",
+        date="2026-10-13",
+        heartbeat=NO_WATCHDOG,
+        wall=lambda: 0.0,
+        marker=_marker("idle-none"),
+    )
+    assert len(rows) == 1
+    assert not rows[0].get("aborted")
+
+    # 2. AdapterError during run and during confirm count are recorded without crashing.
+    class _FailRunAdapter(_OkAdapter):
+        def run(self, request):
+            raise AdapterError("server rejected load")
+
+    fail_rows = run_fill_card(
+        spec,
+        adapters={"ollama": _FailRunAdapter()},
+        seams=seams,
+        grant="g",
+        root=tmp_path,
+        spec_rel="experiments/e5/spec.yaml",
+        run_id="fail-run",
+        date="2026-10-13",
+        heartbeat=NO_WATCHDOG,
+        wall=lambda: 0.0,
+        marker=_marker("fail-run"),
+    )
+    assert len(fail_rows) == 1
+
+    class _FailConfirmCountAdapter(_OkAdapter):
+        def count_tokens(self, _model, text, **_kw):
+            raise AdapterError("count failed")
+
+    fail_count_rows = run_fill_card(
+        spec,
+        adapters={"ollama": _FailConfirmCountAdapter()},
+        seams=seams,
+        grant="g",
+        root=tmp_path,
+        spec_rel="experiments/e5/spec.yaml",
+        run_id="fail-count",
+        date="2026-10-13",
+        heartbeat=NO_WATCHDOG,
+        wall=lambda: 0.0,
+        marker=_marker("fail-count"),
+    )
+    assert len(fail_count_rows) == 1

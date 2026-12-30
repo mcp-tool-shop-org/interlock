@@ -359,3 +359,33 @@ def test_a_rebuild_whose_candidates_file_is_bad_writes_nothing(tmp_path, monkeyp
     assert {name: (table / name).read_bytes() for name in before} == before
     assert not (table / "gaps.md").exists()
     assert not list(table.glob("*.tmp"))
+
+
+def test_remote_envelope_slot_throughput_and_latency_fallbacks():
+    envelope = {
+        "run_id": "fb-1",
+        "date": "2026-10-25",
+        "remote_device": IDENT.to_dict(),
+        "records": [
+            {
+                "id": "C2-GENERATE/qwen3:8b/Q4_K_M/colab-L4/p512-c1/fb-1",
+                "task": "generate",
+                "model": "qwen3:8b",
+                "revision_or_digest": "500a1f067a9f782620b40bee6f7b0c89e17ae61f686b92c24933e4ca4b2b8b41",
+                "engine": "ollama",
+                "engine_version": "0.6.2",
+                "experiment_spec": "experiments/c2-generate/spec.yaml",
+                "throughput": 45.0,
+                "latency_ms": 120.0,
+                "slots": [
+                    {"phase": "repeat", "decode_tok_s": 44.0},
+                    {"phase": "repeat"},
+                ],
+            }
+        ],
+    }
+    imported = import_remote_window(json.dumps(envelope).encode("utf-8"), source_path="receipts/fb.json")
+    assert len(imported) == 1
+    slots = imported[0]["artifacts"]["slots"]
+    assert slots[0]["throughput"] == 44.0 and slots[0]["latency_ms"] == 120.0
+    assert slots[1]["throughput"] == 45.0 and slots[1]["latency_ms"] == 120.0

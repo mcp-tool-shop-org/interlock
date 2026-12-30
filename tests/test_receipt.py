@@ -610,3 +610,10 @@ def test_check_tree_scans_jsonl_run_receipts_for_privacy_and_secrets(tmp_path: P
     hp_problems = check_tree(hp, host_port=True)
     assert len(hp_problems) == 1 and "hostname" in hp_problems[0]
 
+    # Blank lines and non-UTF-8 files are skipped cleanly by _check_run_records_privacy.
+    misc = tmp_path / "misc"
+    (misc / "receipts").mkdir(parents=True)
+    (misc / "receipts" / "blanks.jsonl").write_text("\n\n" + json.dumps({"id": "ok"}) + "\n\n", encoding="utf-8")
+    (misc / "receipts" / "binary.jsonl").write_bytes(b"\xff\xfe\x00\n")
+    assert check_tree(misc) == []
+

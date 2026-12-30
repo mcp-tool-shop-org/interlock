@@ -861,3 +861,13 @@ def test_shape_no_card_fits_refuses_with_the_measured_reason():
     excluded_codes = {item["id"]: item["code"] for item in refused.document["excluded"]}
     assert excluded_codes == {"c2/t4-31b": "load_refused", "c2/l4-31b": "oom", "c2/a100-31b": "fill_card"}
 
+
+def test_policy_limit_converters_reject_non_numeric_and_bool_values():
+    from interlock.router.policy import _as_float, _as_int
+
+    for bad in (True, False, None, object()):
+        with pytest.raises(TypeError):
+            _as_int(bad)
+        with pytest.raises(TypeError):
+            _as_float(bad)
+
