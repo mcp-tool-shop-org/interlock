@@ -196,9 +196,9 @@ def _ids_under(root: Path, setting: Path | None) -> set[str]:
         for path in cache.iterdir():
             if path.is_dir():
                 found.add(path.name)
-    folder = quarantine_root_for(root, setting)
-    if folder.is_dir():
-        for path in folder.iterdir():
+    quarantine_dir = quarantine_root_for(root, setting)
+    if quarantine_dir.is_dir():
+        for path in quarantine_dir.iterdir():
             if path.is_dir():
                 found.add(run_id_from_quarantine(path))
     return found

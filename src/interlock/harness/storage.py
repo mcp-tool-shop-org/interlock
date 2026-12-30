@@ -192,8 +192,8 @@ def describe_drive(letter: str, query=None) -> dict:
 def default_snapshot_download(repo: str, revision: str | None):
     """Today's fetch. No cache directory is passed, so the current cache stays in use."""
 
+    if not isinstance(revision, str) or not revision.strip() or revision.strip().lower() == "unrecorded":
+        raise StorageError(f"refusing unpinned Hugging Face snapshot download for {repo!r}; pin a revision")
     from huggingface_hub import snapshot_download
 
-    if revision:
-        return snapshot_download(repo, revision=revision)
-    return snapshot_download(repo)
+    return snapshot_download(repo, revision=revision.strip())

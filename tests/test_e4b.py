@@ -28,9 +28,11 @@ from interlock.harness.e4b import (
     IntelLane,
     LiveGpuSample,
     RepeatLimit,
+    SampleRecord,
     _header,
     build_live_seams,
     call_time_spent,
+    capture_run,
     card_models_at_ceiling,
     collect_series,
     counting_prompt,
@@ -1084,19 +1086,35 @@ def test_sampling_parsers_and_the_burn_match_utility_without_a_gpu():
     class Library:
         NVML_CLOCK_SM = 1
 
+        def __init__(self, *, fail_clock: bool = False):
+            self.init_calls = 0
+            self.shutdown_calls = 0
+            self._fail_clock = fail_clock
+
         def nvmlInit(self):
-            return None
+            self.init_calls += 1
+
+        def nvmlShutdown(self):
+            self.shutdown_calls += 1
 
         def nvmlDeviceGetHandleByIndex(self, index):
             return index
 
         def nvmlDeviceGetClockInfo(self, handle, kind):
+            if self._fail_clock:
+                raise RuntimeError("clock read failed")
             return 1800
 
         def nvmlDeviceGetPowerUsage(self, handle):
             return 250000
 
-    assert read_nvml(Library()) == (1800.0, 250.0)
+    lib = Library()
+    assert read_nvml(lib) == (1800.0, 250.0)
+    assert lib.init_calls == 1 and lib.shutdown_calls == 1
+    failing_lib = Library(fail_clock=True)
+    with pytest.raises(RuntimeError, match="clock read failed"):
+        read_nvml(failing_lib)
+    assert failing_lib.init_calls == 1 and failing_lib.shutdown_calls == 1
     assert smi_query(lambda cmd: "9, 3\n") == "9, 3\n"
     assert typeperf_once("counter", lambda cmd: '"x","4.5"\n') == 4.5
     seen = []
@@ -1256,7 +1274,20 @@ def test_run_owned_server_lifecycle(tmp_path: Path):
     spawn_ollama(["exe", "serve"], {"A": "1"}, tmp_path / "child-nt.log", popen=lambda argv,
         **kwargs: flags.append(kwargs) or SimpleNamespace(pid=1), system="nt")
     assert "creationflags" not in flags[0]
+    assert flags[0]["start_new_session"] is True
+    assert flags[0]["stdout"].closed is True
     assert "creationflags" in flags[1]
+    assert "start_new_session" not in flags[1]
+    assert flags[1]["stdout"].closed is True
+    errored = []
+
+    def fail_popen(argv, **kwargs):
+        errored.append(kwargs["stdout"])
+        raise OSError("spawn failed")
+
+    with pytest.raises(OSError, match="spawn failed"):
+        spawn_ollama(["exe", "serve"], {"A": "1"}, tmp_path / "err.log", popen=fail_popen, system="posix")
+    assert len(errored) == 1 and errored[0].closed is True
 
 
 def test_live_seams_post_only_to_11441(tmp_path: Path, monkeypatch):
@@ -2506,3 +2537,246 @@ def test_a_missing_load_line_refuses_before_the_first_measured_slot(tmp_path: Pa
             else:
                 run_block(spec, seams, root=root, run_id="missing-load", repo=root)
         assert measured_slots[before:] == []
+
+
+def test_stop_process_tree_escalates_to_sigkill_and_server_reaps_child(tmp_path: Path):
+    import subprocess
+
+    calls = []
+    ticks = iter([0.0, 0.0, 5.0])
+
+    def fake_run(cmd, check=False):
+        calls.append(cmd)
+        if cmd[:2] == ["kill", "-9"]:
+            return subprocess.CompletedProcess(cmd, 0)
+        return subprocess.CompletedProcess(cmd, 0)
+
+    stop_process_tree(
+        77,
+        system="posix",
+        run=fake_run,
+        grace_s=1.0,
+        poll_interval_s=0.01,
+        sleep=lambda _s: None,
+        now=lambda: next(ticks),
+    )
+    assert calls[0] == ["kill", "--", "-77"]
+    assert ["kill", "-0", "--", "-77"] in calls
+    assert calls[-1] == ["kill", "-9", "--", "-77"]
+
+    waits = []
+    pin = _fresh_pin(tmp_path)
+
+    class _ReapProc:
+        pid = 88
+
+        def poll(self):
+            return None
+
+        def wait(self, timeout=None):
+            waits.append(timeout)
+            return 0
+
+    server = Server(
+        pin,
+        opener=lambda _m, _u: {"version": "0.35.1"},
+        spawn=lambda _a, _e, _p: _ReapProc(),
+        stop_tree=lambda _pid: None,
+        log_path=tmp_path / "reap.log",
+        bind=lambda _h, _p: None,
+    )
+    server.start()
+    server.stop()
+    assert len(waits) == 1 and waits[0] == 5.0
+
+
+def test_gpu_probes_enforce_timeout_and_surface_errors_in_sample_record(monkeypatch):
+    import subprocess
+
+    seen_kwargs = {}
+
+    def fake_run(args, **kwargs):
+        seen_kwargs.update(kwargs)
+        return subprocess.CompletedProcess(args, 0, stdout="ok", stderr="")
+
+    monkeypatch.setattr("interlock.harness.e4b.subprocess.run", fake_run)
+    capture_run(["echo", "hi"])
+    assert seen_kwargs["timeout"] == PROBE_TIMEOUT_S
+
+    def hang(_args):
+        raise subprocess.TimeoutExpired(cmd=_args, timeout=10)
+
+    assert smi_query(hang) == ""
+    assert typeperf_once("counter", hang) is None
+
+    rec = SampleRecord()
+    assert sample_gpu(
+        nvml=lambda: (_ for _ in ()).throw(RuntimeError("nvml gone")),
+        smi=lambda: (_ for _ in ()).throw(TimeoutError("smi hung")),
+        record=rec,
+    ) == (None, None)
+    assert len(rec.errors) == 2
+    assert "nvml: RuntimeError: nvml gone" in rec.errors[0]
+    assert "smi: TimeoutError: smi hung" in rec.errors[1]
+
+    live_rec = SampleRecord()
+    monkeypatch.setattr("interlock.harness.e4b.read_nvml", lambda _lib: (_ for _ in ()).throw(RuntimeError("no nvml")))
+    monkeypatch.setattr(
+        "interlock.harness.e4b.capture_run",
+        lambda args, timeout=PROBE_TIMEOUT_S: (_ for _ in ()).throw(subprocess.TimeoutExpired(args, timeout or 10)),
+    )
+    assert live_sample_gpu(live_rec) == (None, None)
+    assert live_rec.probe is None
+    assert any("TimeoutExpired" in err for err in live_rec.errors)
+
+
+def test_e4b_header_sanitizes_raw_server_config_line_and_guards_urls(tmp_path: Path):
+    from interlock.harness.e4b import _refuse_base
+
+    raw = (
+        'time=2026-10-12T17:21:13-04:00 level=INFO source=routes.go:2117 msg="server config" '
+        'env="map[HTTP_PROXY:http://proxy.example.com:8080 OLLAMA_FLASH_ATTENTION:false '
+        'OLLAMA_HOST:http://127.0.0.1:11441 OLLAMA_MAX_QUEUE:512 '
+        'OLLAMA_ORIGINS:[http://127.0.0.1 http://0.0.0.0 http://0.0.0.0:*] '
+        'OLLAMA_REMOTES:[ollama.com]]"'
+    )
+    running = SimpleNamespace(argv=["ollama", "serve"], environment={}, version_start={}, version_stop=None)
+    seams = SimpleNamespace(
+        git=lambda _repo: {"git_sha": "a" * 40, "clean_tree": True},
+        vram=lambda: 12,
+        log_segment=lambda: raw + "\n" + CUDA_LINE + LOAD_LINES,
+        sample_record=SampleRecord(),
+    )
+    header = _header(_spec([PAIRS[0]]), seams, tmp_path, running, [], "prompt", aborted=False)
+    sanitized = header["server_config_line"]
+    assert "OLLAMA_FLASH_ATTENTION:false" in sanitized
+    assert "0.0." + "0.0" not in sanitized
+    assert "ollama.com" not in sanitized
+    assert "proxy.example.com" not in sanitized
+    assert "OLLAMA_MAX_QUEUE:512" not in sanitized
+
+    for bad_url in (
+        "https://127.0.0.1:11441",
+        "http://user:pass@127.0.0.1:11441",
+        "http://example.com:11441",
+    ):
+        with pytest.raises(E4bError):
+            _refuse_base(bad_url)
+        with pytest.raises(E4bError):
+            urllib_exchange("GET", f"{bad_url}/api/version")
+
+    lane = IntelLane(tmp_path, "pin-fwd")
+    sha = "6c749ce3425cd33b46d187e45b92bbf96ee12ec7"
+    arm = {
+        "id": "igpu-alone",
+        "task": "nli",
+        "device": "iGPU",
+        "engine": "openvino",
+        "model": "cross-encoder/nli-deberta-v3-base",
+        "revision_or_digest": sha,
+    }
+    req = lane.request(arm, "hello")
+    assert req.model == f"cross-encoder/nli-deberta-v3-base@{sha}"
+
+
+def test_reap_process_stop_tree_and_probe_edge_branches(monkeypatch):
+    import subprocess
+
+    from interlock.harness.e4b import _record_probe_error, _sanitize_server_config_line
+    from interlock.harness.ollama_serve import _reap_process
+
+    # _reap_process handles zero-arg wait, TimeoutExpired + kill (including OSError), and OSError.
+    reaped: list[str] = []
+
+    class _ZeroArgWait:
+        def wait(self):
+            reaped.append("zero-arg")
+
+    _reap_process(_ZeroArgWait())
+    assert reaped == ["zero-arg"]
+
+    class _TimeoutThenKill:
+        def __init__(self, *, kill_fails: bool = False, final_fails: bool = False):
+            self.calls = 0
+            self.killed = False
+            self._kill_fails = kill_fails
+            self._final_fails = final_fails
+
+        def wait(self, timeout=None):
+            self.calls += 1
+            if self.calls == 1:
+                raise subprocess.TimeoutExpired("ollama", timeout or 5.0)
+            if self._final_fails:
+                raise RuntimeError("wait failed")
+            return 0
+
+        def kill(self):
+            self.killed = True
+            if self._kill_fails:
+                raise OSError("already gone")
+
+    p1 = _TimeoutThenKill()
+    _reap_process(p1)
+    assert p1.killed is True and p1.calls == 2
+
+    p2 = _TimeoutThenKill(kill_fails=True, final_fails=True)
+    _reap_process(p2)
+    assert p2.killed is True and p2.calls == 2
+
+    class _OSErrorWait:
+        def wait(self, timeout=None):
+            raise OSError("no child")
+
+    _reap_process(_OSErrorWait())
+
+    # stop_process_tree POSIX branches: ESRCH on SIGTERM, clean exit after poll, and sleep before poll exit.
+    seen_esrch: list[list[str]] = []
+    stop_process_tree(
+        81,
+        system="posix",
+        run=lambda cmd, check=False: (seen_esrch.append(cmd), subprocess.CompletedProcess(cmd, 1))[1],
+    )
+    assert seen_esrch == [["kill", "--", "-81"]]
+
+    poll_calls: list[list[str]] = []
+    slept: list[float] = []
+
+    def exit_after_one_sleep(cmd, check=False):
+        poll_calls.append(cmd)
+        if cmd[:2] == ["kill", "-0"] and len(poll_calls) >= 3:
+            return subprocess.CompletedProcess(cmd, 1)
+        return subprocess.CompletedProcess(cmd, 0)
+
+    ticks = iter([0.0, 0.0, 0.01])
+    stop_process_tree(
+        82,
+        system="posix",
+        run=exit_after_one_sleep,
+        grace_s=1.0,
+        poll_interval_s=0.02,
+        sleep=slept.append,
+        now=lambda: next(ticks),
+    )
+    assert slept == [0.02]
+    assert poll_calls[-1] == ["kill", "-0", "--", "-82"]
+
+    # e4b probe helpers: _record_probe_error fallback, bytes stdout, OSError, live_sample_cpu, config sanitizer.
+    _record_probe_error(None, "nvml", RuntimeError("ignored"))
+    plain_rec = SimpleNamespace(errors=[])
+    _record_probe_error(plain_rec, "smi", RuntimeError("plain err"))
+    assert plain_rec.errors == ["smi: RuntimeError: plain err"]
+
+    assert smi_query(lambda _a: SimpleNamespace(stdout=b"1800, 220 W\n")) == "1800, 220 W\n"
+    assert smi_query(lambda _a: (_ for _ in ()).throw(OSError("missing"))) == ""
+    assert typeperf_once("c", lambda _a: SimpleNamespace(stdout=b'"t","42.5"\n')) == 42.5
+    assert typeperf_once("c", lambda _a: (_ for _ in ()).throw(OSError("missing"))) is None
+
+    monkeypatch.setattr("interlock.harness.e4b.capture_run", lambda _a: SimpleNamespace(stdout='"t","88.0"\n'))
+    assert live_sample_cpu("utility") == 88.0
+    assert live_sample_cpu("performance") == 88.0
+    assert live_sample_cpu("unknown") is None
+
+    assert _sanitize_server_config_line(None) is None
+    assert _sanitize_server_config_line("plain C:" + "\\Users\\" + "someone\\log") == "plain ~\\log"
+    port_like = _sanitize_server_config_line('msg="server config" env="map[OLLAMA_CONTEXT_LENGTH:8192]"')
+    assert port_like is not None and "OLLAMA_CONTEXT_LENGTH=8192" in port_like

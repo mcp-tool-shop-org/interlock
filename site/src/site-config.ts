@@ -1,6 +1,6 @@
-import type { SiteConfig } from '@mcptoolshop/site-theme';
+import type { DefaultSiteConfig } from '@mcptoolshop/site-theme';
 
-export const config: SiteConfig = {
+export const config: DefaultSiteConfig = {
   title: 'interlock',
   description:
     'Local AI device router: it sends each job to a model, an engine and a device named by a measured receipt.',

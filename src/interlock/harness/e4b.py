@@ -40,15 +40,21 @@ import subprocess
 import threading
 import time
 import traceback
+from collections.abc import Callable
+from dataclasses import dataclass, field
 from pathlib import Path
+from typing import Any, cast
 
 from interlock.guards import (
     NO_WATCHDOG,
     NO_WATCHDOG_NOTE,
+    GuardError,
     require_card_empty,
     require_grant,
     require_heartbeat,
     require_npu_session,
+    resolve_pinned_model_ref,
+    validate_loopback_http_url,
 )
 from interlock.harness.e4b_stats import bootstrap_median, decide, effect
 from interlock.harness.lifecycle import move_aside, refuse_strays, require_free, resolve_run_id, utc_now
@@ -136,10 +142,10 @@ def parse_typeperf(text: str) -> float | None:
         raw = raw.strip()
         if not raw or raw.startswith("("):
             continue
-        for field in reversed(raw.split(",")):
-            field = field.strip().strip('"')
+        for cell in reversed(raw.split(",")):
+            cell = cell.strip().strip('"')
             try:
-                found = float(field)
+                found = float(cell)
                 break
             except ValueError:
                 continue
@@ -166,20 +172,34 @@ def _first_number(token: str) -> float | None:
         return None
 
 
-def sample_gpu(*, nvml=None, smi=None) -> tuple[float | None, float | None]:
+def _record_probe_error(record: object, source: str, exc: BaseException) -> None:
+    if record is None:
+        return
+    note = getattr(record, "note_error", None)
+    if callable(note):
+        note(source, exc)
+        return
+    errors = getattr(record, "errors", None)
+    if isinstance(errors, list):
+        detail = str(exc).strip() or type(exc).__name__
+        errors.append(f"{source}: {type(exc).__name__}: {detail}")
+
+
+def sample_gpu(*, nvml=None, smi=None, record: object = None) -> tuple[float | None, float | None]:
     """NVML first. A failure falls through to nvidia-smi. Neither tool is imported here."""
 
     if nvml is not None:
         try:
             clock, power = nvml()
             return clock, power
-        except Exception:  # noqa: S110  # NVML failure falls through to nvidia-smi
-            pass
+        except Exception as exc:  # NVML failure falls through to nvidia-smi
+            _record_probe_error(record, "nvml", exc)
     if smi is None:
         return None, None
     try:
         text = smi()
-    except Exception:
+    except Exception as exc:
+        _record_probe_error(record, "smi", exc)
         return None, None
     return parse_nvidia_smi(text if isinstance(text, str) else "")
 
@@ -188,16 +208,22 @@ def read_nvml(library) -> tuple[float, float]:
     """SM clock in MHz and power in watts. NVML reports power in milliwatts."""
 
     library.nvmlInit()
-    handle = library.nvmlDeviceGetHandleByIndex(0)
-    clock = library.nvmlDeviceGetClockInfo(handle, library.NVML_CLOCK_SM)
-    power_mw = library.nvmlDeviceGetPowerUsage(handle)
-    return float(clock), float(power_mw) / 1000.0
+    try:
+        handle = library.nvmlDeviceGetHandleByIndex(0)
+        clock = library.nvmlDeviceGetClockInfo(handle, library.NVML_CLOCK_SM)
+        power_mw = library.nvmlDeviceGetPowerUsage(handle)
+        return float(clock), float(power_mw) / 1000.0
+    finally:
+        library.nvmlShutdown()
 
 
 def smi_query(run) -> str:
     """The csv query the spec names. ``run`` returns a completed process or the text."""
 
-    completed = run(["nvidia-smi", "--query-gpu=clocks.sm,power.draw", "--format=csv,noheader"])
+    try:
+        completed = run(["nvidia-smi", "--query-gpu=clocks.sm,power.draw", "--format=csv,noheader"])
+    except (subprocess.TimeoutExpired, OSError):
+        return ""
     if isinstance(completed, str):
         return completed
     stdout = getattr(completed, "stdout", "")
@@ -207,7 +233,10 @@ def smi_query(run) -> str:
 
 
 def typeperf_once(counter: str, run) -> float | None:
-    completed = run(["typeperf", counter, "-sc", "1"])
+    try:
+        completed = run(["typeperf", counter, "-sc", "1"])
+    except (subprocess.TimeoutExpired, OSError):
+        return None
     if isinstance(completed, str):
         return parse_typeperf(completed)
     stdout = getattr(completed, "stdout", "")
@@ -217,11 +246,16 @@ def typeperf_once(counter: str, run) -> float | None:
 
 
 class SampleRecord:
-    """Which GPU probe answered, and the gaps between samples in this run."""
+    """Which GPU probe answered, the gaps between samples, and any probe errors in this run."""
 
     def __init__(self) -> None:
         self.probe: str | None = None
         self.intervals: list[float] = []
+        self.errors: list[str] = []
+
+    def note_error(self, source: str, exc: BaseException) -> None:
+        detail = str(exc).strip() or type(exc).__name__
+        self.errors.append(f"{source}: {type(exc).__name__}: {detail}")
 
 
 def live_sample_gpu(record: SampleRecord | None = None) -> tuple[float | None, float | None]:
@@ -235,13 +269,20 @@ def live_sample_gpu(record: SampleRecord | None = None) -> tuple[float | None, f
             record.probe = "nvml"
         return clock, power
 
+    def _run_smi(args: list[str]):
+        try:
+            return capture_run(args)
+        except (subprocess.TimeoutExpired, OSError) as exc:
+            _record_probe_error(record, "smi", exc)
+            raise
+
     def smi():
-        text = smi_query(capture_run)
-        if record is not None:
+        text = smi_query(_run_smi)
+        if record is not None and isinstance(text, str) and text.strip():
             record.probe = "smi"
         return text
 
-    return sample_gpu(nvml=nvml, smi=smi)
+    return sample_gpu(nvml=nvml, smi=smi, record=record)
 
 
 class LiveGpuSample:
@@ -256,19 +297,22 @@ class LiveGpuSample:
         return live_sample_gpu(self.record)
 
 
-def live_sample_cpu(name: str) -> float | None:
+class _LiveCpuSample:
     """typeperf for % Processor Utility and % Processor Performance."""
 
-    if name == "utility":
-        counter = CPU_UTILITY
-    elif name == "performance":
-        counter = CPU_PERFORMANCE
-    else:
-        return None
-    return typeperf_once(counter, capture_run)
+    live = True
+
+    def __call__(self, name: str) -> float | None:
+        if name == "utility":
+            counter = CPU_UTILITY
+        elif name == "performance":
+            counter = CPU_PERFORMANCE
+        else:
+            return None
+        return typeperf_once(counter, capture_run)
 
 
-live_sample_cpu.live = True
+live_sample_cpu = _LiveCpuSample()
 
 
 class CpuBurn:
@@ -405,7 +449,8 @@ def call_time_spent(result: dict | None, *, kind: str, reason: str | None = None
     """
 
     result = result if isinstance(result, dict) else {}
-    nested = result.get("time_spent") if isinstance(result.get("time_spent"), dict) else {}
+    raw_nested = result.get("time_spent")
+    nested: dict[str, Any] = raw_nested if isinstance(raw_nested, dict) else {}
 
     def seconds(second_keys: tuple[str, ...], nanosecond_key: str) -> float | None:
         for key in second_keys:
@@ -500,10 +545,10 @@ def prepare_prompt(spec: dict, count_tokens) -> str:
     return counting_prompt(target, count_tokens)
 
 
-def capture_run(args: list[str]):
+def capture_run(args: list[str], *, timeout: float | None = PROBE_TIMEOUT_S):
     """The live runner: a bare ``subprocess.run`` returns no stdout, so the pin and git reads saw ""."""
 
-    return subprocess.run(args, capture_output=True, text=True, check=False)
+    return subprocess.run(args, capture_output=True, text=True, check=False, timeout=timeout)
 
 
 def read_git(repo: Path, run) -> dict:
@@ -663,7 +708,7 @@ def prove_owned_server(spec: dict, *, segment: str, ps: dict) -> None:
     if isinstance(size, bool) or isinstance(vram, bool) or not isinstance(size, int) or not isinstance(vram,
         int) or vram != size:
         raise E4bError("REFUSED: the first load is not fully resident; size_vram must equal size")
-    if _digest_hex(entry.get("digest")) != _digest_hex(pin):
+    if entry is None or _digest_hex(entry.get("digest")) != _digest_hex(pin):
         raise E4bError("REFUSED: the model digest does not match the spec pin")
 
 
@@ -677,7 +722,8 @@ def _require_ready(seams) -> None:
         path = heartbeat_path()
     wall = getattr(seams, "wall", None)
     now = wall() if callable(wall) else time.time()
-    require_heartbeat(path if path is None or path is NO_WATCHDOG else Path(path), now)
+    hb = path if path is None or path is NO_WATCHDOG else Path(str(path))
+    require_heartbeat(hb, now)
     card = getattr(seams, "card_models", None)
     models = card() if callable(card) else ["unreadable"]
     if not isinstance(models, list):
@@ -1044,10 +1090,9 @@ def warm_5090(seams, arm: dict, prompt: str, measurement: dict, *, enforce: bool
             result["clocks_mhz"] = [item[0] for item in series]
             result["power_w"] = [item[1] for item in series]
             clocks = result["clocks_mhz"]
-        elapsed = result.get("elapsed_s")
-        if elapsed is None:
-            elapsed = every_s * max(0, len(clocks) - 1)
-        result["elapsed_s"] = float(elapsed)
+        raw_elapsed = result.get("elapsed_s")
+        elapsed = every_s * max(0, len(clocks) - 1) if raw_elapsed is None else float(raw_elapsed)
+        result["elapsed_s"] = elapsed
         steady = float(elapsed) + 1e-9 >= minimum and is_steady(clocks, band=band, count=count)
         result["steady"] = steady
         attempts.append(result)
@@ -1250,6 +1295,7 @@ def perform_slot(
                     report = seams.companion_report(companion)
             if measured is None:
                 measured = {"value": None, "clocks_mhz": None, "power_w": None}
+            reason: str | None
             if companion_unsteady and phase != "cold":
                 reason = "clock_not_steady"
             elif not_covering:
@@ -1354,8 +1400,9 @@ def _slot_row(arm, role, pair, repeat, measured, reason, events, reasons, cpu_st
         "analysis": role != "cold",
     }
     if isinstance(companion_call, dict):
-        result = companion_call.get("result") if isinstance(companion_call.get("result"), dict) else {}
-        clocks = result.get("clocks_mhz")
+        raw_result = companion_call.get("result")
+        c_result: dict[str, Any] = raw_result if isinstance(raw_result, dict) else {}
+        clocks = c_result.get("clocks_mhz")
         row["companion_clock_range_mhz"] = _clock_range(clocks if isinstance(clocks, list) else None)
         row["companion_call_started_s"] = companion_call.get("started_s")
         row["companion_call_ended_s"] = companion_call.get("ended_s")
@@ -1423,6 +1470,7 @@ def _mean(values: list[float]) -> float | None:
 def _run_probe(seams, probe_arm, prompt, measurement, root, run_id, repeat, footprints, durations) -> dict:
     target = _mean(footprints)
     duration = durations[-1] if durations else 0.0
+    burn: dict[str, Any]
     if target is None:
         burn = {
             "threads": 0,
@@ -1535,9 +1583,9 @@ def execute_block(spec: dict, seams, *, root: Path, run_id: str, pairs: list[str
     except BaseException as exc:
         # KeyboardInterrupt is an abort too. The rows finished so far travel with it.
         snap = getattr(_execute_block_loop, "last_partial", None)
-        _execute_block_loop.last_partial = None
+        cast(Any, _execute_block_loop).last_partial = None
         if isinstance(snap, dict):
-            exc.e4b_partial = snap
+            cast(Any, exc).e4b_partial = snap
         raise
 
 
@@ -1555,13 +1603,13 @@ def _execute_block_loop(spec: dict, seams, *, root: Path, run_id: str, pairs: li
     per_pair: dict[str, dict] = {
         pair["id"]: {"effects": [], "events": 0, "slots": [], "triplets": []} for pair in spec["pairs"]
     }
-    cold = []
-    probes = []
+    cold: list[dict[str, Any]] = []
+    probes: list[dict[str, Any]] = []
     footprints: list[float] = []
     durations: list[float] = []
     probe_arm = _probe_arm(spec)
     for item in items:
-        _execute_block_loop.last_partial = {
+        cast(Any, _execute_block_loop).last_partial = {
             "prompt": prompt,
             "cold": list(cold),
             "pairs": _partial_pairs(spec, per_pair),
@@ -1638,7 +1686,7 @@ def _execute_block_loop(spec: dict, seams, *, root: Path, run_id: str, pairs: li
         record["pair"] = pair["id"]
         record["slots"] = state["slots"]
         pairs_out.append(record)
-    _execute_block_loop.last_partial = None
+    cast(Any, _execute_block_loop).last_partial = None
     return {"prompt": prompt, "cold": cold, "pairs": pairs_out, "probes": probes}
 
 
@@ -1659,12 +1707,45 @@ def _probe_arm(spec: dict) -> dict | None:
     return None
 
 
+_UNSAFE_SERVER_CONFIG_KEYS = frozenset(
+    {"OLLAMA_ORIGINS", "OLLAMA_REMOTES", "OLLAMA_MAX_QUEUE", "OLLAMA_EDITOR"}
+)
+_PORT_LIKE_VALUE = re.compile(r"^\d{2,5}$")
+
+
+def _sanitize_server_config_line(line: str | None) -> str | None:
+    """Strip non-loopback hosts, proxy values, home paths, and host:port-shaped keys from Ollama's config line."""
+
+    if line is None:
+        return None
+    mark = 'env="map['
+    start = line.find(mark)
+    end = line.rfind(']"') if start >= 0 else -1
+    if start < 0 or end < start + len(mark):
+        return _public_status_line(line)
+    from interlock.ollama_supervisor import server_config_env
+
+    parsed = server_config_env(line)
+    kept: list[str] = []
+    for key in sorted(parsed):
+        if key in _UNSAFE_SERVER_CONFIG_KEYS:
+            continue
+        value = _public_status_line(parsed[key])
+        if _PORT_LIKE_VALUE.fullmatch(value):
+            kept.append(f"{key}={value}")
+        else:
+            kept.append(f"{key}:{value}")
+    prefix = line[:start]
+    suffix = line[end + 2 :]
+    return f'{prefix}env="map[{" ".join(kept)}]"{suffix}'
+
+
 def _server_config_line(segment: str) -> str | None:
     last = None
     for line in segment.splitlines():
         if 'msg="server config"' in line:
             last = line
-    return last
+    return _sanitize_server_config_line(last)
 
 
 def _sample_note(seams) -> dict:
@@ -1959,7 +2040,7 @@ def run_pilot(
                 phases = [call_time_spent(item, kind="warm") for item in warm.get("attempts") or []]
                 phases.append(call_time_spent(measured, kind="measure"))
                 clocks = measured.get("clocks_mhz")
-                if _clocks_missing(clocks):
+                if not isinstance(clocks, list) or _clocks_missing(clocks):
                     missing += 1
                     spent_rows.append({"call": index, "missing": True, "reason": "missing clock", "phases": phases})
                     continue
@@ -2103,9 +2184,11 @@ def run_from_cli(
 
 
 def _refuse_base(base: str) -> None:
-    from urllib.parse import urlsplit
-
-    port = urlsplit(base).port
+    try:
+        parts = validate_loopback_http_url(base)
+    except GuardError as exc:
+        raise E4bError(f"the run-owned server is {HOST}:{PORT} ({exc})") from exc
+    port = parts.port
     if port in SHARED_PORTS:
         raise E4bError("11434 and 11490 are never used")
     if port != PORT:
@@ -2303,11 +2386,13 @@ def spawn_ollama(argv: list[str], environment: dict, log_path: Path, *, popen=su
 
     system = os.name if system is None else system
     log_path.parent.mkdir(parents=True, exist_ok=True)
-    handle = log_path.open("ab")
-    kwargs = {"env": environment, "stdout": handle, "stderr": subprocess.STDOUT}
-    if system == "nt":
-        kwargs["creationflags"] = getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0x200)
-    return popen(argv, **kwargs)
+    with log_path.open("ab") as handle:
+        kwargs: dict[str, Any] = {"env": environment, "stdout": handle, "stderr": subprocess.STDOUT}
+        if system == "nt":
+            kwargs["creationflags"] = getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0x200)
+        else:
+            kwargs["start_new_session"] = True
+        return popen(argv, **kwargs)
 
 
 def _trace(seams, item) -> None:
@@ -2331,24 +2416,27 @@ def urllib_exchange(method: str, url: str, body: dict | None = None) -> dict:
 
     import urllib.error
     import urllib.request
-    from urllib.parse import urlsplit
 
+    try:
+        parts = validate_loopback_http_url(url)
+    except GuardError as exc:
+        raise E4bError(f"REFUSED: {exc}") from exc
     timeout = _http_timeout(url)
     data = None if body is None else json.dumps(body).encode("utf-8")
     headers = {"Content-Type": "application/json"} if data is not None else {}
-    request = urllib.request.Request(  # noqa: S310  # the live caller builds http://127.0.0.1
+    request = urllib.request.Request(  # noqa: S310  # validated loopback http:// only
         url, data=data, method=method, headers=headers
     )
     try:
         with urllib.request.urlopen(request, timeout=timeout) as response:  # noqa: S310  # loopback http only
             payload = json.loads(response.read().decode("utf-8"))
     except TimeoutError as exc:
-        path = urlsplit(url).path or url
+        path = parts.path or url
         raise E4bError(f"REFUSED: {method} {path} timed out after {timeout:g} s") from exc
     except urllib.error.HTTPError as exc:
         raw = exc.read()
         text = raw.decode("utf-8", errors="replace") if isinstance(raw, (bytes, bytearray)) else str(raw or "")
-        path = urlsplit(url).path or url
+        path = parts.path or url
         if exc.code == 500 and "token repeat limit" in text.lower():
             raise RepeatLimit(
                 f"REFUSED: {method} {path} token repeat limit",
@@ -2360,8 +2448,8 @@ def urllib_exchange(method: str, url: str, body: dict | None = None) -> dict:
     return payload
 
 
-urllib_exchange.probe_timeout_s = PROBE_TIMEOUT_S
-urllib_exchange.generate_timeout_s = GENERATE_TIMEOUT_S
+cast(Any, urllib_exchange).probe_timeout_s = PROBE_TIMEOUT_S
+cast(Any, urllib_exchange).generate_timeout_s = GENERATE_TIMEOUT_S
 
 
 def owned_probe(base: str, path: str, opener) -> dict:
@@ -2405,7 +2493,7 @@ class IntelLane:
         request = StepRequest(
             step_id=arm["id"],
             task=arm["task"],
-            model=arm["model"],
+            model=resolve_pinned_model_ref(arm["model"], arm.get("revision_or_digest")),
             device=arm["device"],
             engine="openvino",
             settings=settings,
@@ -2491,7 +2579,7 @@ def build_live_seams(root: Path, run_id: str, spec: dict, *, pilot: bool, run=No
     latest: dict = {}
     latest_lock = threading.Lock()
     companion_thread: dict = {"thread": None}
-    sustain_box = {
+    sustain_box: dict[str, Any] = {
         "event": threading.Event(),
         "ok": False,
         "reason": None,
@@ -2611,39 +2699,69 @@ def build_live_seams(root: Path, run_id: str, spec: dict, *, pilot: bool, run=No
                 return dict(latest)
         return lane.report(arm)
 
-    class _Seams:
-        pass
-
-    seams = _Seams()
-    seams.server = server
-    seams.call = call
-    seams.start_companion = start_companion
-    seams.await_sustained_companion = await_sustained_companion
-    seams.stop_companion = stop_companion
-    seams.companion_report = companion_report
-    seams.sample_cpu = cpu_sample
-    seams.sample_gpu = gpu_sample
-    seams.sleep = time.sleep
-    seams.now = time.perf_counter
-    seams.start_threads = burn.start
-    seams.stop_threads = burn.stop
-    seams.probe = lambda method, path: owned_probe(OWNED, path, _open)
-
-    def load_resident():
+    def load_resident() -> None:
         owned_generate(post, OWNED, {"model": model}, "load", 1)
 
-    seams.load_resident = load_resident
-    seams.unload_resident = lambda: unload_owned(post, OWNED, model)
-    seams.heartbeat = heartbeat_path(heartbeat)
-    seams.wall = time.time
-    seams.card_models = lambda: card_models_at_ceiling(read_mib, ceiling=IDLE_CEILING_MIB)
-    seams.count_tokens = lambda text: count_owned(post, OWNED, model, text)
-    seams.git = lambda repo: read_git(repo, git_run or runner)
-    seams.vram = read_card_mib if vram is None else vram
-    seams.sample_record = record
-    seams.probe_timeout_s = PROBE_TIMEOUT_S
-    seams.generate_timeout_s = GENERATE_TIMEOUT_S
-    seams.transport = post
-    seams.trace = []
-    seams.resamples = 50000
+    seams = LiveSeams(
+        server=server,
+        call=call,
+        start_companion=start_companion,
+        await_sustained_companion=await_sustained_companion,
+        stop_companion=stop_companion,
+        companion_report=companion_report,
+        sample_cpu=cpu_sample,
+        sample_gpu=gpu_sample,
+        sleep=time.sleep,
+        now=time.perf_counter,
+        start_threads=burn.start,
+        stop_threads=burn.stop,
+        probe=lambda method, path: owned_probe(OWNED, path, _open),
+        load_resident=load_resident,
+        unload_resident=lambda: unload_owned(post, OWNED, model),
+        heartbeat=heartbeat_path(heartbeat),
+        wall=time.time,
+        card_models=lambda: card_models_at_ceiling(read_mib, ceiling=IDLE_CEILING_MIB),
+        count_tokens=lambda text: count_owned(post, OWNED, model, text),
+        git=lambda repo: read_git(repo, git_run or runner),
+        vram=read_card_mib if vram is None else vram,
+        sample_record=record,
+        probe_timeout_s=PROBE_TIMEOUT_S,
+        generate_timeout_s=GENERATE_TIMEOUT_S,
+        transport=post,
+        trace=[],
+        resamples=50000,
+    )
     return seams
+
+
+@dataclass
+class LiveSeams:
+    """Typed seam container returned by :func:`build_live_seams`."""
+
+    server: Any
+    call: Callable[..., Any]
+    start_companion: Callable[..., Any]
+    await_sustained_companion: Callable[..., Any]
+    stop_companion: Callable[..., Any]
+    companion_report: Callable[..., dict[str, Any]]
+    sample_cpu: Callable[..., Any]
+    sample_gpu: Callable[..., Any]
+    sleep: Callable[[float], None]
+    now: Callable[[], float]
+    start_threads: Callable[[int], None]
+    stop_threads: Callable[[], None]
+    probe: Callable[[str, str], dict[str, Any]]
+    load_resident: Callable[[], None]
+    unload_resident: Callable[[], Any]
+    heartbeat: Any
+    wall: Callable[[], float]
+    card_models: Callable[[], Any]
+    count_tokens: Callable[[str], int]
+    git: Callable[[Path], dict[str, Any]]
+    vram: Callable[[], Any]
+    sample_record: SampleRecord
+    probe_timeout_s: float
+    generate_timeout_s: float
+    transport: Callable[..., Any]
+    trace: list[Any] = field(default_factory=list)
+    resamples: int = 50000

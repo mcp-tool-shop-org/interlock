@@ -33,9 +33,7 @@ on:
       - "docs/**"
       - "atlas/**"
       - "codecov.yml"
-      - "site/package.json"
-      - "site/package-lock.json"
-      - "site/astro.config.mjs"
+      - "site/**"
       - ".github/workflows/**"
   pull_request:
     branches: [main]
@@ -70,14 +68,14 @@ jobs:
       - name: Lint
         run: uv run ruff check
 
+      - name: Type check
+        run: uv run mypy src/interlock
+
       - name: Dependency audit
         run: |
           uv run --with pip-audit==2.10.1 pip-audit
           uv export --frozen --all-extras --no-hashes --no-emit-project --python 3.14 -o "$RUNNER_TEMP/requirements-all-extras.txt"
           uv run --with pip-audit==2.10.1 pip-audit --no-deps -r "$RUNNER_TEMP/requirements-all-extras.txt"
-
-      - name: Dependency audit (site)
-        run: npm audit --audit-level=moderate --prefix site
 
       - name: Test
         run: uv run pytest --cov-report=xml
@@ -146,6 +144,9 @@ jobs:
       - name: Lint
         run: uv run ruff check
 
+      - name: Type check
+        run: uv run mypy src/interlock
+
       - name: Test
         run: uv run pytest
 
@@ -182,6 +183,9 @@ jobs:
 
       - name: Lint
         run: uv run ruff check
+
+      - name: Type check
+        run: uv run mypy src/interlock
 
       - name: Test
         run: uv run pytest
@@ -226,3 +230,78 @@ jobs:
           fail_ci_if_error: false
           disable_search: true
           files: coverage.xml
+
+  site-changes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    outputs:
+      site: ${{ steps.detect.outputs.site }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+
+      - name: Detect site or CI workflow changes
+        id: detect
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          PUSH_BEFORE_SHA: ${{ github.event.before }}
+          HEAD_SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          if [ "${EVENT_NAME}" = "workflow_dispatch" ]; then
+            echo "site=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          if [ "${EVENT_NAME}" = "pull_request" ]; then
+            BASE="${PR_BASE_SHA}"
+          else
+            BASE="${PUSH_BEFORE_SHA}"
+          fi
+          if [ -z "${BASE}" ] || [ "${BASE}" = "0000000000000000000000000000000000000000" ]; then
+            echo "site=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          if git diff --name-only "${BASE}" "${HEAD_SHA}" -- site .github/workflows/ci.yml | grep -q .; then
+            echo "site=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "site=false" >> "$GITHUB_OUTPUT"
+          fi
+
+  site-check:
+    needs: site-changes
+    if: ${{ github.event_name == 'workflow_dispatch' || needs.site-changes.outputs.site == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: site/package-lock.json
+
+      - name: Install site dependencies
+        working-directory: site
+        run: npm ci
+
+      - name: Dependency audit (site)
+        working-directory: site
+        run: npm audit --audit-level=moderate
+
+      - name: Type check site
+        working-directory: site
+        run: npm run check
+
+      - name: Build site
+        working-directory: site
+        run: npm run build

@@ -259,12 +259,16 @@ def _record_to_row(
             if not isinstance(s, Mapping):
                 raise ImportError_(f"{row_id}: slot must be a mapping")
             phase = str(s.get("phase") or "repeat")
-            slot_tput = float(
-                s.get("throughput")
-                if s.get("throughput") is not None
-                else (s.get("decode_tok_s") if s.get("decode_tok_s") is not None else throughput)
-            )
-            slot_lat = float(s.get("latency_ms") if s.get("latency_ms") is not None else latency_ms)
+            raw_tput = s.get("throughput")
+            if raw_tput is None:
+                raw_tput = s.get("decode_tok_s")
+            if raw_tput is None:
+                raw_tput = throughput
+            slot_tput = float(raw_tput) if raw_tput is not None else 0.0
+            raw_lat = s.get("latency_ms")
+            if raw_lat is None:
+                raw_lat = latency_ms
+            slot_lat = float(raw_lat) if raw_lat is not None else 0.0
             slot_item: dict[str, Any] = {
                 "phase": phase,
                 "throughput": slot_tput,

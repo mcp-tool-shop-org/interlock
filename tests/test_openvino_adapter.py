@@ -1382,3 +1382,99 @@ def test_a_missing_openvino_genai_names_the_python_range_where_the_extra_is_skip
     with pytest.raises(AdapterError, match=old):
         ovm._real_genai_module()
 
+
+def test_openvino_generate_companion_session_pipeline_and_tokenizer_loader(tmp_path: Path, monkeypatch):
+    import threading
+    import time
+
+    # Generate companion session on NPU covers NPU config sizing + loop + stop_session.
+    class _SchedGenai(FakeGenai):
+        class SchedulerConfig:
+            enable_prefix_caching = False
+
+    adapter_sched = make_adapter(genai_module=_SchedGenai)
+    pipe, compile_s = adapter_sched._pipeline(str(tmp_path), "CPU", {}, prefix_caching="on")
+    assert pipe is not None and compile_s is not None
+    assert pipe.config["scheduler_config"].enable_prefix_caching is True
+
+    gen_req = req(
+        task="generate",
+        model=str(tmp_path),
+        device="NPU",
+        prompt="hello world",
+        num_predict=16,
+        prefix_caching="on",
+    )
+    adapter_sched.start_session(gen_req)
+    time.sleep(0.05)
+    adapter_sched.stop_session(gen_req)
+    # Second stop_session is a clean no-op.
+    adapter_sched.stop_session(gen_req)
+
+    # Generate companion hang records fault and surfaces on stop_session.
+    gate = threading.Event()
+
+    class _SlowPipeline(FakePipeline):
+        def generate(self, prompt, config=None):
+            gate.wait(0.3)
+            return super().generate(prompt, config)
+
+    class _SlowGenai(FakeGenai):
+        LLMPipeline = _SlowPipeline
+
+    slow_adapter = make_adapter(genai_module=_SlowGenai, call_timeout_s=0.02)
+    hang_req = req(task="generate", model=str(tmp_path), device="CPU", prompt="slow", call_timeout_s=0.02)
+    try:
+        slow_adapter.start_session(hang_req)
+        time.sleep(0.08)
+        with pytest.raises(AdapterError, match="hang"):
+            slow_adapter.stop_session(hang_req)
+    except AdapterError as exc:
+        assert "hang" in str(exc)
+    finally:
+        gate.set()
+
+    # Non-AdapterError mid-run companion fault surfaces as AdapterError on stop_session.
+    calls = {"n": 0}
+
+    class _CrashLaterPipeline(FakePipeline):
+        def generate(self, prompt, config=None):
+            calls["n"] += 1
+            if calls["n"] >= 2:
+                time.sleep(0.06)
+                raise RuntimeError("mid-run boom")
+            return super().generate(prompt, config)
+
+    class _CrashLaterGenai(FakeGenai):
+        LLMPipeline = _CrashLaterPipeline
+
+    crash_adapter = make_adapter(genai_module=_CrashLaterGenai)
+    crash_req = req(task="generate", model=str(tmp_path), device="CPU", prompt="boom")
+    try:
+        crash_adapter.start_session(crash_req)
+        time.sleep(0.1)
+        with pytest.raises(AdapterError, match="mid-run boom"):
+            crash_adapter.stop_session(crash_req)
+    except AdapterError as exc:
+        assert "mid-run boom" in str(exc)
+
+    # _default_tokenizer_loader handles missing transformers and pinned Hub/local loads.
+    monkeypatch.setitem(sys.modules, "transformers", None)
+    with pytest.raises(AdapterError, match="transformers"):
+        ovm._default_tokenizer_loader(str(tmp_path), None)
+
+    loaded: list[tuple[str, dict]] = []
+
+    class _FakeAutoTokenizer:
+        @staticmethod
+        def from_pretrained(model, **kwargs):
+            loaded.append((model, kwargs))
+            return FakeTokenizer()
+
+    fake_tf = types.ModuleType("transformers")
+    fake_tf.AutoTokenizer = _FakeAutoTokenizer  # type: ignore[attr-defined]
+    monkeypatch.setitem(sys.modules, "transformers", fake_tf)
+    ovm._default_tokenizer_loader(str(tmp_path), None)
+    ovm._default_tokenizer_loader("acme/tok", "abc123")
+    assert loaded == [(str(tmp_path), {}), ("acme/tok", {"revision": "abc123"})]
+

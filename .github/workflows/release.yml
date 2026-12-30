@@ -15,6 +15,12 @@ on:
     tags:
       - 'v*'
   workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Verify release readiness without building or publishing"
+        required: false
+        default: false
+        type: boolean
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -24,7 +30,45 @@ permissions:
   contents: read
 
 jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          enable-cache: true
+          python-version: "3.15"
+
+      - name: Install
+        run: uv sync --frozen --extra relay
+
+      - name: Lint
+        run: uv run ruff check
+
+      - name: Type check
+        run: uv run mypy src/interlock
+
+      - name: Dependency audit
+        run: |
+          uv run --with pip-audit==2.10.1 pip-audit
+          uv export --frozen --all-extras --no-hashes --no-emit-project --python 3.14 -o "$RUNNER_TEMP/requirements-all-extras.txt"
+          uv run --with pip-audit==2.10.1 pip-audit --no-deps -r "$RUNNER_TEMP/requirements-all-extras.txt"
+
+      - name: Test
+        run: uv run pytest
+
+      - name: Receipt check
+        run: uv run interlock check
+
   build:
+    needs: verify
+    if: ${{ !(github.event_name == 'workflow_dispatch' && inputs.dry_run) }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:

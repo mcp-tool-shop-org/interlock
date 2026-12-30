@@ -15,7 +15,6 @@ export default defineConfig({
       logo: {
         src: './src/assets/logo.png',
         alt: '',
-        href: '/interlock/',
         replacesTitle: false,
       },
       disable404Route: true,

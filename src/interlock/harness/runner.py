@@ -23,6 +23,7 @@ import sys
 import threading
 import time
 from pathlib import Path
+from typing import Any
 
 from interlock.adapters.base import (
     COMPILE_REJECTED_CODE,
@@ -49,6 +50,7 @@ from interlock.guards import (
     assess_step,
     require_card_empty,
     require_heartbeat,
+    resolve_pinned_model_ref,
 )
 from interlock.harness.count_budget import roster_timeout
 from interlock.harness.e5 import SearchError, fit_prompt, fit_prompt_words
@@ -468,12 +470,16 @@ def run_interleaved(
     policy = warmup_policy(spec)
     if blocked:
         arms.update(_drift_arms(spec))
+    block_arms: dict[str | None, list[str]]
     if policy is None:
+        plan: list[tuple[str | None, list[str], list[Slot]]]
         if blocked:
-            plan = _block_plan(spec)
+            plan = list(_block_plan(spec))
         else:
             plan = [(None, [], _slots(spec))]
-        items = [(slot, block_id) for block_id, _ids, block_slots in plan for slot in block_slots]
+        items: list[tuple[Slot, str | None]] = [
+            (slot, block_id) for block_id, _ids, block_slots in plan for slot in block_slots
+        ]
         stream = SlotStream(items)
         block_arms = {block_id: ids for block_id, ids, _slots_of in plan}
     else:
@@ -665,8 +671,8 @@ def run_interleaved(
         cold_done = any(row["step_id"] == arm_id and row["phase"] == "cold" for row in records)
         warm_done = sum(1 for row in records if row["step_id"] == arm_id and row["phase"] == "repeat")
         extra["abortion"] = {
-            "stop_step": aborted["step"],
-            "error": aborted["error"],
+            "stop_step": aborted["step"] if aborted is not None else None,
+            "error": aborted["error"] if aborted is not None else None,
             "cold_done": cold_done,
             "repeats_done": warm_done,
             "repeats_required": spec["repeats"],
@@ -1025,10 +1031,10 @@ def run_interleaved(
                             kind = "memory_headroom"
                         elif _is_compile_rejection(exc, error, arm):
                             kind = "compile_rejected"
-                            compile_s = exc.failed_s
+                            compile_s = getattr(exc, "failed_s", None)
                         elif _is_rejection(exc, error, arm, executed_ok):
                             kind = "native_binary_rejected"
-                            compile_s = exc.compile_s
+                            compile_s = getattr(exc, "compile_s", None)
                         else:
                             repair = _ollama_repair_kind(supervisor, arm, error)
                             if repair is None:
@@ -1069,7 +1075,8 @@ def run_interleaved(
                             _remember(arm, "device_lost")
                             flush()
                         elif kind == "memory_headroom":
-                            _refuse_block(block_id)
+                            if block_id is not None:
+                                _refuse_block(block_id)
                             flush()
                         elif kind == "compile_rejected":
                             rejected_keys.add(_shape_key(arm))
@@ -1543,10 +1550,15 @@ def _request(
         settings["compile_cache_dir"] = str(cache_dir)
     if bound_s is not None:
         settings["call_timeout_s"] = bound_s
+    model = (
+        resolve_pinned_model_ref(arm["model"], arm.get("revision_or_digest"))
+        if arm["engine"] == "openvino"
+        else arm["model"]
+    )
     return StepRequest(
         step_id=arm["id"],
         task=arm["task"],
-        model=arm["model"],
+        model=model,
         device=arm["device"],
         engine=arm["engine"],
         settings=settings,
@@ -1958,7 +1970,7 @@ def _prompt_counts(arm: dict, prompt_cache: dict[str, tuple[str, int, str | None
     if cached is None:
         return {}
     _text, prompt_tokens, method, search_tokens, cold_tokens = cached
-    counts = {"prompt_tokens": prompt_tokens}
+    counts: dict[str, Any] = {"prompt_tokens": prompt_tokens}
     if method:
         counts["prompt_token_method"] = method
     if search_tokens is not None:
@@ -2227,7 +2239,7 @@ def _iso(epoch: float) -> str:
 STOP_SUFFIX = ".stop"
 
 
-def _start_state(hooks, uses_5090: bool) -> dict:
+def _start_state(hooks, uses_5090: bool) -> dict[str, Any] | str:
     """Device state at run start for every row's settings. Recorded, never gated."""
 
     try:
@@ -2240,7 +2252,7 @@ def _start_state(hooks, uses_5090: bool) -> dict:
 def _row_path(row: dict, path: str):
     """A dotted field path in a row ("latency.throughput"), None when absent or null."""
 
-    value = row
+    value: Any = row
     for part in path.split("."):
         if not isinstance(value, dict):
             return None
@@ -2288,7 +2300,7 @@ def run_spec(
     host_ram_safety: str | float | None = None,
     allow_dirty: bool = False,
     on_warning=None,
-) -> list[dict]:
+) -> list[dict] | dict:
     """Run a committed spec. Every refusal lands before device contact.
 
     The order is: interpreter, spec load, token flags, the committed blob, the
@@ -2456,6 +2468,9 @@ def run_spec(
                 server.start()
                 owns_srv = True
             marker.entered = True
+            def _on_linux_rows(done: list[dict[str, Any]]) -> None:
+                write_receipt(root, name, done)
+
             try:
                 rows = run_linux_spec(
                     linux_spec,
@@ -2466,7 +2481,7 @@ def run_spec(
                     remote_device=remote_dev,
                     sample_vram_mib=vram_sampler,
                     server=server,
-                    on_rows=lambda done: write_receipt(root, name, done),
+                    on_rows=_on_linux_rows,
                     host_ram_projection=host_ram_projection or "on",
                     host_ram_safety=host_ram_safety,
                 )

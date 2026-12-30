@@ -646,7 +646,10 @@ class RunWatch:
         reason = self._operator_stop_reason()
         if reason is not None:
             handler = self._on_operator_stop
-            self._fire(lambda: handler(reason), EXIT_OPERATOR_STOP)
+            self._fire(
+                (lambda: handler(reason)) if handler is not None else (lambda: None),
+                EXIT_OPERATOR_STOP,
+            )
             return True
         percent = self.sample_ram()
         self._sample_working_set()

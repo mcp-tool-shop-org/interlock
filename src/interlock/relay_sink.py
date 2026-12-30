@@ -19,6 +19,7 @@ import json
 import threading
 from datetime import UTC, datetime
 from pathlib import Path
+from typing import Any
 
 from interlock.calltrace import CallRecord, TraceError
 
@@ -66,10 +67,10 @@ class RelaySink:
         self._scope = scope
         self._guardrails = guardrails
         self._lock = threading.Lock()
-        self._spans: dict[int, object] = {}
+        self._spans: dict[int, Any] = {}
         # The watcher may close the sink while a thread still calls in; later calls are dropped.
         self._closed = False
-        config = {
+        config: dict[str, Any] = {
             "version": 1,
             "components": [{
                 "kind": "observability",
@@ -114,7 +115,7 @@ class RelaySink:
                 self._guardrails.deregister_llm_sanitize_request(_REQUEST)
             if "response" in registered:
                 self._guardrails.deregister_llm_sanitize_response(_RESPONSE)
-            if self._activation is not None:
+            if self._activation is not None and self._loop is not None:
                 self._loop.run_until_complete(self._activation.close())
         finally:
             if self._loop is not None:
@@ -149,7 +150,7 @@ class RelaySink:
                 metadata={**record.extra, "call_id": record.call_id, "status": record.status, "ms": record.ms,
                           "request_bytes": record.request_bytes, "prompt_tokens": record.prompt_tokens,
                           "completion_tokens": record.completion_tokens},
-                timestamp=_when(record.end_ns),
+                timestamp=_when(record.end_ns if record.end_ns is not None else record.start_ns),
             )
 
     def mark(self, name: str, t_ns: int, data: dict) -> None:

@@ -6,12 +6,17 @@ Opening the watchdog heartbeat collides with the watchdog's own writes.
 
 from __future__ import annotations
 
+import ipaddress
+import re
+import socket
 from pathlib import Path
+from urllib.parse import SplitResult, urlsplit
 
 from interlock.devices import CARD_5090, CPU, IGPU, NPU
 
 HEARTBEAT_MAX_AGE_S = 60
 HEARTBEAT_ENV = "WATCHDOG_HEARTBEAT"
+_HF_COMMIT_SHA = re.compile(r"^[0-9a-fA-F]{40}$")
 
 
 class WatchdogOptOut:
@@ -89,12 +94,70 @@ def require_heartbeat(
 
     if path is NO_WATCHDOG:
         return 0.0
-    if path is None:
+    if path is None or not isinstance(path, Path):
         raise GuardError(f"REFUSED: {heartbeat_problem(float('inf'))}")
     age = heartbeat_age_s(path, now)
     if age > max_age_s:
         raise GuardError(f"REFUSED: {heartbeat_problem(age)}")
     return age
+
+
+def _localhost_resolves_only_to_loopback() -> bool:
+    try:
+        infos = socket.getaddrinfo("localhost", None)
+    except OSError:
+        return False
+    if not infos:
+        return False
+    for info in infos:
+        addr = info[4][0]
+        if not isinstance(addr, str):
+            return False
+        try:
+            if not ipaddress.ip_address(addr.split("%", 1)[0]).is_loopback:
+                return False
+        except ValueError:
+            return False
+    return True
+
+
+def validate_loopback_http_url(url: str) -> SplitResult:
+    """Validate that ``url`` is an HTTP URL targeting a local loopback host with no credentials."""
+
+    if not isinstance(url, str) or not url.strip():
+        raise GuardError("REFUSED: URL must be a non-empty local http URL")
+    parts = urlsplit(url)
+    if parts.scheme != "http":
+        raise GuardError(f"REFUSED: URL scheme {parts.scheme!r} is not http")
+    if parts.username is not None or parts.password is not None:
+        raise GuardError("REFUSED: URL must not carry userinfo credentials")
+    host = parts.hostname
+    if not host:
+        raise GuardError("REFUSED: URL has no hostname")
+    host_lower = host.casefold()
+    if host_lower in {"127.0.0.1", "::1"}:
+        return parts
+    if host_lower == "localhost":
+        if not _localhost_resolves_only_to_loopback():
+            raise GuardError("REFUSED: localhost did not resolve exclusively to loopback")
+        return parts
+    raise GuardError(f"REFUSED: non-loopback host {host!r} is not permitted")
+
+
+def is_pinned_hf_revision(revision: str | None) -> bool:
+    """True when ``revision`` is a 40-hex Hugging Face commit SHA."""
+
+    return isinstance(revision, str) and _HF_COMMIT_SHA.fullmatch(revision.strip()) is not None
+
+
+def resolve_pinned_model_ref(model: str, revision_or_digest: str | None) -> str:
+    """Attach a 40-hex commit SHA to a Hub model ref when not already pinned or a local path."""
+
+    if "@" in model or Path(model).exists():
+        return model
+    if revision_or_digest is not None and is_pinned_hf_revision(revision_or_digest):
+        return f"{model}@{revision_or_digest.strip()}"
+    return model
 
 
 def require_card_empty(models: list) -> None:

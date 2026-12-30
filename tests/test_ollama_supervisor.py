@@ -1223,12 +1223,21 @@ def test_health_parsers_and_process_lookup_use_fakes(tmp_path: Path):
     assert seen["flags"]["start_new_session"] is True
     assert seen["flags"]["stdout"] is seen["flags"]["stderr"]
     assert seen["flags"]["stdout"] is not subprocess.DEVNULL
-    seen["flags"]["stdout"].close()
+    assert seen["flags"]["stdout"].closed is True
     assert log.read_text(encoding="utf-8") == ""
     win_log = tmp_path / "serve-win.log"
     assert spawn_detached(["ollama", "serve"], {"A": "b"}, str(win_log), popen=popen, platform="win32") == 55
     assert "creationflags" in seen["flags"]
-    seen["flags"]["stdout"].close()
+    assert seen["flags"]["stdout"].closed is True
+    err_handles = []
+
+    def failing_popen(argv, **kwargs):
+        err_handles.append(kwargs["stdout"])
+        raise RuntimeError("boom")
+
+    with pytest.raises(RuntimeError, match="boom"):
+        spawn_detached(["ollama", "serve"], {}, str(tmp_path / "fail.log"), popen=failing_popen, platform="linux")
+    assert len(err_handles) == 1 and err_handles[0].closed is True
     with pytest.raises(SupervisorStop, match="does not sign in"):
         spawn_detached(["ollama", "signin"], {}, str(tmp_path / "unused.log"), popen=popen, platform="linux")
     with pytest.raises(SupervisorStop, match="no log file"):
@@ -1247,12 +1256,33 @@ def test_health_parsers_and_process_lookup_use_fakes(tmp_path: Path):
     assert card_mib_from_text("1500\n1600\n") is None
 
     def nvidia(argv, capture_output, text, timeout, check):
+        assert not any("cuda_version" in str(part) for part in argv), f"invalid query field: {argv}"
         if any("memory.used" in str(part) for part in argv):
             return subprocess.CompletedProcess(argv, 0, stdout="1500\n", stderr="")
-        return subprocess.CompletedProcess(argv, 0, stdout="13.0\n", stderr="")
+        assert argv == ["nvidia-smi"]
+        header = (
+            "+-----------------------------------------------------------------------------------------+\n"
+            "| NVIDIA-SMI 572.60                 Driver Version: 572.60         CUDA Version: 13.0     |\n"
+            "+-----------------------------------------------------------------------------------------+\n"
+        )
+        return subprocess.CompletedProcess(argv, 0, stdout=header, stderr="")
 
     assert read_card_mib(run=nvidia) == 1500
     assert read_cuda(run=nvidia) == "13.0"
+    assert (
+        read_cuda(
+            run=lambda argv, **kw: subprocess.CompletedProcess(
+                argv, 0, stdout="| CUDA UMD Version: 12.8 |\n", stderr=""
+            )
+        )
+        == "12.8"
+    )
+    assert (
+        read_cuda(
+            run=lambda argv, **kw: subprocess.CompletedProcess(argv, 0, stdout="no header here\n", stderr="")
+        )
+        is None
+    )
 
     class _Response:
         status = 200
@@ -1280,6 +1310,11 @@ def test_health_parsers_and_process_lookup_use_fakes(tmp_path: Path):
     refused, _payload, why = http_get("https://example.com", "/api/version", 1, connection=_Connection)
     assert refused is None
     assert why
+    cred_refused, _payload, cred_why = http_get(
+        "http://user:pass@127.0.0.1:11434", "/api/version", 1, connection=_Connection
+    )
+    assert cred_refused is None
+    assert cred_why
 
     built = real_seams(
         platform="linux",

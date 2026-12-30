@@ -162,6 +162,7 @@ def check_tree_with_count(root: Path, *, host_port: bool = False) -> tuple[list[
                 where = f"{path}#{label or index}"
                 problems.append(f"{where}: {exc}")
     problems.extend(_check_run_records_clean(root))
+    problems.extend(_check_run_records_privacy(root, host_port=host_port))
     return problems, count
 
 
@@ -217,6 +218,58 @@ def _check_run_records_clean(root: Path) -> list[str]:
     return problems
 
 
+def _check_run_records_privacy(root: Path, *, host_port: bool = False) -> list[str]:
+    """Scan every JSONL run receipt under ``receipts/`` for privacy and secret leaks."""
+
+    problems: list[str] = []
+    receipts = root / "receipts"
+    if not receipts.is_dir():
+        return problems
+    for path in sorted(receipts.rglob("*.jsonl")):
+        try:
+            text = path.read_text(encoding="utf-8")
+        except (OSError, UnicodeDecodeError):
+            continue
+        row_index = 0
+        for line in text.splitlines():
+            if not line.strip():
+                continue
+            current_index = row_index
+            row_index += 1
+            try:
+                row = json.loads(line)
+            except json.JSONDecodeError:
+                try:
+                    _scan_row_values(
+                        line,
+                        where="$",
+                        check_home_paths=True,
+                        host_port=host_port,
+                        check_accounts=True,
+                        check_account_strings=False,
+                    )
+                except ReceiptError as exc:
+                    problems.append(f"{path}#{current_index}: {exc}")
+                continue
+            row_id = str(row.get("id") or "") if isinstance(row, dict) else ""
+            is_remote = isinstance(row, dict) and (
+                "remote_device" in row or str(row.get("device", "")).startswith(("colab:", "rig:"))
+            )
+            try:
+                _scan_row_values(
+                    row,
+                    check_home_paths=True,
+                    host_port=host_port,
+                    row_id=row_id,
+                    check_accounts=True,
+                    check_account_strings=is_remote,
+                )
+            except ReceiptError as exc:
+                label = row.get("id") if isinstance(row, dict) else None
+                problems.append(f"{path}#{label or current_index}: {exc}")
+    return problems
+
+
 def _check_tree_clean(row: dict) -> None:
     """Refuse a receipt from a dirty tree (issue #73).
 
@@ -259,7 +312,7 @@ def _rows_in(document: object, path: Path) -> list:
 
 
 def load_jsonl(path: Path) -> list[dict]:
-    rows = []
+    rows: list[dict] = []
     if not path.is_file():
         return rows
     for line_number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), start=1):
@@ -294,7 +347,7 @@ _COMPILE_ONLY = frozenset({"native_binary_rejected"})
 CAPABILITY_OUTCOMES = frozenset(_UNTIMED | _COMPILE_ONLY)
 
 
-def is_speed_row(row: dict) -> bool:
+def is_speed_row(row: Mapping[str, Any]) -> bool:
     """A capability row, a failed parity guard or a descriptive row is recorded, and it is not a speed.
 
     A failed guard keeps its timing. It is not an untimed outcome. A descriptive
@@ -558,8 +611,10 @@ def read_row_load_info(row: Mapping[str, Any]) -> dict[str, Any]:
     ``offload_fraction`` is derived from ``size_vram / size`` when ``size > 0`` (or ``None`` when absent).
     """
 
-    model = row.get("model") if isinstance(row.get("model"), Mapping) else {}
-    settings = row.get("settings") if isinstance(row.get("settings"), Mapping) else {}
+    raw_model = row.get("model")
+    model: Mapping[str, Any] = raw_model if isinstance(raw_model, Mapping) else {}
+    raw_settings = row.get("settings")
+    settings: Mapping[str, Any] = raw_settings if isinstance(raw_settings, Mapping) else {}
 
     def _pick(key: str) -> Any:
         for source in (row, settings, model):

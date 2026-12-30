@@ -25,9 +25,10 @@ import select
 import socket
 import threading
 import time
-from urllib.parse import urlsplit
+from typing import Any, cast
 
 from interlock.adapters.base import AdapterError, StepRequest, StepResult
+from interlock.guards import GuardError, validate_loopback_http_url
 
 # The token count asks for one completion token. Ollama reads num_predict 0 as no limit.
 COUNT_NUM_PREDICT = 1
@@ -223,8 +224,11 @@ def default_transport(
     running after that, so the wait is sliced and stops when cancel was asked.
     """
 
-    parts = urlsplit(url)
-    if parts.scheme != "http" or not parts.hostname:
+    try:
+        parts = validate_loopback_http_url(url)
+    except GuardError as exc:
+        raise AdapterError(f"Ollama transport only opens local http ({exc})") from exc
+    if not parts.hostname:
         raise AdapterError("Ollama transport only opens local http")
     path = parts.path or "/"
     if parts.query:
@@ -257,7 +261,7 @@ def default_transport(
     return payload
 
 
-default_transport.reports_request_bytes = True  # the tracer passes on_send only to a transport that says so
+cast(Any, default_transport).reports_request_bytes = True  # the tracer passes on_send only to a transport that says so
 
 
 def _wait_for_reply(conn: http.client.HTTPConnection, ticket: _Ticket, timeout: float | None) -> None:
@@ -310,7 +314,7 @@ class OllamaAdapter:
                 chosen = self.timeout if timeout is None else timeout
                 return default_transport(method, url, body, timeout=chosen, flight=self._flight, on_send=on_send)
 
-            bound.reports_request_bytes = True
+            cast(Any, bound).reports_request_bytes = True
             self.transport = bound
         else:
             self.transport = transport

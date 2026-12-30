@@ -15,6 +15,7 @@ import json
 import os
 import threading
 from pathlib import Path
+from typing import Any
 
 from interlock.receipt import RUN_MARKER_SUFFIX
 
@@ -29,7 +30,7 @@ class RunMarker:
     def __init__(self, root: Path, run_id: str, *, spec_rel: str, spec_blob: str, devices, start: str) -> None:
         self.path = marker_path(root, run_id)
         self.entered = False  # set by run_interleaved once it owns the marker
-        self._data = {
+        self._data: dict[str, Any] = {
             "run_id": run_id,
             "spec": spec_rel,
             "spec_blob": spec_blob,
