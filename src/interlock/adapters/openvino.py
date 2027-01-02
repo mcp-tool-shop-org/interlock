@@ -11,7 +11,6 @@ from __future__ import annotations
 
 import contextlib
 import gc
-import shutil
 import subprocess
 import sys
 import threading
@@ -83,6 +82,19 @@ from interlock.harness.storage import (
 from interlock.harness.storage import (
     hot_root as _hot_root,
 )
+from interlock.paths import safe_rmtree
+
+ROBOCOPY_TIMEOUT_S = 600.0
+
+
+def _remove_cold_copy(path: Path) -> bool:
+    if not path.exists() and not path.is_symlink():
+        return True
+    try:
+        safe_rmtree(path, root=path.parent)
+        return True
+    except (OSError, ValueError):
+        return False
 
 try:  # CI has no intel extra; importing this module must still succeed.
     import openvino as ov
@@ -432,8 +444,10 @@ class OpenvinoAdapter:
         kept: list[tuple[str, Path]] = []
         for owned, path in self._cold_copies:
             if owned == model or parse_model_ref(owned)[0] == repo:
-                shutil.rmtree(path, ignore_errors=True)
-                deleted.append(path)
+                if _remove_cold_copy(path):
+                    deleted.append(path)
+                else:
+                    kept.append((owned, path))
             else:
                 kept.append((owned, path))
         self._cold_copies = kept
@@ -918,14 +932,14 @@ def _cold_copy(self: OpenvinoAdapter, model: str, snapshot: Path) -> Path:
     try:
         copy_unbuffered(snapshot, dest, run)
     except Exception:
-        shutil.rmtree(dest, ignore_errors=True)
+        _remove_cold_copy(dest)
         raise
     self._cold_copies.append((model, dest))
     return dest
 
 
 def _run_robocopy(argv: list[str]):
-    return subprocess.run(argv, capture_output=True, text=True, check=False)
+    return subprocess.run(argv, capture_output=True, text=True, check=False, timeout=ROBOCOPY_TIMEOUT_S)
 
 
 def adapter(**kwargs) -> OpenvinoAdapter:

@@ -95,6 +95,7 @@ from interlock.ollama_probe import (
     server_config_env,
     spawn_detached,
     stop_pid,
+    terminate_process_handle,
 )
 from interlock.ollama_probe import (
     Process as Process,
@@ -593,6 +594,7 @@ class OllamaSupervisor:
     ) -> RestartRecord:
         baseline_note = self._baseline_note()
         if baseline_note:
+            self._cleanup_spawned(new_pid, old_pids)
             self._commit(port, why, old_pids, new_pid, started, healthy_at, version, baseline_note)
             raise SupervisorStop(baseline_note)
         current = self._post_restart_fingerprint(url)
@@ -623,16 +625,66 @@ class OllamaSupervisor:
             )
         record = self._commit(port, why, old_pids, new_pid, started, healthy_at, version, mismatch)
         if mismatch:
+            self._cleanup_spawned(new_pid, old_pids)
             raise SupervisorStop(mismatch)
         self._cold_after = True
         return record
+
+    def _stop_listener(self, port: int, pid: int) -> None:
+        self.seams.stop(pid)
+        if not self._listening_ids(port):
+            return
+        started = float(self.seams.clock())
+        timeout_s = max(0.0, float(self.config.stop_timeout_s))
+        escalate_at = started + (timeout_s / 2.0)
+        deadline = started + timeout_s
+        escalated = False
+        while True:
+            remaining = self._listening_ids(port)
+            if not remaining:
+                return
+            now = float(self.seams.clock())
+            if not escalated and pid in remaining and now >= escalate_at:
+                escalated = True
+                escalator = getattr(self.seams, "force_stop", None)
+                if callable(escalator):
+                    escalator(pid)
+                else:
+                    self.seams.stop(pid)
+                if not self._listening_ids(port):
+                    return
+            if now >= deadline:
+                listed = ", ".join(str(item) for item in remaining)
+                raise SupervisorStop(
+                    f"port {port} did not clear within {timeout_s:g} s after stopping pid {pid} "
+                    f"(still listening: {listed}); refusing to spawn a replacement"
+                )
+            step = min(max(0.0, float(self.config.stop_poll_s)), max(0.0, deadline - now))
+            self.seams.sleep(step if step > 0 else max(0.01, float(self.config.stop_poll_s)))
+
+    def _cleanup_spawned(self, new_pid: int | None, old_pids: list[int]) -> None:
+        if new_pid is None or new_pid in old_pids:
+            return
+        cleaner = getattr(self.seams, "cleanup_child", None)
+        if callable(cleaner):
+            try:
+                cleaner(new_pid)
+            except (SupervisorStop, OSError):
+                pass
+            return
+        escalator = getattr(self.seams, "force_stop", None)
+        stopper = escalator if callable(escalator) else self.seams.stop
+        try:
+            stopper(new_pid)
+        except (SupervisorStop, OSError):
+            pass
 
     def _restart(self, url: str, why: str, model: str | None = None) -> RestartRecord:
         self._checked_path = None
         port, start, argv = self._preflight_restart(url, why, model)
         pid, checked = self._one_listener(port)
         self._checked_path = checked
-        self.seams.stop(pid)
+        self._stop_listener(port, pid)
         old_pids = [pid]
         started = float(self.seams.clock())
         self.log_offset = self._note_offset()
@@ -650,7 +702,9 @@ class OllamaSupervisor:
             )
         return self._verify_post_restart(url, port, why, old_pids, new_pid, started, healthy_at, version)
 
-    def _wait_until_healthy(self, url, why, old_pids, new_pid, started):
+    def _wait_until_healthy(
+        self, url: str, why: str, old_pids: list[int], new_pid: int, started: float
+    ) -> tuple[str | None, float]:
         deadline = started + self.config.restart_deadline_s
         while True:
             found = self._once(url)
@@ -700,18 +754,32 @@ class OllamaSupervisor:
         return record
 
     def _fail(self, url, why, old_pids, new_pid, started, version, note) -> None:
+        self._cleanup_spawned(new_pid, old_pids)
         self._commit(port_of(url), why, old_pids, new_pid, started, None, version, note)
         raise SupervisorStop(note)
 
 
-def _real_spawn_detached(argv: list[str], env: dict, log_path: str, *, popen, system: str) -> int:
+def _real_spawn_detached(
+    argv: list[str], env: dict, log_path: str, *, popen, system: str, spawned_procs: dict[int, object] | None = None
+) -> int:
     base = {
         key: value
         for key, value in os.environ.items()
         if not str(key).startswith("OLLAMA_") and not str(key).startswith("LLAMA_ARG_")
     }
     base.update(env)
-    return spawn_detached(argv, base, log_path, popen=popen, platform=system)
+    recorder = (lambda pid, proc: spawned_procs.__setitem__(pid, proc)) if spawned_procs is not None else None
+    return spawn_detached(argv, base, log_path, popen=popen, platform=system, on_spawn=recorder)
+
+
+def _real_cleanup_child(pid: int, *, spawned_procs: dict[int, object], run, system: str) -> None:
+    proc = spawned_procs.pop(pid, None)
+    if proc is not None:
+        terminate_process_handle(proc)
+        poll = getattr(proc, "poll", None)
+        if callable(poll) and poll() is not None:
+            return
+    stop_pid(pid, run=run, platform=system, force=True)
 
 
 def _real_environment(url: str, *, health_get, run) -> ServerFingerprint:
@@ -776,6 +844,7 @@ def real_seams(*, run=None, platform: str | None = None, popen=None, connection=
     """The command's seams. Building them does not spawn, kill, or open a socket."""
 
     system = platform or sys.platform
+    spawned_procs: dict[int, object] = {}
 
     def health_get(url: str, timeout: float):
         return http_get_version(url, timeout, connection=connection)
@@ -784,7 +853,9 @@ def real_seams(*, run=None, platform: str | None = None, popen=None, connection=
         health_get=health_get,
         processes=lambda: real_processes(run=run, platform=system),
         stop=lambda pid: stop_pid(pid, run=run, platform=system),
-        spawn=lambda argv, env, log_path: _real_spawn_detached(argv, env, log_path, popen=popen, system=system),
+        spawn=lambda argv, env, log_path: _real_spawn_detached(
+            argv, env, log_path, popen=popen, system=system, spawned_procs=spawned_procs
+        ),
         card_mib=lambda: read_card_mib(run=run),
         ps=lambda url: _real_ps(url, connection=connection),
         environment=lambda url: _real_environment(url, health_get=health_get, run=run),
@@ -797,4 +868,6 @@ def real_seams(*, run=None, platform: str | None = None, popen=None, connection=
         executable=pid_executable,
         localappdata=os.environ.get("LOCALAPPDATA"),
         platform=system,
+        force_stop=lambda pid: stop_pid(pid, run=run, platform=system, force=True),
+        cleanup_child=lambda pid: _real_cleanup_child(pid, spawned_procs=spawned_procs, run=run, system=system),
     )

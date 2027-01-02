@@ -826,10 +826,12 @@ class _InterleavedSession:
                     self.current = slot
                     self._run_one_slot(slot, block_id)
             finally:
-                _unload(self.adapters, self.arms)
-                gone, failures = _drop_caches(self.cache_dirs, root=self.root / "compile-cache")
-                self.removed.update(gone)
-                self.cache_report["failures"].update(failures)
+                try:
+                    _unload(self.adapters, self.arms)
+                finally:
+                    gone, failures = _drop_caches(self.cache_dirs, root=self.root / "compile-cache")
+                    self.removed.update(gone)
+                    self.cache_report["failures"].update(failures)
             rows = self._rows(partial=False, gone=self.removed)
             _debug_only(self.tracer, rows)
             if rows:

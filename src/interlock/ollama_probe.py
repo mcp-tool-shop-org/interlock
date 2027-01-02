@@ -73,6 +73,8 @@ class SupervisorConfig:
     down_gap_s: float = 2.0
     restart_deadline_s: float = 60.0
     max_restarts: int = 2
+    stop_timeout_s: float = 10.0
+    stop_poll_s: float = 0.25
 
 
 @dataclass(frozen=True)
@@ -190,6 +192,8 @@ class SupervisorSeams:
     executable: Callable[..., Any] | None = None
     localappdata: str | Callable[..., Any] | None = None
     platform: str | Callable[..., Any] | None = None
+    force_stop: Callable[[int], Any] | None = None
+    cleanup_child: Callable[[int], Any] | None = None
 
     def __post_init__(self) -> None:
         if self.now is None:
@@ -723,14 +727,32 @@ def listening_pids(port: int, *, run=None, platform: str | None = None, psutil_m
     return pids_from_psutil(number, module)
 
 
-def stop_pid(pid: int, *, run=None, platform: str | None = None) -> None:
-    """Stop this pid. There is no name-based kill."""
+def _stop_already_gone(text: str) -> bool:
+    low = text.lower()
+    return "no such process" in low or "not found" in low
+
+
+def stop_pid(pid: int, *, run=None, platform: str | None = None, force: bool = False) -> None:
+    """Stop this pid. There is no name-based kill. Checks kill exit errors."""
 
     if isinstance(pid, bool) or not isinstance(pid, int) or pid <= 0:
         raise SupervisorStop("refusing to stop a process that is not a listening pid")
     system = platform or sys.platform
-    argv = ["taskkill", "/PID", str(pid), "/F"] if system == "win32" else ["kill", str(pid)]
-    _capture(run, argv)
+    if system == "win32":
+        argv = ["taskkill", "/PID", str(pid), "/F", "/T"] if force else ["taskkill", "/PID", str(pid), "/F"]
+    else:
+        argv = ["kill", "-9", str(pid)] if force else ["kill", str(pid)]
+    completed = _run(run, argv)
+    if completed is None:
+        raise SupervisorStop(f"failed to stop pid {pid}: kill command timed out or could not run")
+    code = getattr(completed, "returncode", 1)
+    if code != 0:
+        stderr = getattr(completed, "stderr", "") or ""
+        stdout = getattr(completed, "stdout", "") or ""
+        detail = (stderr.strip() or stdout.strip() or f"exit {code}")
+        if _stop_already_gone(detail):
+            return
+        raise SupervisorStop(f"failed to stop pid {pid}: {detail}")
 
 
 def serve_argv(platform: str | None = None, *, localappdata: str | None = None) -> list[str]:
@@ -770,6 +792,39 @@ def pid_executable(pid: int, psutil_module=None) -> str | None:
     return path
 
 
+def terminate_process_handle(proc: Any, *, timeout_s: float = 5.0) -> None:
+    """Terminate, escalate to kill if needed, and reap a spawned child handle."""
+
+    if proc is None:
+        return
+    poll = getattr(proc, "poll", None)
+    if callable(poll) and poll() is not None:
+        wait = getattr(proc, "wait", None)
+        if callable(wait):
+            try:
+                wait(timeout=timeout_s)
+            except (OSError, TypeError, subprocess.TimeoutExpired):
+                pass
+        return
+    for action_name in ("terminate", "kill"):
+        action = getattr(proc, action_name, None)
+        if callable(action):
+            try:
+                action()
+            except OSError:
+                pass
+        wait = getattr(proc, "wait", None)
+        if callable(wait):
+            try:
+                wait(timeout=timeout_s)
+                return
+            except subprocess.TimeoutExpired:
+                continue
+            except (OSError, TypeError):
+                return
+        return
+
+
 def spawn_detached(
     argv: list[str],
     env: dict,
@@ -777,6 +832,7 @@ def spawn_detached(
     *,
     popen=None,
     platform: str | None = None,
+    on_spawn: Callable[[int, Any], None] | None = None,
 ) -> int:
     """Start ``argv`` in its own session, appending stdout and stderr to ``log_path``."""
 
@@ -801,7 +857,10 @@ def spawn_detached(
         proc = launcher(list(argv), **flags)
     pid = getattr(proc, "pid", None)
     if isinstance(pid, bool) or not isinstance(pid, int) or pid <= 0:
+        terminate_process_handle(proc)
         raise SupervisorStop("ollama serve did not return a pid. " + SIGNIN_NOTE)
+    if callable(on_spawn):
+        on_spawn(pid, proc)
     return pid
 
 

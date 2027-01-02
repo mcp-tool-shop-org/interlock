@@ -334,6 +334,7 @@ def _dispatch_linux_cuda(
         write_receipt(root, name, done)
 
     marker.entered = True
+    close_reason: str | None = None
     try:
         rows = run_linux_spec(
             linux_spec,
@@ -349,11 +350,16 @@ def _dispatch_linux_cuda(
             host_ram_safety=host_ram_safety,
         )
         write_receipt(root, name, rows)
-        marker.close(_iso(wall()))
         return rows
+    except BaseException as exc:
+        close_reason = str(exc) or type(exc).__name__
+        raise
     finally:
-        if owns_srv and server is not None:
-            server.stop()
+        try:
+            if owns_srv and server is not None:
+                server.stop()
+        finally:
+            marker.close(_iso(wall()), close_reason)
 
 
 def _dispatch_fill_card(

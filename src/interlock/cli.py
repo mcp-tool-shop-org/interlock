@@ -9,7 +9,6 @@ import sys
 from datetime import date
 from pathlib import Path
 
-from interlock.receipt import check_tree_with_count
 from interlock.tasks import TASKS
 
 _ROUTE_EPILOG = """
@@ -293,6 +292,8 @@ def _take_min_metrics(argv: list[str]) -> tuple[list[str], dict[str, float]]:
 
 
 def _cmd_check(args: argparse.Namespace) -> int:
+    from interlock.receipt import check_tree_with_count
+
     root = args.root.resolve()
     problems, count = check_tree_with_count(root, host_port=args.host_port)
     if problems:

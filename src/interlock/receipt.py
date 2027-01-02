@@ -18,13 +18,15 @@ import json
 import re
 from collections.abc import Mapping
 from pathlib import Path
-from typing import Any
-
-from jsonschema import Draft202012Validator
-from jsonschema.exceptions import ValidationError
+from typing import TYPE_CHECKING, Any
 
 from interlock.devices import _ACCOUNT_PREFIX
 from interlock.families import FamilyError, family_of
+from interlock.receipt_fast import is_valid_routing_row
+
+if TYPE_CHECKING:
+    from jsonschema import Draft202012Validator
+    from jsonschema.exceptions import ValidationError
 
 RUN_MARKER_SUFFIX = ".run.json"
 _HOME = re.compile(r"(?i)(?:[A-Za-z]:[\\/]+Users[\\/]|[\\/]Users[\\/]|[\\/]home[\\/])")
@@ -70,6 +72,41 @@ _BEARER = re.compile(r"(?<![A-Za-z0-9])Bearer [A-Za-z0-9\-._~+/=]{8,}")
 _SECRET_FIELD = re.compile(r"(?i)(?:^|_)(?:key|token|secret|password|passwd)(?:$|_)")
 _LONG_HEX = re.compile(r"(?<![A-Za-z0-9])[0-9a-fA-F]{32,}(?![A-Za-z0-9])")
 _LONG_B64 = re.compile(r"(?<![A-Za-z0-9+/])[A-Za-z0-9+/]{32,}={0,2}(?![A-Za-z0-9+/])")
+_HOST_SUFFIX_ALT = "|".join(sorted(_HOST_SUFFIXES))
+_STRING_SUSPECT_BASE = (
+    r"(?:users|home)[\\/]"
+    r"|\\\\"
+    r"|://"
+    r"|@"
+    r"|(?<!\d)(?:\d{1,3}\.){3}\d{1,3}(?!\d)"
+    rf"|\.(?:{_HOST_SUFFIX_ALT})(?![A-Za-z0-9_])"
+    r"|(?:hf_|sk-|ghp_|github_pat_|gho_|ghs_|ghu_|xox[abpr]-)[A-Za-z0-9]"
+    r"|AKIA[0-9A-Z]{16}"
+    r"|Bearer "
+)
+_STRING_SUSPECT = re.compile(_STRING_SUSPECT_BASE, re.IGNORECASE)
+_STRING_SUSPECT_HOST_PORT = re.compile(
+    _STRING_SUSPECT_BASE + r"|[A-Za-z][A-Za-z0-9-]{0,62}:\d{2,5}",
+    re.IGNORECASE,
+)
+_LINE_SUSPECT_BASE = (
+    r"\\u|\\/|\\\\"
+    r"|(?:users|home)(?:[/\\])"
+    r"|://(?!127\.0\.0\.1\b|localhost\b|\[::1\])"
+    r"|@"
+    r"|(?<!\d)(?!127\.0\.0\.1(?!\d))(?:\d{1,3}\.){3}\d{1,3}(?!\d)"
+    rf"|\.(?:{_HOST_SUFFIX_ALT})(?![A-Za-z0-9_])"
+    r"|(?:hf_|sk-|ghp_|github_pat_|gho_|ghs_|ghu_|xox[abpr]-)[A-Za-z0-9]"
+    r"|AKIA[0-9A-Z]{16}"
+    r"|Bearer "
+    r'|"(?:account|account_id|user|user_id|owner|owner_id|ggufrepo|gguf_repo|gguf_source)"\s*:'
+    r'|"(?:[^"\\]*_)?(?:key|token|secret|password|passwd)(?:_[^"\\]*)?"\s*:\s*["\[{]'
+)
+_LINE_SUSPECT = re.compile(_LINE_SUSPECT_BASE, re.IGNORECASE)
+_LINE_SUSPECT_HOST_PORT = re.compile(
+    _LINE_SUSPECT_BASE + r"|[A-Za-z][A-Za-z0-9-]{0,62}:\d{2,5}",
+    re.IGNORECASE,
+)
 _VALIDATOR: Draft202012Validator | None = None
 
 
@@ -87,6 +124,8 @@ def schema() -> dict:
 def validator() -> Draft202012Validator:
     global _VALIDATOR
     if _VALIDATOR is None:
+        from jsonschema import Draft202012Validator
+
         document = schema()
         Draft202012Validator.check_schema(document)
         _VALIDATOR = Draft202012Validator(document)
@@ -100,9 +139,10 @@ def validate_row(row: dict, *, host_port: bool = False) -> None:
     ):
         _check_remote_device(row, check_accounts=True)
         remote_checked = True
-    errors = sorted(validator().iter_errors(row), key=lambda item: list(item.path))
-    if errors:
-        raise ReceiptError(_format_error(errors[0]))
+    if not is_valid_routing_row(row):
+        errors = sorted(validator().iter_errors(row), key=lambda item: list(item.path))
+        if errors:
+            raise ReceiptError(_format_error(errors[0]))
     if not remote_checked:
         _check_remote_device(row, check_accounts=False)
         _scan_row_values(
@@ -161,8 +201,7 @@ def check_tree_with_count(root: Path, *, host_port: bool = False) -> tuple[list[
                 label = row.get("id") if isinstance(row, dict) else None
                 where = f"{path}#{label or index}"
                 problems.append(f"{where}: {exc}")
-    problems.extend(_check_run_records_clean(root))
-    problems.extend(_check_run_records_privacy(root, host_port=host_port))
+    problems.extend(_check_run_records(root, host_port=host_port))
     return problems, count
 
 
@@ -178,21 +217,112 @@ def check_tree(root: Path, *, host_port: bool = False) -> list[str]:
     return problems
 
 
-def _check_run_records_clean(root: Path) -> list[str]:
-    """Refuse a run receipt taken from a dirty tree (issue #73, sub-behavior e).
+def _line_needs_privacy_scan(line: str, *, host_port: bool) -> bool:
+    suspect = _LINE_SUSPECT_HOST_PORT if host_port else _LINE_SUSPECT
+    if suspect.search(line) is not None:
+        return True
+    if '"remote_device"' in line or '"colab:' in line or '"rig:' in line:
+        return _ACCOUNT_VALUE_TOKEN.search(line) is not None
+    return False
 
-    The run receipts (``receipts/<run_id>.jsonl``) are not routing rows, and
-    ``check`` does not schema-validate them (an E4b header or an analysis line is
-    not a row). This pass reads only one field: a row whose ``settings.tree_clean``
-    is false was produced by ``--allow-dirty`` and must not stand, so ``check``
-    refuses it. Such rows are already kept out of the routing table, so ``route``
-    never sees them; this makes the dirty run visible at ``check`` time.
-    """
 
-    problems: list[str] = []
+def _scan_malformed_record_line(
+    line: str, path: Path, current_index: int, *, host_port: bool, privacy_problems: list[str]
+) -> None:
+    try:
+        _scan_row_values(
+            line,
+            where="$",
+            check_home_paths=True,
+            host_port=host_port,
+            check_accounts=True,
+            check_account_strings=False,
+        )
+    except ReceiptError as exc:
+        privacy_problems.append(f"{path}#{current_index}: {exc}")
+
+
+def _scan_parsed_record_row(
+    row: Any,
+    path: Path,
+    current_index: int,
+    *,
+    needs_clean: bool,
+    needs_privacy: bool,
+    host_port: bool,
+    clean_problems: list[str],
+    privacy_problems: list[str],
+) -> None:
+    label = row.get("id") if isinstance(row, dict) else None
+    if needs_clean:
+        try:
+            _check_tree_clean(row)
+        except ReceiptError as exc:
+            clean_problems.append(f"{path}#{label or current_index}: {exc}")
+    if not needs_privacy:
+        return
+    row_id = str(label or "") if isinstance(row, dict) else ""
+    is_remote = isinstance(row, dict) and (
+        "remote_device" in row or str(row.get("device", "")).startswith(("colab:", "rig:"))
+    )
+    try:
+        _scan_row_values(
+            row,
+            check_home_paths=True,
+            host_port=host_port,
+            row_id=row_id,
+            check_accounts=True,
+            check_account_strings=is_remote,
+        )
+    except ReceiptError as exc:
+        privacy_problems.append(f"{path}#{label or current_index}: {exc}")
+
+
+def _scan_run_record_line(
+    line: str,
+    path: Path,
+    current_index: int,
+    *,
+    check_clean: bool,
+    check_privacy: bool,
+    host_port: bool,
+    clean_problems: list[str],
+    privacy_problems: list[str],
+) -> None:
+    needs_clean = check_clean and ("tree_clean" in line)
+    needs_privacy = check_privacy and _line_needs_privacy_scan(line, host_port=host_port)
+    if not needs_clean and not needs_privacy:
+        return
+    try:
+        row = json.loads(line)
+    except json.JSONDecodeError:
+        if needs_privacy:
+            _scan_malformed_record_line(
+                line, path, current_index, host_port=host_port, privacy_problems=privacy_problems
+            )
+        return
+    _scan_parsed_record_row(
+        row,
+        path,
+        current_index,
+        needs_clean=needs_clean,
+        needs_privacy=needs_privacy,
+        host_port=host_port,
+        clean_problems=clean_problems,
+        privacy_problems=privacy_problems,
+    )
+
+
+def _check_run_records(
+    root: Path, *, check_clean: bool = True, check_privacy: bool = True, host_port: bool = False
+) -> list[str]:
+    """Single-pass scan of JSONL run receipts under ``receipts/`` for dirty trees and privacy leaks."""
+
+    clean_problems: list[str] = []
+    privacy_problems: list[str] = []
     receipts = root / "receipts"
     if not receipts.is_dir():
-        return problems
+        return []
     for path in sorted(receipts.rglob("*.jsonl")):
         try:
             text = path.read_text(encoding="utf-8")
@@ -204,70 +334,29 @@ def _check_run_records_clean(root: Path) -> list[str]:
                 continue
             current_index = row_index
             row_index += 1
-            if "tree_clean" not in line:
-                continue
-            try:
-                row = json.loads(line)
-            except json.JSONDecodeError:
-                continue
-            try:
-                _check_tree_clean(row)
-            except ReceiptError as exc:
-                label = row.get("id") if isinstance(row, dict) else None
-                problems.append(f"{path}#{label or current_index}: {exc}")
-    return problems
+            _scan_run_record_line(
+                line,
+                path,
+                current_index,
+                check_clean=check_clean,
+                check_privacy=check_privacy,
+                host_port=host_port,
+                clean_problems=clean_problems,
+                privacy_problems=privacy_problems,
+            )
+    return [*clean_problems, *privacy_problems]
+
+
+def _check_run_records_clean(root: Path) -> list[str]:
+    """Refuse a run receipt taken from a dirty tree (issue #73, sub-behavior e)."""
+
+    return _check_run_records(root, check_clean=True, check_privacy=False)
 
 
 def _check_run_records_privacy(root: Path, *, host_port: bool = False) -> list[str]:
     """Scan every JSONL run receipt under ``receipts/`` for privacy and secret leaks."""
 
-    problems: list[str] = []
-    receipts = root / "receipts"
-    if not receipts.is_dir():
-        return problems
-    for path in sorted(receipts.rglob("*.jsonl")):
-        try:
-            text = path.read_text(encoding="utf-8")
-        except (OSError, UnicodeDecodeError):
-            continue
-        row_index = 0
-        for line in text.splitlines():
-            if not line.strip():
-                continue
-            current_index = row_index
-            row_index += 1
-            try:
-                row = json.loads(line)
-            except json.JSONDecodeError:
-                try:
-                    _scan_row_values(
-                        line,
-                        where="$",
-                        check_home_paths=True,
-                        host_port=host_port,
-                        check_accounts=True,
-                        check_account_strings=False,
-                    )
-                except ReceiptError as exc:
-                    problems.append(f"{path}#{current_index}: {exc}")
-                continue
-            row_id = str(row.get("id") or "") if isinstance(row, dict) else ""
-            is_remote = isinstance(row, dict) and (
-                "remote_device" in row or str(row.get("device", "")).startswith(("colab:", "rig:"))
-            )
-            try:
-                _scan_row_values(
-                    row,
-                    check_home_paths=True,
-                    host_port=host_port,
-                    row_id=row_id,
-                    check_accounts=True,
-                    check_account_strings=is_remote,
-                )
-            except ReceiptError as exc:
-                label = row.get("id") if isinstance(row, dict) else None
-                problems.append(f"{path}#{label or current_index}: {exc}")
-    return problems
+    return _check_run_records(root, check_clean=False, check_privacy=True, host_port=host_port)
 
 
 def _check_tree_clean(row: dict) -> None:
@@ -468,15 +557,20 @@ def _scan_string_value(
         )
     if not check_home_paths:
         return
-    if _HOME.search(value):
-        raise ReceiptError(f"home-directory path in {loc}")
-    if _UNC.search(value):
-        raise ReceiptError(f"UNC path in {loc}")
-    host = _forbidden_host(value, host_port=host_port)
-    if host is not None:
-        raise ReceiptError(f"hostname {host} in {loc}")
-    if _token_shaped(value, fld):
-        raise ReceiptError(f"token-shaped value in {loc}")
+    suspect = _STRING_SUSPECT_HOST_PORT if host_port else _STRING_SUSPECT
+    if suspect.search(value) is not None:
+        if _HOME.search(value):
+            raise ReceiptError(f"home-directory path in {loc}")
+        if _UNC.search(value):
+            raise ReceiptError(f"UNC path in {loc}")
+        host = _forbidden_host(value, host_port=host_port)
+        if host is not None:
+            raise ReceiptError(f"hostname {host} in {loc}")
+        if _TOKEN_PREFIX.search(value) or _BEARER.search(value):
+            raise ReceiptError(f"token-shaped value in {loc}")
+    if len(value) >= 32 and fld is not None and _SECRET_FIELD.search(fld) is not None:
+        if _LONG_HEX.search(value) is not None or _LONG_B64.search(value) is not None:
+            raise ReceiptError(f"token-shaped value in {loc}")
 
 
 def _check_account_dict_key(
@@ -491,7 +585,7 @@ def _check_account_dict_key(
     if not check_accounts:
         return
     key_text = str(key)
-    if _ACCOUNT_KEY.fullmatch(key_text):
+    if len(key_text) <= 12 and key_text.lower() in _ACCOUNT_KEY_NAMES:
         if not isinstance(item, str) or not _HASHED_ACCOUNT.fullmatch(item):
             raise ReceiptError(
                 f"{row_id}: unhashed account id in {loc}.{key}; hash with sha256:<64-hex> or omit"
@@ -613,14 +707,6 @@ def _forbidden_host(text: str, *, host_port: bool = False) -> str | None:
     )
 
 
-def _token_shaped(value: str, field: str | None) -> bool:
-    if _TOKEN_PREFIX.search(value) or _BEARER.search(value):
-        return True
-    if field is None or _SECRET_FIELD.search(field) is None:
-        return False
-    return _LONG_HEX.search(value) is not None or _LONG_B64.search(value) is not None
-
-
 def _check_interval(row: dict, metric: dict) -> None:
     interval = metric["interval"]
     if interval["low"] > interval["high"]:
@@ -699,6 +785,9 @@ def _format_error(error: ValidationError) -> str:
     return f"{location}: {error.message}"
 
 
+_ACCOUNT_KEY_NAMES = frozenset(
+    {"account", "account_id", "user", "user_id", "owner", "owner_id", "ggufrepo", "gguf_repo", "gguf_source"}
+)
 _ACCOUNT_KEY = re.compile(
     r"^(?:account|account_id|user|user_id|owner|owner_id|ggufrepo|gguf_repo|gguf_source)$",
     re.IGNORECASE,

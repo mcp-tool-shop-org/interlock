@@ -13,11 +13,11 @@
           "path": ".github/dependabot.yml"
         },
         {
-          "hash": "da462996105acb6eda4a0cb77cf2d54161373a1121d726a1d9d326d268f455d0",
+          "hash": "ca64c46dae3439ef68dc3588130b81b6079acce5b86a1b2e822fc33c45f43e97",
           "path": ".github/workflows/ci.yml"
         },
         {
-          "hash": "8f67060fe4f08f2a9352156ceab2875150325ddef9f43edd936420e9c6e6dfb2",
+          "hash": "fdc3d6c24da5ee7c8704b4abab520a6e4e0f29dd5b4ef01143fe03d26e021e82",
           "path": ".github/workflows/pages.yml"
         },
         {
@@ -648,7 +648,7 @@
           "path": "codecov.yml"
         },
         {
-          "hash": "13d59eeba89bbdf91bea39ff1bbe097535141277e49ce587a39d87e79a137dd7",
+          "hash": "a05ac8965796bd8edd41908de618d6addca53e1d92a1e77a5805434f1cceca48",
           "path": "pyproject.toml"
         },
         {
@@ -1275,108 +1275,98 @@
           ],
           "failurePaths": [
             {
+              "in": "_remove_cold_copy",
               "kind": "except",
-              "line": 89
+              "line": 96
+            },
+            {
+              "kind": "except",
+              "line": 101
             },
             {
               "in": "_need_openvino",
               "kind": "raise",
-              "line": 117
+              "line": 129
             },
             {
               "in": "_real_genai_module",
               "kind": "except",
-              "line": 125
+              "line": 137
             },
             {
               "in": "_real_genai_module",
               "kind": "raise",
-              "line": 126
+              "line": 138
             },
             {
               "in": "enumerate_devices",
               "kind": "except",
-              "line": 212
+              "line": 224
             },
             {
               "in": "_resolve_ov_id",
               "kind": "except",
-              "line": 228
+              "line": 240
             },
             {
               "in": "_resolve_ov_id",
               "kind": "raise",
-              "line": 229
+              "line": 241
             },
             {
               "in": "_model_path",
               "kind": "raise",
-              "line": 254
+              "line": 266
             },
             {
               "in": "_model_path",
               "kind": "raise",
-              "line": 256
+              "line": 268
             },
             {
               "in": "_model_path",
               "kind": "except",
-              "line": 259
+              "line": 271
             },
             {
               "in": "_model_path",
               "kind": "raise",
-              "line": 260
-            },
-            {
-              "in": "_model_path",
-              "kind": "except",
-              "line": 265
-            },
-            {
-              "in": "_model_path",
-              "kind": "except",
               "line": 272
             },
             {
               "in": "_model_path",
-              "kind": "raise",
-              "line": 273
+              "kind": "except",
+              "line": 277
+            },
+            {
+              "in": "_model_path",
+              "kind": "except",
+              "line": 284
             },
             {
               "in": "_model_path",
               "kind": "raise",
-              "line": 275
+              "line": 285
+            },
+            {
+              "in": "_model_path",
+              "kind": "raise",
+              "line": 287
             },
             {
               "in": "_load_compiled",
               "kind": "except",
-              "line": 288
+              "line": 300
             },
             {
               "in": "_load_compiled",
               "kind": "raise",
-              "line": 289
+              "line": 301
             },
             {
               "in": "_pipeline",
               "kind": "raise",
-              "line": 384
-            },
-            {
-              "in": "run",
-              "kind": "raise",
-              "line": 406
-            },
-            {
-              "in": "run",
-              "kind": "raise",
-              "line": 414
-            },
-            {
-              "in": "run",
-              "kind": "except",
-              "line": 417
+              "line": 396
             },
             {
               "in": "run",
@@ -1385,38 +1375,48 @@
             },
             {
               "in": "run",
+              "kind": "raise",
+              "line": 426
+            },
+            {
+              "in": "run",
               "kind": "except",
-              "line": 419
+              "line": 429
+            },
+            {
+              "in": "run",
+              "kind": "raise",
+              "line": 430
+            },
+            {
+              "in": "run",
+              "kind": "except",
+              "line": 431
             },
             {
               "in": "unload",
               "kind": "raise",
-              "line": 445
+              "line": 459
             },
             {
               "in": "start_session",
               "kind": "raise",
-              "line": 517
+              "line": 531
             },
             {
               "in": "loop",
               "kind": "except",
-              "line": 529
+              "line": 543
             },
             {
               "in": "start_session",
               "kind": "raise",
-              "line": 544
+              "line": 558
             },
             {
               "in": "start_session",
               "kind": "raise",
-              "line": 545
-            },
-            {
-              "in": "stop_session",
-              "kind": "raise",
-              "line": 553
+              "line": 559
             },
             {
               "in": "stop_session",
@@ -1426,120 +1426,126 @@
             {
               "in": "stop_session",
               "kind": "raise",
-              "line": 569
+              "line": 581
+            },
+            {
+              "in": "stop_session",
+              "kind": "raise",
+              "line": 583
             },
             {
               "in": "_check_device_availability",
               "kind": "raise",
-              "line": 613
-            },
-            {
-              "in": "_compile_embed_entry",
-              "kind": "except",
-              "line": 625
-            },
-            {
-              "in": "_compile_embed_entry",
-              "kind": "raise",
-              "line": 626
-            },
-            {
-              "in": "_compile_embed_entry",
-              "kind": "except",
               "line": 627
             },
             {
               "in": "_compile_embed_entry",
-              "kind": "raise",
-              "line": 633
+              "kind": "except",
+              "line": 639
             },
             {
               "in": "_compile_embed_entry",
               "kind": "raise",
-              "line": 634
+              "line": 640
+            },
+            {
+              "in": "_compile_embed_entry",
+              "kind": "except",
+              "line": 641
+            },
+            {
+              "in": "_compile_embed_entry",
+              "kind": "raise",
+              "line": 647
+            },
+            {
+              "in": "_compile_embed_entry",
+              "kind": "raise",
+              "line": 648
             },
             {
               "in": "_run_embed",
               "kind": "except",
-              "line": 730
+              "line": 744
             },
             {
               "in": "_run_embed",
               "kind": "raise",
-              "line": 737
+              "line": 751
             },
             {
               "in": "_run_embed",
               "kind": "raise",
-              "line": 738
+              "line": 752
             },
             {
               "in": "_prepare_generate_pipeline",
               "kind": "except",
-              "line": 787
+              "line": 801
             },
             {
               "in": "_prepare_generate_pipeline",
               "kind": "raise",
-              "line": 788
+              "line": 802
             },
             {
               "in": "_prepare_generate_pipeline",
               "kind": "except",
-              "line": 789
+              "line": 803
             },
             {
               "in": "_prepare_generate_pipeline",
               "kind": "raise",
-              "line": 795
+              "line": 809
             },
             {
               "in": "_prepare_generate_pipeline",
               "kind": "raise",
-              "line": 799
+              "line": 813
             },
             {
               "in": "_build_generate_result",
               "kind": "except",
-              "line": 824
+              "line": 838
             },
             {
               "in": "_build_generate_result",
               "kind": "except",
-              "line": 832
+              "line": 846
             },
             {
               "in": "_run_generate",
               "kind": "except",
-              "line": 877
+              "line": 891
             },
             {
               "in": "_run_generate",
               "kind": "raise",
-              "line": 884
+              "line": 898
             },
             {
               "in": "_run_generate",
               "kind": "raise",
-              "line": 885
+              "line": 899
             },
             {
               "in": "_cold_copy",
               "kind": "except",
-              "line": 920
+              "line": 934
             },
             {
               "in": "_cold_copy",
               "kind": "raise",
-              "line": 922
+              "line": 936
             }
           ],
-          "hash": "821579fa9d9d2854e812417ebc79f15b9dfb6feba9c7fa7237d0f14ef5a18a8a",
+          "hash": "456f72285d9e0273741d01f5d15d8eae1bda06f6ca2979c7f9028f66f06143f2",
           "importsFiles": [
             "src/interlock/adapters/base.py",
             "src/interlock/adapters/openvino_helpers.py",
             "src/interlock/devices.py",
-            "src/interlock/harness/storage.py"
+            "src/interlock/harness/storage.py",
+            "src/interlock/paths.py"
           ],
           "path": "src/interlock/adapters/openvino.py"
         },
@@ -2028,83 +2034,83 @@
             {
               "in": "main",
               "kind": "except",
-              "line": 64
+              "line": 63
             },
             {
               "in": "_take_min_metrics",
               "kind": "raise",
-              "line": 282
+              "line": 281
             },
             {
               "in": "_take_min_metrics",
               "kind": "except",
-              "line": 286
+              "line": 285
             },
             {
               "in": "_take_min_metrics",
               "kind": "raise",
-              "line": 287
+              "line": 286
             },
             {
               "in": "_refuse_duplicate_ids",
               "kind": "raise",
-              "line": 365
+              "line": 366
             },
             {
               "in": "_merge_rebuild",
               "kind": "raise",
-              "line": 388
+              "line": 389
             },
             {
               "in": "_cmd_import",
               "kind": "except",
-              "line": 475
+              "line": 476
             },
             {
               "in": "_cmd_runs_quarantine",
               "kind": "except",
-              "line": 535
+              "line": 536
             },
             {
               "in": "_cmd_runs_quarantine",
               "kind": "except",
-              "line": 539
+              "line": 540
             },
             {
               "in": "_cmd_run",
               "kind": "except",
-              "line": 606
+              "line": 607
             },
             {
               "in": "_cmd_c2_sources",
               "kind": "except",
-              "line": 653
+              "line": 654
             },
             {
               "in": "_at_least_one",
               "kind": "except",
-              "line": 664
-            },
-            {
-              "in": "_at_least_one",
-              "kind": "raise",
               "line": 665
             },
             {
               "in": "_at_least_one",
               "kind": "raise",
-              "line": 667
+              "line": 666
+            },
+            {
+              "in": "_at_least_one",
+              "kind": "raise",
+              "line": 668
             },
             {
               "in": "_cmd_route",
               "kind": "except",
-              "line": 690
+              "line": 691
             }
           ],
-          "hash": "fded7d21dd5c71abe4f2f3d4c2c92aabe6ba04e340d068d6ec22c19cd5acc502",
+          "hash": "f89b1bb1f0c9f13db37a21e6e7f283ef454de504d0d77a314c4983a6d04216ca",
           "importOrder": [
-            "src/interlock/receipt.py",
             "src/interlock/tasks.py",
+            "src/interlock/receipt.py",
             "src/interlock/devices.py",
             "src/interlock/router/policy.py",
             "src/interlock/importers/common.py",
@@ -2155,7 +2161,7 @@
             {
               "calls": [
                 {
-                  "line": 232,
+                  "line": 231,
                   "name": "TASKS",
                   "passed": true,
                   "target": {
@@ -2171,7 +2177,7 @@
             {
               "calls": [
                 {
-                  "line": 297,
+                  "line": 298,
                   "name": "check_tree_with_count",
                   "target": {
                     "file": "src/interlock/receipt.py"
@@ -2186,35 +2192,35 @@
             {
               "calls": [
                 {
-                  "line": 312,
+                  "line": 313,
                   "name": "load_jsonl",
                   "target": {
                     "file": "src/interlock/receipt.py"
                   }
                 },
                 {
-                  "line": 316,
+                  "line": 317,
                   "name": "matches_device_filter",
                   "target": {
                     "file": "src/interlock/devices.py"
                   }
                 },
                 {
-                  "line": 321,
+                  "line": 322,
                   "name": "ladder_version",
                   "target": {
                     "file": "src/interlock/router/bounds.py"
                   }
                 },
                 {
-                  "line": 332,
+                  "line": 333,
                   "name": "ttft_measured",
                   "target": {
                     "file": "src/interlock/router/bounds.py"
                   }
                 },
                 {
-                  "line": 334,
+                  "line": 335,
                   "name": "throughput_measured",
                   "target": {
                     "file": "src/interlock/router/bounds.py"
@@ -2230,7 +2236,7 @@
               "calls": [
                 {
                   "branch": "repeated",
-                  "line": 365,
+                  "line": 366,
                   "name": "ImportError_",
                   "target": {
                     "file": "src/interlock/importers/common.py"
@@ -2245,7 +2251,7 @@
             {
               "calls": [
                 {
-                  "line": 383,
+                  "line": 384,
                   "name": "load_jsonl",
                   "target": {
                     "file": "src/interlock/receipt.py"
@@ -2253,7 +2259,7 @@
                 },
                 {
                   "branch": "repeated",
-                  "line": 365,
+                  "line": 366,
                   "name": "ImportError_",
                   "target": {
                     "file": "src/interlock/importers/common.py"
@@ -2262,14 +2268,14 @@
                 },
                 {
                   "branch": "dropped and not allow_shrink",
-                  "line": 388,
+                  "line": 389,
                   "name": "ImportError_",
                   "target": {
                     "file": "src/interlock/importers/common.py"
                   }
                 },
                 {
-                  "line": 396,
+                  "line": 397,
                   "name": "_unique",
                   "target": {
                     "file": "src/interlock/importers/assemble.py"
@@ -2284,14 +2290,14 @@
             {
               "calls": [
                 {
-                  "line": 410,
+                  "line": 411,
                   "name": "load_jsonl",
                   "target": {
                     "file": "src/interlock/receipt.py"
                   }
                 },
                 {
-                  "line": 413,
+                  "line": 414,
                   "name": "import_remote_window",
                   "target": {
                     "file": "src/interlock/importers/remote.py"
@@ -2299,7 +2305,7 @@
                 },
                 {
                   "branch": "repeated",
-                  "line": 365,
+                  "line": 366,
                   "name": "ImportError_",
                   "target": {
                     "file": "src/interlock/importers/common.py"
@@ -2307,7 +2313,7 @@
                   "via": "_refuse_duplicate_ids"
                 },
                 {
-                  "line": 416,
+                  "line": 417,
                   "name": "_unique",
                   "target": {
                     "file": "src/interlock/importers/assemble.py"
@@ -2323,7 +2329,7 @@
               "calls": [
                 {
                   "branch": "args.remote_window and args.offers is None",
-                  "line": 410,
+                  "line": 411,
                   "name": "load_jsonl",
                   "target": {
                     "file": "src/interlock/receipt.py"
@@ -2332,7 +2338,7 @@
                 },
                 {
                   "branch": "args.remote_window and args.offers is None",
-                  "line": 413,
+                  "line": 414,
                   "name": "import_remote_window",
                   "target": {
                     "file": "src/interlock/importers/remote.py"
@@ -2341,7 +2347,7 @@
                 },
                 {
                   "branch": "args.remote_window and args.offers is None",
-                  "line": 365,
+                  "line": 366,
                   "name": "ImportError_",
                   "target": {
                     "file": "src/interlock/importers/common.py"
@@ -2350,7 +2356,7 @@
                 },
                 {
                   "branch": "args.remote_window and args.offers is None",
-                  "line": 416,
+                  "line": 417,
                   "name": "_unique",
                   "target": {
                     "file": "src/interlock/importers/assemble.py"
@@ -2358,28 +2364,28 @@
                   "via": "_import_remote_windows"
                 },
                 {
-                  "line": 440,
+                  "line": 441,
                   "name": "resolve_sources",
                   "target": {
                     "file": "src/interlock/importers/sources.py"
                   }
                 },
                 {
-                  "line": 441,
+                  "line": 442,
                   "name": "require_all_sources",
                   "target": {
                     "file": "src/interlock/importers/sources.py"
                   }
                 },
                 {
-                  "line": 442,
+                  "line": 443,
                   "name": "import_receipts",
                   "target": {
                     "file": "src/interlock/importers/assemble.py"
                   }
                 },
                 {
-                  "line": 383,
+                  "line": 384,
                   "name": "load_jsonl",
                   "target": {
                     "file": "src/interlock/receipt.py"
@@ -2388,7 +2394,7 @@
                 },
                 {
                   "branch": "dropped and not allow_shrink",
-                  "line": 388,
+                  "line": 389,
                   "name": "ImportError_",
                   "target": {
                     "file": "src/interlock/importers/common.py"
@@ -2396,7 +2402,7 @@
                   "via": "_merge_rebuild"
                 },
                 {
-                  "line": 396,
+                  "line": 397,
                   "name": "_unique",
                   "target": {
                     "file": "src/interlock/importers/assemble.py"
@@ -2404,28 +2410,28 @@
                   "via": "_merge_rebuild"
                 },
                 {
-                  "line": 453,
+                  "line": 454,
                   "name": "load_candidates",
                   "target": {
                     "file": "src/interlock/importers/gaps.py"
                   }
                 },
                 {
-                  "line": 463,
+                  "line": 464,
                   "name": "items",
                   "target": {
                     "file": "src/interlock/importers/sources.py"
                   }
                 },
                 {
-                  "line": 465,
+                  "line": 466,
                   "name": "render_gaps",
                   "target": {
                     "file": "src/interlock/importers/gaps.py"
                   }
                 },
                 {
-                  "line": 472,
+                  "line": 473,
                   "name": "write_atomic",
                   "target": {
                     "file": "src/interlock/harness/receipts.py"
@@ -2440,14 +2446,14 @@
             {
               "calls": [
                 {
-                  "line": 520,
+                  "line": 521,
                   "name": "list_runs",
                   "target": {
                     "file": "src/interlock/harness/lifecycle.py"
                   }
                 },
                 {
-                  "line": 520,
+                  "line": 521,
                   "name": "format_runs",
                   "target": {
                     "file": "src/interlock/harness/lifecycle.py"
@@ -2462,14 +2468,14 @@
             {
               "calls": [
                 {
-                  "line": 532,
+                  "line": 533,
                   "name": "read_git",
                   "target": {
                     "file": "src/interlock/harness/e4b_probes.py"
                   }
                 },
                 {
-                  "line": 532,
+                  "line": 533,
                   "name": "capture_run",
                   "passed": true,
                   "target": {
@@ -2477,7 +2483,7 @@
                   }
                 },
                 {
-                  "line": 538,
+                  "line": 539,
                   "name": "quarantine_stray",
                   "target": {
                     "file": "src/interlock/harness/lifecycle.py"
@@ -2492,21 +2498,21 @@
             {
               "calls": [
                 {
-                  "line": 558,
+                  "line": 559,
                   "name": "parse_pairs",
                   "target": {
                     "file": "src/interlock/harness/e4b_schedule.py"
                   }
                 },
                 {
-                  "line": 559,
+                  "line": 560,
                   "name": "parse_models",
                   "target": {
                     "file": "src/interlock/harness/runner_dry.py"
                   }
                 },
                 {
-                  "line": 560,
+                  "line": 561,
                   "name": "parse_quants",
                   "target": {
                     "file": "src/interlock/harness/runner_dry.py"
@@ -2514,49 +2520,49 @@
                 },
                 {
                   "branch": "args.dry_run",
-                  "line": 562,
+                  "line": 563,
                   "name": "dry_run",
                   "target": {
                     "file": "src/interlock/harness/runner_dry.py"
                   }
                 },
                 {
-                  "line": 565,
+                  "line": 566,
                   "name": "load_spec",
                   "target": {
                     "file": "src/interlock/harness/spec.py"
                   }
                 },
                 {
-                  "line": 569,
+                  "line": 570,
                   "name": "resolve_run_id",
                   "target": {
                     "file": "src/interlock/harness/lifecycle.py"
                   }
                 },
                 {
-                  "line": 581,
+                  "line": 582,
                   "name": "heartbeat_path",
                   "target": {
                     "file": "src/interlock/harness/runner_helpers.py"
                   }
                 },
                 {
-                  "line": 591,
+                  "line": 592,
                   "name": "real_seams",
                   "target": {
                     "file": "src/interlock/ollama_supervisor.py"
                   }
                 },
                 {
-                  "line": 590,
+                  "line": 591,
                   "name": "OllamaSupervisor",
                   "target": {
                     "file": "src/interlock/ollama_supervisor.py"
                   }
                 },
                 {
-                  "line": 582,
+                  "line": 583,
                   "name": "run_spec",
                   "target": {
                     "file": "src/interlock/harness/runner.py"
@@ -2571,7 +2577,7 @@
             {
               "calls": [
                 {
-                  "line": 627,
+                  "line": 628,
                   "name": "health_report",
                   "target": {
                     "file": "src/interlock/ollama_probe.py"
@@ -2586,35 +2592,35 @@
             {
               "calls": [
                 {
-                  "line": 643,
+                  "line": 644,
                   "name": "load_spec",
                   "target": {
                     "file": "src/interlock/harness/spec.py"
                   }
                 },
                 {
-                  "line": 646,
+                  "line": 647,
                   "name": "verify_c2_sources_live",
                   "target": {
                     "file": "src/interlock/harness/linux_cuda_sources.py"
                   }
                 },
                 {
-                  "line": 648,
+                  "line": 649,
                   "name": "format_c2_sources_live",
                   "target": {
                     "file": "src/interlock/harness/linux_cuda_sources.py"
                   }
                 },
                 {
-                  "line": 650,
+                  "line": 651,
                   "name": "resolve_c2_sources",
                   "target": {
                     "file": "src/interlock/harness/linux_cuda_sources.py"
                   }
                 },
                 {
-                  "line": 652,
+                  "line": 653,
                   "name": "format_c2_sources",
                   "target": {
                     "file": "src/interlock/harness/linux_cuda_sources.py"
@@ -2629,20 +2635,20 @@
             {
               "calls": [
                 {
-                  "line": 758,
+                  "line": 759,
                   "name": "read_text",
                   "target": null,
                   "via": "_load_jsonl"
                 },
                 {
-                  "line": 694,
+                  "line": 695,
                   "name": "Request",
                   "target": {
                     "file": "src/interlock/router/policy.py"
                   }
                 },
                 {
-                  "line": 711,
+                  "line": 712,
                   "name": "decide",
                   "target": {
                     "file": "src/interlock/router/policy.py"
@@ -2657,7 +2663,7 @@
             {
               "calls": [
                 {
-                  "line": 758,
+                  "line": 759,
                   "name": "read_text",
                   "target": null
                 }
@@ -3819,7 +3825,7 @@
               "line": 642
             }
           ],
-          "hash": "4b2dd8bfa61b90d24b2dd535e9423450fb16a6e6b53ff4adfc836216e0efec8f",
+          "hash": "4cbaedb5c581f0179a08ff7f108c47583ce5284550c9ebff4feaaea9d5b42b03",
           "importOrder": [
             "src/interlock/guards.py",
             "src/interlock/harness/e4b_probes.py",
@@ -5311,15 +5317,15 @@
             {
               "in": "execute",
               "kind": "except",
-              "line": 840
+              "line": 842
             },
             {
               "in": "execute",
               "kind": "raise",
-              "line": 846
+              "line": 848
             }
           ],
-          "hash": "77cff11707fdf5d4e0ca3e8351d430634f367ee9e0eeffb0e67defcfbbcfa3ee",
+          "hash": "0cdbca8ddca647a72ad1041a516b5ebfa9e8f2de8f9818c5527f061792f5733a",
           "importsFiles": [
             "src/interlock/adapters/base.py",
             "src/interlock/adapters/ollama.py",
@@ -5882,200 +5888,215 @@
             {
               "in": "_check_epoch",
               "kind": "raise",
-              "line": 127
+              "line": 128
             },
             {
               "in": "__init__",
               "kind": "raise",
-              "line": 142
+              "line": 143
             },
             {
               "in": "__init__",
               "kind": "raise",
-              "line": 146
+              "line": 147
             },
             {
               "in": "map_card_name",
               "kind": "raise",
-              "line": 195
+              "line": 196
             },
             {
               "in": "map_card_name",
               "kind": "raise",
-              "line": 198
+              "line": 199
             },
             {
               "in": "compute_abort_mib",
               "kind": "raise",
-              "line": 208
+              "line": 209
             },
             {
               "in": "compute_abort_mib",
               "kind": "raise",
-              "line": 214
+              "line": 215
             },
             {
               "in": "_run",
               "kind": "except",
-              "line": 228
+              "line": 229
             },
             {
               "in": "_run",
               "kind": "raise",
-              "line": 230
+              "line": 231
             },
             {
               "in": "probe_nvidia_smi",
               "kind": "raise",
-              "line": 241
+              "line": 242
             },
             {
               "in": "probe_nvidia_smi",
               "kind": "raise",
-              "line": 244
+              "line": 245
             },
             {
               "in": "probe_nvidia_smi",
               "kind": "except",
-              "line": 249
-            },
-            {
-              "in": "probe_nvidia_smi",
-              "kind": "raise",
               "line": 250
             },
             {
               "in": "probe_nvidia_smi",
               "kind": "raise",
-              "line": 255
+              "line": 251
+            },
+            {
+              "in": "probe_nvidia_smi",
+              "kind": "raise",
+              "line": 256
+            },
+            {
+              "in": "_worker",
+              "kind": "except",
+              "line": 315
+            },
+            {
+              "in": "_probe_with_timeout",
+              "kind": "raise",
+              "line": 322
+            },
+            {
+              "in": "_probe_with_timeout",
+              "kind": "raise",
+              "line": 324
             },
             {
               "in": "probe_linux_gpu",
               "kind": "except",
-              "line": 339
-            },
-            {
-              "in": "_localhost_resolves_only_to_loopback",
-              "kind": "except",
-              "line": 354
-            },
-            {
-              "in": "_localhost_resolves_only_to_loopback",
-              "kind": "except",
               "line": 363
             },
             {
-              "in": "_split_loopback_host",
-              "kind": "raise",
-              "line": 373
+              "in": "_localhost_resolves_only_to_loopback",
+              "kind": "except",
+              "line": 378
+            },
+            {
+              "in": "_localhost_resolves_only_to_loopback",
+              "kind": "except",
+              "line": 387
             },
             {
               "in": "_split_loopback_host",
-              "kind": "raise",
-              "line": 376
-            },
-            {
-              "in": "_split_loopback_host",
-              "kind": "raise",
-              "line": 379
-            },
-            {
-              "in": "_split_loopback_host",
-              "kind": "raise",
-              "line": 381
-            },
-            {
-              "in": "validate_loopback_ollama_host",
               "kind": "raise",
               "line": 397
             },
             {
-              "in": "validate_loopback_ollama_host",
+              "in": "_split_loopback_host",
               "kind": "raise",
               "line": 400
             },
             {
-              "in": "validate_loopback_ollama_host",
+              "in": "_split_loopback_host",
               "kind": "raise",
               "line": 403
             },
             {
-              "in": "validate_loopback_ollama_host",
+              "in": "_split_loopback_host",
               "kind": "raise",
               "line": 405
             },
             {
               "in": "validate_loopback_ollama_host",
               "kind": "raise",
-              "line": 410
+              "line": 421
             },
             {
               "in": "validate_loopback_ollama_host",
               "kind": "raise",
-              "line": 418
+              "line": 424
             },
             {
               "in": "validate_loopback_ollama_host",
               "kind": "raise",
-              "line": 422
+              "line": 427
             },
             {
-              "in": "_validate_loopback_ollama_url",
+              "in": "validate_loopback_ollama_host",
               "kind": "raise",
-              "line": 430
+              "line": 429
             },
             {
-              "in": "_validate_loopback_ollama_url",
-              "kind": "except",
-              "line": 433
-            },
-            {
-              "in": "_validate_loopback_ollama_url",
+              "in": "validate_loopback_ollama_host",
               "kind": "raise",
               "line": 434
             },
             {
+              "in": "validate_loopback_ollama_host",
+              "kind": "raise",
+              "line": 442
+            },
+            {
+              "in": "validate_loopback_ollama_host",
+              "kind": "raise",
+              "line": 446
+            },
+            {
+              "in": "_validate_loopback_ollama_url",
+              "kind": "raise",
+              "line": 454
+            },
+            {
+              "in": "_validate_loopback_ollama_url",
+              "kind": "except",
+              "line": 457
+            },
+            {
+              "in": "_validate_loopback_ollama_url",
+              "kind": "raise",
+              "line": 458
+            },
+            {
               "in": "_default_http_post",
               "kind": "except",
-              "line": 456
+              "line": 480
             },
             {
               "in": "_default_http_post",
               "kind": "except",
-              "line": 462
+              "line": 486
             },
             {
               "in": "parse_host_ram_safety",
               "kind": "raise",
-              "line": 532
+              "line": 556
             },
             {
               "in": "parse_host_ram_safety",
               "kind": "except",
-              "line": 535
+              "line": 559
             },
             {
               "in": "parse_host_ram_safety",
               "kind": "raise",
-              "line": 536
+              "line": 560
             },
             {
               "in": "parse_host_ram_safety",
               "kind": "raise",
-              "line": 540
+              "line": 564
             },
             {
               "in": "cgroup_memory_limit_mib",
               "kind": "except",
-              "line": 552
+              "line": 576
             },
             {
               "in": "__post_init__",
               "kind": "raise",
-              "line": 592
+              "line": 616
             }
           ],
-          "hash": "d482373f09648a93553ec98abb401dccc1a6e7506488ff6036e35964340e9787",
+          "hash": "ed8995cd49a31f10170c507bd498bdccd26f14d64bf07e9085b341a15a917189",
           "importsFiles": [
             "src/interlock/devices.py"
           ],
@@ -6168,7 +6189,7 @@
               "line": 819
             }
           ],
-          "hash": "35127bccb5661320cca1871a9ebe1e8714b73b2e5c27bd7a51cc65dfbb25a18f",
+          "hash": "f753110404b997676f3f53c36179cb2d730cee67e0bce297c7cf3d1f405c14b5",
           "importsFiles": [
             "src/interlock/devices.py",
             "src/interlock/families.py",
@@ -6444,7 +6465,7 @@
               "line": 722
             }
           ],
-          "hash": "7729ef67c4d8ab0092b7d76e52f1f96ac1d55360c699dbfa4109381921249fab",
+          "hash": "a95f20c1e61745d2974a08c7c61633f710ed1cf817fde9fb1745da5bff3a07d0",
           "importsFiles": [
             "src/interlock/devices.py",
             "src/interlock/harness/linux_cuda_env.py",
@@ -6466,135 +6487,200 @@
             {
               "in": "_resolve_ollama_tag_entry",
               "kind": "raise",
-              "line": 37
+              "line": 42
             },
             {
               "in": "_resolve_ollama_tag_entry",
               "kind": "raise",
-              "line": 41
+              "line": 46
             },
             {
               "in": "_resolve_gguf_entry",
               "kind": "raise",
-              "line": 76
+              "line": 81
             },
             {
               "in": "_resolve_gguf_entry",
               "kind": "raise",
-              "line": 80
+              "line": 85
             },
             {
               "in": "resolve_c2_sources",
               "kind": "raise",
-              "line": 104
+              "line": 109
             },
             {
               "in": "resolve_c2_sources",
               "kind": "raise",
-              "line": 107
+              "line": 112
             },
             {
               "in": "resolve_c2_sources",
               "kind": "raise",
-              "line": 126
+              "line": 131
             },
             {
               "in": "resolve_c2_sources",
               "kind": "raise",
-              "line": 170
+              "line": 175
             },
             {
               "in": "_default_live_fetch",
               "kind": "raise",
-              "line": 196
-            },
-            {
-              "in": "_default_live_fetch",
-              "kind": "except",
-              "line": 204
+              "line": 215
             },
             {
               "in": "_default_live_fetch",
               "kind": "except",
-              "line": 206
+              "line": 221
+            },
+            {
+              "in": "_default_live_fetch",
+              "kind": "except",
+              "line": 223
             },
             {
               "in": "_default_live_fetch",
               "kind": "raise",
-              "line": 207
+              "line": 224
             },
             {
-              "in": "_verify_ollama_tag_source",
-              "kind": "raise",
-              "line": 234
+              "in": "close",
+              "kind": "except",
+              "line": 256
             },
             {
-              "in": "_verify_ollama_tag_source",
-              "kind": "raise",
-              "line": 237
+              "in": "_drop_conn",
+              "kind": "except",
+              "line": 280
             },
             {
-              "in": "_verify_ollama_tag_source",
-              "kind": "raise",
-              "line": 245
-            },
-            {
-              "in": "_verify_ollama_tag_source",
-              "kind": "raise",
-              "line": 250
-            },
-            {
-              "in": "_verify_ollama_tag_source",
-              "kind": "raise",
-              "line": 264
-            },
-            {
-              "in": "_verify_gguf_source",
+              "in": "_request_once",
               "kind": "raise",
               "line": 286
             },
             {
-              "in": "_verify_gguf_source",
+              "in": "_request_once",
+              "kind": "except",
+              "line": 307
+            },
+            {
+              "in": "_request_once",
               "kind": "raise",
-              "line": 293
+              "line": 311
+            },
+            {
+              "in": "_request_once",
+              "kind": "raise",
+              "line": 312
+            },
+            {
+              "in": "__call__",
+              "kind": "raise",
+              "line": 316
+            },
+            {
+              "in": "__call__",
+              "kind": "raise",
+              "line": 323
+            },
+            {
+              "in": "__call__",
+              "kind": "raise",
+              "line": 326
+            },
+            {
+              "in": "__call__",
+              "kind": "raise",
+              "line": 344
+            },
+            {
+              "in": "__call__",
+              "kind": "raise",
+              "line": 356
+            },
+            {
+              "in": "__call__",
+              "kind": "except",
+              "line": 360
+            },
+            {
+              "in": "__call__",
+              "kind": "raise",
+              "line": 365
+            },
+            {
+              "in": "_verify_ollama_tag_source",
+              "kind": "raise",
+              "line": 397
+            },
+            {
+              "in": "_verify_ollama_tag_source",
+              "kind": "raise",
+              "line": 400
+            },
+            {
+              "in": "_verify_ollama_tag_source",
+              "kind": "raise",
+              "line": 408
+            },
+            {
+              "in": "_verify_ollama_tag_source",
+              "kind": "raise",
+              "line": 413
+            },
+            {
+              "in": "_verify_ollama_tag_source",
+              "kind": "raise",
+              "line": 427
             },
             {
               "in": "_verify_gguf_source",
               "kind": "raise",
-              "line": 298
+              "line": 449
+            },
+            {
+              "in": "_verify_gguf_source",
+              "kind": "raise",
+              "line": 456
+            },
+            {
+              "in": "_verify_gguf_source",
+              "kind": "raise",
+              "line": 461
             },
             {
               "in": "_verify_load_refused_source",
               "kind": "raise",
-              "line": 328
+              "line": 491
             },
             {
               "in": "_verify_load_refused_source",
               "kind": "raise",
-              "line": 331
+              "line": 494
             },
             {
               "in": "_verify_load_refused_source",
               "kind": "raise",
-              "line": 339
+              "line": 502
             },
             {
               "in": "_verify_load_refused_source",
               "kind": "raise",
-              "line": 355
+              "line": 518
             },
             {
-              "in": "_verify_batch_tokenizers",
+              "in": "_check_one",
               "kind": "raise",
-              "line": 388
+              "line": 559
             },
             {
-              "in": "_verify_batch_tokenizers",
+              "in": "_check_one",
               "kind": "raise",
-              "line": 391
+              "line": 562
             }
           ],
-          "hash": "44775243704dc07f4d093d695850a9cbb417cd3734a8fc678bf8c84d60dadc8e",
+          "hash": "67231cfc01404950d8ac96c4252dc7ca00fc15f08a471d21389bf3dca3f99677",
           "importsFiles": [
             "src/interlock/__init__.py",
             "src/interlock/harness/linux_cuda_env.py",
@@ -6606,7 +6692,7 @@
               "calls": [
                 {
                   "branch": "tag_lower.endswith((\"-fp16\", \"-f16\")) and quant != \"FP16\"",
-                  "line": 37,
+                  "line": 42,
                   "name": "LinuxCudaError",
                   "target": {
                     "file": "src/interlock/harness/linux_cuda_env.py"
@@ -6614,7 +6700,7 @@
                 },
                 {
                   "branch": "tag_lower.endswith(\"-bf16\") and quant != \"BF16\"",
-                  "line": 41,
+                  "line": 46,
                   "name": "LinuxCudaError",
                   "target": {
                     "file": "src/interlock/harness/linux_cuda_env.py"
@@ -6629,7 +6715,7 @@
             {
               "calls": [
                 {
-                  "line": 69,
+                  "line": 74,
                   "name": "_ollama_model_tag",
                   "target": {
                     "file": "src/interlock/harness/linux_cuda_server.py"
@@ -6637,7 +6723,7 @@
                 },
                 {
                   "branch": "file_lower.endswith((\"-f16.gguf\", \"-fp16.gguf\")) and quant …",
-                  "line": 76,
+                  "line": 81,
                   "name": "LinuxCudaError",
                   "target": {
                     "file": "src/interlock/harness/linux_cuda_env.py"
@@ -6645,7 +6731,7 @@
                 },
                 {
                   "branch": "file_lower.endswith(\"-bf16.gguf\") and quant != \"BF16\"",
-                  "line": 80,
+                  "line": 85,
                   "name": "LinuxCudaError",
                   "target": {
                     "file": "src/interlock/harness/linux_cuda_env.py"
@@ -6661,7 +6747,7 @@
               "calls": [
                 {
                   "branch": "spec.get(\"platform\") != \"linux-cuda\"",
-                  "line": 104,
+                  "line": 109,
                   "name": "LinuxCudaError",
                   "target": {
                     "file": "src/interlock/harness/linux_cuda_env.py"
@@ -6669,7 +6755,7 @@
                 },
                 {
                   "branch": "not isinstance(models, list) or not models",
-                  "line": 107,
+                  "line": 112,
                   "name": "LinuxCudaError",
                   "target": {
                     "file": "src/interlock/harness/linux_cuda_env.py"
@@ -6677,7 +6763,7 @@
                 },
                 {
                   "branch": "has_tag and has_gguf",
-                  "line": 126,
+                  "line": 131,
                   "name": "LinuxCudaError",
                   "target": {
                     "file": "src/interlock/harness/linux_cuda_env.py"
@@ -6685,7 +6771,7 @@
                 },
                 {
                   "branch": "tag_lower.endswith((\"-fp16\", \"-f16\")) and quant != \"FP16\"",
-                  "line": 37,
+                  "line": 42,
                   "name": "LinuxCudaError",
                   "target": {
                     "file": "src/interlock/harness/linux_cuda_env.py"
@@ -6694,7 +6780,7 @@
                 },
                 {
                   "branch": "tag_lower.endswith(\"-bf16\") and quant != \"BF16\"",
-                  "line": 41,
+                  "line": 46,
                   "name": "LinuxCudaError",
                   "target": {
                     "file": "src/interlock/harness/linux_cuda_env.py"
@@ -6702,7 +6788,7 @@
                   "via": "_resolve_ollama_tag_entry"
                 },
                 {
-                  "line": 69,
+                  "line": 74,
                   "name": "_ollama_model_tag",
                   "target": {
                     "file": "src/interlock/harness/linux_cuda_server.py"
@@ -6711,7 +6797,7 @@
                 },
                 {
                   "branch": "file_lower.endswith((\"-f16.gguf\", \"-fp16.gguf\")) and quant …",
-                  "line": 76,
+                  "line": 81,
                   "name": "LinuxCudaError",
                   "target": {
                     "file": "src/interlock/harness/linux_cuda_env.py"
@@ -6720,7 +6806,7 @@
                 },
                 {
                   "branch": "file_lower.endswith(\"-bf16.gguf\") and quant != \"BF16\"",
-                  "line": 80,
+                  "line": 85,
                   "name": "LinuxCudaError",
                   "target": {
                     "file": "src/interlock/harness/linux_cuda_env.py"
@@ -6728,7 +6814,7 @@
                   "via": "_resolve_gguf_entry"
                 },
                 {
-                  "line": 170,
+                  "line": 175,
                   "name": "LinuxCudaError",
                   "target": {
                     "file": "src/interlock/harness/linux_cuda_env.py"
@@ -6744,7 +6830,7 @@
               "calls": [
                 {
                   "branch": "spec.get(\"platform\") != \"linux-cuda\"",
-                  "line": 104,
+                  "line": 109,
                   "name": "LinuxCudaError",
                   "target": {
                     "file": "src/interlock/harness/linux_cuda_env.py"
@@ -6753,7 +6839,7 @@
                 },
                 {
                   "branch": "not isinstance(models, list) or not models",
-                  "line": 107,
+                  "line": 112,
                   "name": "LinuxCudaError",
                   "target": {
                     "file": "src/interlock/harness/linux_cuda_env.py"
@@ -6762,7 +6848,7 @@
                 },
                 {
                   "branch": "has_tag and has_gguf",
-                  "line": 126,
+                  "line": 131,
                   "name": "LinuxCudaError",
                   "target": {
                     "file": "src/interlock/harness/linux_cuda_env.py"
@@ -6771,7 +6857,7 @@
                 },
                 {
                   "branch": "tag_lower.endswith((\"-fp16\", \"-f16\")) and quant != \"FP16\"",
-                  "line": 37,
+                  "line": 42,
                   "name": "LinuxCudaError",
                   "target": {
                     "file": "src/interlock/harness/linux_cuda_env.py"
@@ -6780,7 +6866,7 @@
                 },
                 {
                   "branch": "tag_lower.endswith(\"-bf16\") and quant != \"BF16\"",
-                  "line": 41,
+                  "line": 46,
                   "name": "LinuxCudaError",
                   "target": {
                     "file": "src/interlock/harness/linux_cuda_env.py"
@@ -6788,7 +6874,7 @@
                   "via": "_resolve_ollama_tag_entry"
                 },
                 {
-                  "line": 69,
+                  "line": 74,
                   "name": "_ollama_model_tag",
                   "target": {
                     "file": "src/interlock/harness/linux_cuda_server.py"
@@ -6797,7 +6883,7 @@
                 },
                 {
                   "branch": "file_lower.endswith((\"-f16.gguf\", \"-fp16.gguf\")) and quant …",
-                  "line": 76,
+                  "line": 81,
                   "name": "LinuxCudaError",
                   "target": {
                     "file": "src/interlock/harness/linux_cuda_env.py"
@@ -6806,7 +6892,7 @@
                 },
                 {
                   "branch": "file_lower.endswith(\"-bf16.gguf\") and quant != \"BF16\"",
-                  "line": 80,
+                  "line": 85,
                   "name": "LinuxCudaError",
                   "target": {
                     "file": "src/interlock/harness/linux_cuda_env.py"
@@ -6814,7 +6900,7 @@
                   "via": "_resolve_gguf_entry"
                 },
                 {
-                  "line": 170,
+                  "line": 175,
                   "name": "LinuxCudaError",
                   "target": {
                     "file": "src/interlock/harness/linux_cuda_env.py"
@@ -6830,14 +6916,14 @@
             {
               "calls": [
                 {
-                  "line": 190,
+                  "line": 195,
                   "name": "_lc_attr",
                   "target": {
                     "file": "src/interlock/harness/linux_cuda_env.py"
                   }
                 },
                 {
-                  "line": 190,
+                  "line": 195,
                   "name": "__version__",
                   "passed": true,
                   "target": {
@@ -6853,15 +6939,7 @@
             {
               "calls": [
                 {
-                  "branch": "not url.startswith(\"https://\")",
-                  "line": 196,
-                  "name": "LinuxCudaError",
-                  "target": {
-                    "file": "src/interlock/harness/linux_cuda_env.py"
-                  }
-                },
-                {
-                  "line": 190,
+                  "line": 195,
                   "name": "_lc_attr",
                   "target": {
                     "file": "src/interlock/harness/linux_cuda_env.py"
@@ -6869,7 +6947,40 @@
                   "via": "c2_sources_user_agent"
                 },
                 {
-                  "line": 190,
+                  "line": 195,
+                  "name": "__version__",
+                  "passed": true,
+                  "target": {
+                    "file": "src/interlock/__init__.py"
+                  },
+                  "via": "c2_sources_user_agent"
+                }
+              ],
+              "exported": false,
+              "invokedAtTopLevel": false,
+              "isDefaultExport": false,
+              "name": "_live_fetch_headers"
+            },
+            {
+              "calls": [
+                {
+                  "branch": "not url.startswith(\"https://\")",
+                  "line": 215,
+                  "name": "LinuxCudaError",
+                  "target": {
+                    "file": "src/interlock/harness/linux_cuda_env.py"
+                  }
+                },
+                {
+                  "line": 195,
+                  "name": "_lc_attr",
+                  "target": {
+                    "file": "src/interlock/harness/linux_cuda_env.py"
+                  },
+                  "via": "c2_sources_user_agent"
+                },
+                {
+                  "line": 195,
                   "name": "__version__",
                   "passed": true,
                   "target": {
@@ -6878,7 +6989,7 @@
                   "via": "c2_sources_user_agent"
                 },
                 {
-                  "line": 207,
+                  "line": 224,
                   "name": "LinuxCudaError",
                   "target": {
                     "file": "src/interlock/harness/linux_cuda_env.py"
@@ -6894,7 +7005,7 @@
               "calls": [
                 {
                   "branch": "status != 200",
-                  "line": 234,
+                  "line": 397,
                   "name": "LinuxCudaError",
                   "target": {
                     "file": "src/interlock/harness/linux_cuda_env.py"
@@ -6902,7 +7013,7 @@
                 },
                 {
                   "branch": "actual_digest != expected_digest",
-                  "line": 237,
+                  "line": 400,
                   "name": "LinuxCudaError",
                   "target": {
                     "file": "src/interlock/harness/linux_cuda_env.py"
@@ -6910,7 +7021,7 @@
                 },
                 {
                   "branch": "c_status != 200",
-                  "line": 245,
+                  "line": 408,
                   "name": "LinuxCudaError",
                   "target": {
                     "file": "src/interlock/harness/linux_cuda_env.py"
@@ -6918,21 +7029,21 @@
                 },
                 {
                   "branch": "expected_quant != quant",
-                  "line": 250,
+                  "line": 413,
                   "name": "LinuxCudaError",
                   "target": {
                     "file": "src/interlock/harness/linux_cuda_env.py"
                   }
                 },
                 {
-                  "line": 260,
+                  "line": 423,
                   "name": "get",
                   "target": {
                     "file": "src/interlock/harness/linux_cuda_env.py"
                   }
                 },
                 {
-                  "line": 262,
+                  "line": 425,
                   "name": "compute_abort_mib",
                   "target": {
                     "file": "src/interlock/harness/linux_cuda_env.py"
@@ -6940,7 +7051,7 @@
                 },
                 {
                   "branch": "model_mib < abort_ceiling",
-                  "line": 264,
+                  "line": 427,
                   "name": "LinuxCudaError",
                   "target": {
                     "file": "src/interlock/harness/linux_cuda_env.py"
@@ -6956,7 +7067,7 @@
               "calls": [
                 {
                   "branch": "status != 200",
-                  "line": 286,
+                  "line": 449,
                   "name": "LinuxCudaError",
                   "target": {
                     "file": "src/interlock/harness/linux_cuda_env.py"
@@ -6964,7 +7075,7 @@
                 },
                 {
                   "branch": "matched_entry is None",
-                  "line": 293,
+                  "line": 456,
                   "name": "LinuxCudaError",
                   "target": {
                     "file": "src/interlock/harness/linux_cuda_env.py"
@@ -6972,7 +7083,7 @@
                 },
                 {
                   "branch": "actual_sha != expected_digest",
-                  "line": 298,
+                  "line": 461,
                   "name": "LinuxCudaError",
                   "target": {
                     "file": "src/interlock/harness/linux_cuda_env.py"
@@ -6988,7 +7099,7 @@
               "calls": [
                 {
                   "branch": "b_status != 200",
-                  "line": 328,
+                  "line": 491,
                   "name": "LinuxCudaError",
                   "target": {
                     "file": "src/interlock/harness/linux_cuda_env.py"
@@ -6996,7 +7107,7 @@
                 },
                 {
                   "branch": "b_digest != expected_digest",
-                  "line": 331,
+                  "line": 494,
                   "name": "LinuxCudaError",
                   "target": {
                     "file": "src/interlock/harness/linux_cuda_env.py"
@@ -7004,7 +7115,7 @@
                 },
                 {
                   "branch": "c_status == 200",
-                  "line": 339,
+                  "line": 502,
                   "name": "LinuxCudaError",
                   "target": {
                     "file": "src/interlock/harness/linux_cuda_env.py"
@@ -7012,7 +7123,7 @@
                 },
                 {
                   "branch": "status != 200",
-                  "line": 355,
+                  "line": 518,
                   "name": "LinuxCudaError",
                   "target": {
                     "file": "src/interlock/harness/linux_cuda_env.py"
@@ -7027,27 +7138,34 @@
             {
               "calls": [
                 {
-                  "line": 372,
+                  "line": 538,
                   "name": "_lc_attr",
                   "target": {
                     "file": "src/interlock/harness/linux_cuda_env.py"
                   }
                 },
                 {
-                  "branch": "t_status != 200",
-                  "line": 388,
-                  "name": "LinuxCudaError",
-                  "target": {
-                    "file": "src/interlock/harness/linux_cuda_env.py"
-                  }
+                  "line": 568,
+                  "name": "submit",
+                  "target": null
                 },
                 {
-                  "branch": "actual_tok_sha != m_fix[\"tokenizer_sha256\"]",
-                  "line": 391,
+                  "branch": "t_status != 200",
+                  "line": 559,
                   "name": "LinuxCudaError",
                   "target": {
                     "file": "src/interlock/harness/linux_cuda_env.py"
-                  }
+                  },
+                  "via": "_check_one"
+                },
+                {
+                  "branch": "actual_tok_sha != expected_sha",
+                  "line": 562,
+                  "name": "LinuxCudaError",
+                  "target": {
+                    "file": "src/interlock/harness/linux_cuda_env.py"
+                  },
+                  "via": "_check_one"
                 }
               ],
               "exported": false,
@@ -7058,94 +7176,8 @@
             {
               "calls": [
                 {
-                  "branch": "spec.get(\"platform\") != \"linux-cuda\"",
-                  "line": 104,
-                  "name": "LinuxCudaError",
-                  "target": {
-                    "file": "src/interlock/harness/linux_cuda_env.py"
-                  },
-                  "via": "resolve_c2_sources"
-                },
-                {
-                  "branch": "not isinstance(models, list) or not models",
-                  "line": 107,
-                  "name": "LinuxCudaError",
-                  "target": {
-                    "file": "src/interlock/harness/linux_cuda_env.py"
-                  },
-                  "via": "resolve_c2_sources"
-                },
-                {
-                  "branch": "has_tag and has_gguf",
-                  "line": 126,
-                  "name": "LinuxCudaError",
-                  "target": {
-                    "file": "src/interlock/harness/linux_cuda_env.py"
-                  },
-                  "via": "resolve_c2_sources"
-                },
-                {
-                  "branch": "tag_lower.endswith((\"-fp16\", \"-f16\")) and quant != \"FP16\"",
-                  "line": 37,
-                  "name": "LinuxCudaError",
-                  "target": {
-                    "file": "src/interlock/harness/linux_cuda_env.py"
-                  },
-                  "via": "_resolve_ollama_tag_entry"
-                },
-                {
-                  "branch": "tag_lower.endswith(\"-bf16\") and quant != \"BF16\"",
-                  "line": 41,
-                  "name": "LinuxCudaError",
-                  "target": {
-                    "file": "src/interlock/harness/linux_cuda_env.py"
-                  },
-                  "via": "_resolve_ollama_tag_entry"
-                },
-                {
-                  "line": 69,
-                  "name": "_ollama_model_tag",
-                  "target": {
-                    "file": "src/interlock/harness/linux_cuda_server.py"
-                  },
-                  "via": "_resolve_gguf_entry"
-                },
-                {
-                  "branch": "file_lower.endswith((\"-f16.gguf\", \"-fp16.gguf\")) and quant …",
-                  "line": 76,
-                  "name": "LinuxCudaError",
-                  "target": {
-                    "file": "src/interlock/harness/linux_cuda_env.py"
-                  },
-                  "via": "_resolve_gguf_entry"
-                },
-                {
-                  "branch": "file_lower.endswith(\"-bf16.gguf\") and quant != \"BF16\"",
-                  "line": 80,
-                  "name": "LinuxCudaError",
-                  "target": {
-                    "file": "src/interlock/harness/linux_cuda_env.py"
-                  },
-                  "via": "_resolve_gguf_entry"
-                },
-                {
-                  "line": 170,
-                  "name": "LinuxCudaError",
-                  "target": {
-                    "file": "src/interlock/harness/linux_cuda_env.py"
-                  },
-                  "via": "resolve_c2_sources"
-                },
-                {
-                  "line": 405,
-                  "name": "_lc_attr",
-                  "target": {
-                    "file": "src/interlock/harness/linux_cuda_env.py"
-                  }
-                },
-                {
-                  "branch": "status != 200",
-                  "line": 234,
+                  "branch": "source_kind == \"ollama_tag\"",
+                  "line": 397,
                   "name": "LinuxCudaError",
                   "target": {
                     "file": "src/interlock/harness/linux_cuda_env.py"
@@ -7153,34 +7185,8 @@
                   "via": "_verify_ollama_tag_source"
                 },
                 {
-                  "branch": "actual_digest != expected_digest",
-                  "line": 237,
-                  "name": "LinuxCudaError",
-                  "target": {
-                    "file": "src/interlock/harness/linux_cuda_env.py"
-                  },
-                  "via": "_verify_ollama_tag_source"
-                },
-                {
-                  "branch": "c_status != 200",
-                  "line": 245,
-                  "name": "LinuxCudaError",
-                  "target": {
-                    "file": "src/interlock/harness/linux_cuda_env.py"
-                  },
-                  "via": "_verify_ollama_tag_source"
-                },
-                {
-                  "branch": "expected_quant != quant",
-                  "line": 250,
-                  "name": "LinuxCudaError",
-                  "target": {
-                    "file": "src/interlock/harness/linux_cuda_env.py"
-                  },
-                  "via": "_verify_ollama_tag_source"
-                },
-                {
-                  "line": 260,
+                  "branch": "source_kind == \"ollama_tag\"",
+                  "line": 423,
                   "name": "get",
                   "target": {
                     "file": "src/interlock/harness/linux_cuda_env.py"
@@ -7188,7 +7194,8 @@
                   "via": "_verify_ollama_tag_source"
                 },
                 {
-                  "line": 262,
+                  "branch": "source_kind == \"ollama_tag\"",
+                  "line": 425,
                   "name": "compute_abort_mib",
                   "target": {
                     "file": "src/interlock/harness/linux_cuda_env.py"
@@ -7196,8 +7203,8 @@
                   "via": "_verify_ollama_tag_source"
                 },
                 {
-                  "branch": "model_mib < abort_ceiling",
-                  "line": 264,
+                  "branch": "source_kind == \"ollama_tag\"",
+                  "line": 427,
                   "name": "LinuxCudaError",
                   "target": {
                     "file": "src/interlock/harness/linux_cuda_env.py"
@@ -7205,8 +7212,8 @@
                   "via": "_verify_ollama_tag_source"
                 },
                 {
-                  "branch": "status != 200",
-                  "line": 286,
+                  "branch": "source_kind == \"gguf\"",
+                  "line": 449,
                   "name": "LinuxCudaError",
                   "target": {
                     "file": "src/interlock/harness/linux_cuda_env.py"
@@ -7214,53 +7221,8 @@
                   "via": "_verify_gguf_source"
                 },
                 {
-                  "branch": "matched_entry is None",
-                  "line": 293,
-                  "name": "LinuxCudaError",
-                  "target": {
-                    "file": "src/interlock/harness/linux_cuda_env.py"
-                  },
-                  "via": "_verify_gguf_source"
-                },
-                {
-                  "branch": "actual_sha != expected_digest",
-                  "line": 298,
-                  "name": "LinuxCudaError",
-                  "target": {
-                    "file": "src/interlock/harness/linux_cuda_env.py"
-                  },
-                  "via": "_verify_gguf_source"
-                },
-                {
-                  "branch": "b_status != 200",
-                  "line": 328,
-                  "name": "LinuxCudaError",
-                  "target": {
-                    "file": "src/interlock/harness/linux_cuda_env.py"
-                  },
-                  "via": "_verify_load_refused_source"
-                },
-                {
-                  "branch": "b_digest != expected_digest",
-                  "line": 331,
-                  "name": "LinuxCudaError",
-                  "target": {
-                    "file": "src/interlock/harness/linux_cuda_env.py"
-                  },
-                  "via": "_verify_load_refused_source"
-                },
-                {
-                  "branch": "c_status == 200",
-                  "line": 339,
-                  "name": "LinuxCudaError",
-                  "target": {
-                    "file": "src/interlock/harness/linux_cuda_env.py"
-                  },
-                  "via": "_verify_load_refused_source"
-                },
-                {
-                  "branch": "status != 200",
-                  "line": 355,
+                  "branch": "source_kind == \"load_refused\"",
+                  "line": 491,
                   "name": "LinuxCudaError",
                   "target": {
                     "file": "src/interlock/harness/linux_cuda_env.py"
@@ -7268,17 +7230,31 @@
                   "via": "_verify_load_refused_source"
                 }
               ],
-              "exported": true,
+              "exported": false,
               "invokedAtTopLevel": false,
               "isDefaultExport": false,
-              "name": "verify_c2_sources_live",
-              "truncated": true
+              "name": "_verify_one_source"
+            },
+            {
+              "calls": [
+                {
+                  "line": 594,
+                  "name": "_lc_attr",
+                  "target": {
+                    "file": "src/interlock/harness/linux_cuda_env.py"
+                  }
+                }
+              ],
+              "exported": false,
+              "invokedAtTopLevel": false,
+              "isDefaultExport": false,
+              "name": "_use_pooled_default"
             },
             {
               "calls": [
                 {
                   "branch": "spec.get(\"platform\") != \"linux-cuda\"",
-                  "line": 104,
+                  "line": 109,
                   "name": "LinuxCudaError",
                   "target": {
                     "file": "src/interlock/harness/linux_cuda_env.py"
@@ -7287,7 +7263,7 @@
                 },
                 {
                   "branch": "not isinstance(models, list) or not models",
-                  "line": 107,
+                  "line": 112,
                   "name": "LinuxCudaError",
                   "target": {
                     "file": "src/interlock/harness/linux_cuda_env.py"
@@ -7296,7 +7272,7 @@
                 },
                 {
                   "branch": "has_tag and has_gguf",
-                  "line": 126,
+                  "line": 131,
                   "name": "LinuxCudaError",
                   "target": {
                     "file": "src/interlock/harness/linux_cuda_env.py"
@@ -7305,7 +7281,7 @@
                 },
                 {
                   "branch": "tag_lower.endswith((\"-fp16\", \"-f16\")) and quant != \"FP16\"",
-                  "line": 37,
+                  "line": 42,
                   "name": "LinuxCudaError",
                   "target": {
                     "file": "src/interlock/harness/linux_cuda_env.py"
@@ -7314,7 +7290,7 @@
                 },
                 {
                   "branch": "tag_lower.endswith(\"-bf16\") and quant != \"BF16\"",
-                  "line": 41,
+                  "line": 46,
                   "name": "LinuxCudaError",
                   "target": {
                     "file": "src/interlock/harness/linux_cuda_env.py"
@@ -7322,7 +7298,7 @@
                   "via": "_resolve_ollama_tag_entry"
                 },
                 {
-                  "line": 69,
+                  "line": 74,
                   "name": "_ollama_model_tag",
                   "target": {
                     "file": "src/interlock/harness/linux_cuda_server.py"
@@ -7331,7 +7307,7 @@
                 },
                 {
                   "branch": "file_lower.endswith((\"-f16.gguf\", \"-fp16.gguf\")) and quant …",
-                  "line": 76,
+                  "line": 81,
                   "name": "LinuxCudaError",
                   "target": {
                     "file": "src/interlock/harness/linux_cuda_env.py"
@@ -7340,7 +7316,7 @@
                 },
                 {
                   "branch": "file_lower.endswith(\"-bf16.gguf\") and quant != \"BF16\"",
-                  "line": 80,
+                  "line": 85,
                   "name": "LinuxCudaError",
                   "target": {
                     "file": "src/interlock/harness/linux_cuda_env.py"
@@ -7348,7 +7324,7 @@
                   "via": "_resolve_gguf_entry"
                 },
                 {
-                  "line": 170,
+                  "line": 175,
                   "name": "LinuxCudaError",
                   "target": {
                     "file": "src/interlock/harness/linux_cuda_env.py"
@@ -7356,16 +7332,16 @@
                   "via": "resolve_c2_sources"
                 },
                 {
-                  "line": 405,
+                  "line": 594,
                   "name": "_lc_attr",
                   "target": {
                     "file": "src/interlock/harness/linux_cuda_env.py"
                   },
-                  "via": "verify_c2_sources_live"
+                  "via": "_use_pooled_default"
                 },
                 {
-                  "branch": "status != 200",
-                  "line": 234,
+                  "branch": "source_kind == \"ollama_tag\"",
+                  "line": 397,
                   "name": "LinuxCudaError",
                   "target": {
                     "file": "src/interlock/harness/linux_cuda_env.py"
@@ -7373,34 +7349,8 @@
                   "via": "_verify_ollama_tag_source"
                 },
                 {
-                  "branch": "actual_digest != expected_digest",
-                  "line": 237,
-                  "name": "LinuxCudaError",
-                  "target": {
-                    "file": "src/interlock/harness/linux_cuda_env.py"
-                  },
-                  "via": "_verify_ollama_tag_source"
-                },
-                {
-                  "branch": "c_status != 200",
-                  "line": 245,
-                  "name": "LinuxCudaError",
-                  "target": {
-                    "file": "src/interlock/harness/linux_cuda_env.py"
-                  },
-                  "via": "_verify_ollama_tag_source"
-                },
-                {
-                  "branch": "expected_quant != quant",
-                  "line": 250,
-                  "name": "LinuxCudaError",
-                  "target": {
-                    "file": "src/interlock/harness/linux_cuda_env.py"
-                  },
-                  "via": "_verify_ollama_tag_source"
-                },
-                {
-                  "line": 260,
+                  "branch": "source_kind == \"ollama_tag\"",
+                  "line": 423,
                   "name": "get",
                   "target": {
                     "file": "src/interlock/harness/linux_cuda_env.py"
@@ -7408,7 +7358,8 @@
                   "via": "_verify_ollama_tag_source"
                 },
                 {
-                  "line": 262,
+                  "branch": "source_kind == \"ollama_tag\"",
+                  "line": 425,
                   "name": "compute_abort_mib",
                   "target": {
                     "file": "src/interlock/harness/linux_cuda_env.py"
@@ -7416,8 +7367,8 @@
                   "via": "_verify_ollama_tag_source"
                 },
                 {
-                  "branch": "model_mib < abort_ceiling",
-                  "line": 264,
+                  "branch": "source_kind == \"ollama_tag\"",
+                  "line": 427,
                   "name": "LinuxCudaError",
                   "target": {
                     "file": "src/interlock/harness/linux_cuda_env.py"
@@ -7425,8 +7376,8 @@
                   "via": "_verify_ollama_tag_source"
                 },
                 {
-                  "branch": "status != 200",
-                  "line": 286,
+                  "branch": "source_kind == \"gguf\"",
+                  "line": 449,
                   "name": "LinuxCudaError",
                   "target": {
                     "file": "src/interlock/harness/linux_cuda_env.py"
@@ -7434,26 +7385,8 @@
                   "via": "_verify_gguf_source"
                 },
                 {
-                  "branch": "matched_entry is None",
-                  "line": 293,
-                  "name": "LinuxCudaError",
-                  "target": {
-                    "file": "src/interlock/harness/linux_cuda_env.py"
-                  },
-                  "via": "_verify_gguf_source"
-                },
-                {
-                  "branch": "actual_sha != expected_digest",
-                  "line": 298,
-                  "name": "LinuxCudaError",
-                  "target": {
-                    "file": "src/interlock/harness/linux_cuda_env.py"
-                  },
-                  "via": "_verify_gguf_source"
-                },
-                {
-                  "branch": "b_status != 200",
-                  "line": 328,
+                  "branch": "source_kind == \"load_refused\"",
+                  "line": 491,
                   "name": "LinuxCudaError",
                   "target": {
                     "file": "src/interlock/harness/linux_cuda_env.py"
@@ -7461,38 +7394,223 @@
                   "via": "_verify_load_refused_source"
                 },
                 {
-                  "branch": "b_digest != expected_digest",
-                  "line": 331,
-                  "name": "LinuxCudaError",
+                  "line": 538,
+                  "name": "_lc_attr",
                   "target": {
                     "file": "src/interlock/harness/linux_cuda_env.py"
                   },
-                  "via": "_verify_load_refused_source"
+                  "via": "_verify_batch_tokenizers"
                 },
                 {
-                  "branch": "c_status == 200",
-                  "line": 339,
-                  "name": "LinuxCudaError",
-                  "target": {
-                    "file": "src/interlock/harness/linux_cuda_env.py"
-                  },
-                  "via": "_verify_load_refused_source"
+                  "line": 568,
+                  "name": "submit",
+                  "target": null,
+                  "via": "_verify_batch_tokenizers"
                 },
                 {
-                  "branch": "status != 200",
-                  "line": 355,
+                  "branch": "t_status != 200",
+                  "line": 559,
                   "name": "LinuxCudaError",
                   "target": {
                     "file": "src/interlock/harness/linux_cuda_env.py"
                   },
-                  "via": "_verify_load_refused_source"
+                  "via": "_check_one"
+                },
+                {
+                  "branch": "actual_tok_sha != expected_sha",
+                  "line": 562,
+                  "name": "LinuxCudaError",
+                  "target": {
+                    "file": "src/interlock/harness/linux_cuda_env.py"
+                  },
+                  "via": "_check_one"
                 }
               ],
               "exported": true,
               "invokedAtTopLevel": false,
               "isDefaultExport": false,
-              "name": "format_c2_sources_live",
-              "truncated": true
+              "name": "verify_c2_sources_live"
+            },
+            {
+              "calls": [
+                {
+                  "branch": "spec.get(\"platform\") != \"linux-cuda\"",
+                  "line": 109,
+                  "name": "LinuxCudaError",
+                  "target": {
+                    "file": "src/interlock/harness/linux_cuda_env.py"
+                  },
+                  "via": "resolve_c2_sources"
+                },
+                {
+                  "branch": "not isinstance(models, list) or not models",
+                  "line": 112,
+                  "name": "LinuxCudaError",
+                  "target": {
+                    "file": "src/interlock/harness/linux_cuda_env.py"
+                  },
+                  "via": "resolve_c2_sources"
+                },
+                {
+                  "branch": "has_tag and has_gguf",
+                  "line": 131,
+                  "name": "LinuxCudaError",
+                  "target": {
+                    "file": "src/interlock/harness/linux_cuda_env.py"
+                  },
+                  "via": "resolve_c2_sources"
+                },
+                {
+                  "branch": "tag_lower.endswith((\"-fp16\", \"-f16\")) and quant != \"FP16\"",
+                  "line": 42,
+                  "name": "LinuxCudaError",
+                  "target": {
+                    "file": "src/interlock/harness/linux_cuda_env.py"
+                  },
+                  "via": "_resolve_ollama_tag_entry"
+                },
+                {
+                  "branch": "tag_lower.endswith(\"-bf16\") and quant != \"BF16\"",
+                  "line": 46,
+                  "name": "LinuxCudaError",
+                  "target": {
+                    "file": "src/interlock/harness/linux_cuda_env.py"
+                  },
+                  "via": "_resolve_ollama_tag_entry"
+                },
+                {
+                  "line": 74,
+                  "name": "_ollama_model_tag",
+                  "target": {
+                    "file": "src/interlock/harness/linux_cuda_server.py"
+                  },
+                  "via": "_resolve_gguf_entry"
+                },
+                {
+                  "branch": "file_lower.endswith((\"-f16.gguf\", \"-fp16.gguf\")) and quant …",
+                  "line": 81,
+                  "name": "LinuxCudaError",
+                  "target": {
+                    "file": "src/interlock/harness/linux_cuda_env.py"
+                  },
+                  "via": "_resolve_gguf_entry"
+                },
+                {
+                  "branch": "file_lower.endswith(\"-bf16.gguf\") and quant != \"BF16\"",
+                  "line": 85,
+                  "name": "LinuxCudaError",
+                  "target": {
+                    "file": "src/interlock/harness/linux_cuda_env.py"
+                  },
+                  "via": "_resolve_gguf_entry"
+                },
+                {
+                  "line": 175,
+                  "name": "LinuxCudaError",
+                  "target": {
+                    "file": "src/interlock/harness/linux_cuda_env.py"
+                  },
+                  "via": "resolve_c2_sources"
+                },
+                {
+                  "line": 594,
+                  "name": "_lc_attr",
+                  "target": {
+                    "file": "src/interlock/harness/linux_cuda_env.py"
+                  },
+                  "via": "_use_pooled_default"
+                },
+                {
+                  "branch": "source_kind == \"ollama_tag\"",
+                  "line": 397,
+                  "name": "LinuxCudaError",
+                  "target": {
+                    "file": "src/interlock/harness/linux_cuda_env.py"
+                  },
+                  "via": "_verify_ollama_tag_source"
+                },
+                {
+                  "branch": "source_kind == \"ollama_tag\"",
+                  "line": 423,
+                  "name": "get",
+                  "target": {
+                    "file": "src/interlock/harness/linux_cuda_env.py"
+                  },
+                  "via": "_verify_ollama_tag_source"
+                },
+                {
+                  "branch": "source_kind == \"ollama_tag\"",
+                  "line": 425,
+                  "name": "compute_abort_mib",
+                  "target": {
+                    "file": "src/interlock/harness/linux_cuda_env.py"
+                  },
+                  "via": "_verify_ollama_tag_source"
+                },
+                {
+                  "branch": "source_kind == \"ollama_tag\"",
+                  "line": 427,
+                  "name": "LinuxCudaError",
+                  "target": {
+                    "file": "src/interlock/harness/linux_cuda_env.py"
+                  },
+                  "via": "_verify_ollama_tag_source"
+                },
+                {
+                  "branch": "source_kind == \"gguf\"",
+                  "line": 449,
+                  "name": "LinuxCudaError",
+                  "target": {
+                    "file": "src/interlock/harness/linux_cuda_env.py"
+                  },
+                  "via": "_verify_gguf_source"
+                },
+                {
+                  "branch": "source_kind == \"load_refused\"",
+                  "line": 491,
+                  "name": "LinuxCudaError",
+                  "target": {
+                    "file": "src/interlock/harness/linux_cuda_env.py"
+                  },
+                  "via": "_verify_load_refused_source"
+                },
+                {
+                  "line": 538,
+                  "name": "_lc_attr",
+                  "target": {
+                    "file": "src/interlock/harness/linux_cuda_env.py"
+                  },
+                  "via": "_verify_batch_tokenizers"
+                },
+                {
+                  "line": 568,
+                  "name": "submit",
+                  "target": null,
+                  "via": "_verify_batch_tokenizers"
+                },
+                {
+                  "branch": "t_status != 200",
+                  "line": 559,
+                  "name": "LinuxCudaError",
+                  "target": {
+                    "file": "src/interlock/harness/linux_cuda_env.py"
+                  },
+                  "via": "_check_one"
+                },
+                {
+                  "branch": "actual_tok_sha != expected_sha",
+                  "line": 562,
+                  "name": "LinuxCudaError",
+                  "target": {
+                    "file": "src/interlock/harness/linux_cuda_env.py"
+                  },
+                  "via": "_check_one"
+                }
+              ],
+              "exported": true,
+              "invokedAtTopLevel": false,
+              "isDefaultExport": false,
+              "name": "format_c2_sources_live"
             }
           ]
         },
@@ -7657,7 +7775,7 @@
               "line": 433
             }
           ],
-          "hash": "be58adaa8d2a86a45e8f52500eacc1b7f24116f3b668d4eb1e1fd8e4b3e2565c",
+          "hash": "6fdfa580349e76707becb0d6b00fa6378586706a52ed67bd0ca93607570eee62",
           "importsFiles": [
             "src/interlock/harness/count_budget.py",
             "src/interlock/harness/linux_cuda.py"
@@ -8404,17 +8522,27 @@
               "line": 279
             },
             {
-              "in": "run_spec",
+              "in": "_dispatch_linux_cuda",
+              "kind": "except",
+              "line": 354
+            },
+            {
+              "in": "_dispatch_linux_cuda",
               "kind": "raise",
-              "line": 523
+              "line": 356
             },
             {
               "in": "run_spec",
               "kind": "raise",
-              "line": 586
+              "line": 529
+            },
+            {
+              "in": "run_spec",
+              "kind": "raise",
+              "line": 592
             }
           ],
-          "hash": "7288b3296355efbcb1115681f5d9e62300e8f4794c99b0e5b41a4a40cf6d564f",
+          "hash": "02c10c3d6612b560e38962fff6777ae73866829acd594282f3967827ad615c27",
           "importsFiles": [
             "src/interlock/adapters/registry.py",
             "src/interlock/calltrace.py",
@@ -8596,21 +8724,21 @@
                   }
                 },
                 {
-                  "line": 338,
+                  "line": 339,
                   "name": "run_linux_spec",
                   "target": {
                     "file": "src/interlock/harness/linux_cuda.py"
                   }
                 },
                 {
-                  "line": 351,
+                  "line": 352,
                   "name": "write_receipt",
                   "target": {
                     "file": "src/interlock/harness/receipts.py"
                   }
                 },
                 {
-                  "line": 352,
+                  "line": 362,
                   "name": "_iso",
                   "target": {
                     "file": "src/interlock/harness/runner_helpers.py"
@@ -8625,56 +8753,56 @@
             {
               "calls": [
                 {
-                  "line": 379,
+                  "line": 385,
                   "name": "for_engine",
                   "target": {
                     "file": "src/interlock/adapters/registry.py"
                   }
                 },
                 {
-                  "line": 380,
+                  "line": 386,
                   "name": "quiet_fill_seams",
                   "target": {
                     "file": "src/interlock/harness/fill_preflight.py"
                   }
                 },
                 {
-                  "line": 380,
+                  "line": 386,
                   "name": "real_fill_seams",
                   "target": {
                     "file": "src/interlock/harness/fill_preflight.py"
                   }
                 },
                 {
-                  "line": 383,
+                  "line": 389,
                   "name": "Tracer",
                   "target": {
                     "file": "src/interlock/calltrace.py"
                   }
                 },
                 {
-                  "line": 385,
+                  "line": 391,
                   "name": "instrument",
                   "target": {
                     "file": "src/interlock/calltrace.py"
                   }
                 },
                 {
-                  "line": 396,
+                  "line": 402,
                   "name": "heartbeat_path",
                   "target": {
                     "file": "src/interlock/harness/runner_helpers.py"
                   }
                 },
                 {
-                  "line": 387,
+                  "line": 393,
                   "name": "run_fill_card",
                   "target": {
                     "file": "src/interlock/harness/fill.py"
                   }
                 },
                 {
-                  "line": 405,
+                  "line": 411,
                   "name": "release",
                   "target": {
                     "file": "src/interlock/calltrace.py"
@@ -8697,42 +8825,42 @@
                   "via": "real_adapters"
                 },
                 {
-                  "line": 432,
+                  "line": 438,
                   "name": "Tracer",
                   "target": {
                     "file": "src/interlock/calltrace.py"
                   }
                 },
                 {
-                  "line": 434,
+                  "line": 440,
                   "name": "instrument",
                   "target": {
                     "file": "src/interlock/calltrace.py"
                   }
                 },
                 {
-                  "line": 436,
+                  "line": 442,
                   "name": "_uses_5090",
                   "target": {
                     "file": "src/interlock/harness/runner_helpers.py"
                   }
                 },
                 {
-                  "line": 437,
+                  "line": 443,
                   "name": "_card_probe",
                   "target": {
                     "file": "src/interlock/harness/runner_helpers.py"
                   }
                 },
                 {
-                  "line": 437,
+                  "line": 443,
                   "name": "heartbeat_path",
                   "target": {
                     "file": "src/interlock/harness/runner_helpers.py"
                   }
                 },
                 {
-                  "line": 437,
+                  "line": 443,
                   "name": "_card_guards",
                   "target": {
                     "file": "src/interlock/harness/runner_helpers.py"
@@ -8747,7 +8875,7 @@
                   "via": "run_interleaved"
                 },
                 {
-                  "line": 456,
+                  "line": 462,
                   "name": "release",
                   "target": {
                     "file": "src/interlock/calltrace.py"
@@ -8762,14 +8890,14 @@
             {
               "calls": [
                 {
-                  "line": 490,
+                  "line": 496,
                   "name": "_refuse_repo_interpreter",
                   "target": {
                     "file": "src/interlock/harness/runner_helpers.py"
                   }
                 },
                 {
-                  "line": 491,
+                  "line": 497,
                   "name": "load_spec",
                   "target": {
                     "file": "src/interlock/harness/spec.py"
@@ -8862,7 +8990,7 @@
                 },
                 {
                   "branch": "spec.get(\"id\") == \"E4b\"",
-                  "line": 505,
+                  "line": 511,
                   "name": "run_from_cli",
                   "target": {
                     "file": "src/interlock/harness/e4b.py"
@@ -8870,35 +8998,35 @@
                 },
                 {
                   "branch": "pilot",
-                  "line": 523,
+                  "line": 529,
                   "name": "E4bError",
                   "target": {
                     "file": "src/interlock/harness/e4b_probes.py"
                   }
                 },
                 {
-                  "line": 524,
+                  "line": 530,
                   "name": "check_flags",
                   "target": {
                     "file": "src/interlock/harness/runner_helpers.py"
                   }
                 },
                 {
-                  "line": 525,
+                  "line": 531,
                   "name": "require_unmodified",
                   "target": {
                     "file": "src/interlock/harness/lock.py"
                   }
                 },
                 {
-                  "line": 526,
+                  "line": 532,
                   "name": "guard_run_tree",
                   "target": {
                     "file": "src/interlock/harness/tree_guard.py"
                   }
                 },
                 {
-                  "line": 527,
+                  "line": 533,
                   "name": "origin_main_ahead_warning",
                   "target": {
                     "file": "src/interlock/harness/tree_guard.py"
@@ -8924,26 +9052,26 @@
                   "via": "_check_output_collisions"
                 },
                 {
-                  "line": 539,
+                  "line": 545,
                   "name": "resolve",
                   "target": null
                 },
                 {
-                  "line": 541,
+                  "line": 547,
                   "name": "_spec_devices",
                   "target": {
                     "file": "src/interlock/harness/runner_helpers.py"
                   }
                 },
                 {
-                  "line": 545,
+                  "line": 551,
                   "name": "_iso",
                   "target": {
                     "file": "src/interlock/harness/runner_helpers.py"
                   }
                 },
                 {
-                  "line": 545,
+                  "line": 551,
                   "name": "RunMarker",
                   "target": {
                     "file": "src/interlock/harness/marker.py"
@@ -9310,27 +9438,37 @@
               "line": 775
             },
             {
+              "in": "_unload",
+              "kind": "except",
+              "line": 794
+            },
+            {
+              "in": "_unload",
+              "kind": "raise",
+              "line": 798
+            },
+            {
               "in": "_refuse_repo_interpreter",
               "kind": "except",
-              "line": 834
+              "line": 841
             },
             {
               "in": "_refuse_repo_interpreter",
               "kind": "raise",
-              "line": 836
+              "line": 843
             },
             {
               "in": "_card_probe",
               "kind": "raise",
-              "line": 858
+              "line": 865
             },
             {
               "in": "_start_state",
               "kind": "except",
-              "line": 877
+              "line": 884
             }
           ],
-          "hash": "6858bd68117ff7f09b75dbfcacb16a45db7271b7c308027c8b85442550c92ec7",
+          "hash": "bf508dfd3aa5c0e86e4d8dd8f73e927d5ec330799e8bb37c55c70189f6a8ed9f",
           "importsFiles": [
             "src/interlock/adapters/base.py",
             "src/interlock/adapters/ollama.py",
@@ -10080,7 +10218,7 @@
             {
               "calls": [
                 {
-                  "line": 802,
+                  "line": 809,
                   "name": "assess_step",
                   "target": {
                     "file": "src/interlock/guards.py"
@@ -10096,7 +10234,7 @@
               "calls": [
                 {
                   "branch": "spec[\"procedure\"] == \"interleaved\"",
-                  "line": 802,
+                  "line": 809,
                   "name": "assess_step",
                   "target": {
                     "file": "src/interlock/guards.py"
@@ -10104,7 +10242,7 @@
                   "via": "_guard_flags"
                 },
                 {
-                  "line": 817,
+                  "line": 824,
                   "name": "assess_step",
                   "target": {
                     "file": "src/interlock/guards.py"
@@ -10119,14 +10257,14 @@
             {
               "calls": [
                 {
-                  "line": 827,
+                  "line": 834,
                   "name": "configured",
                   "target": {
                     "file": "src/interlock/paths.py"
                   }
                 },
                 {
-                  "line": 827,
+                  "line": 834,
                   "name": "HEARTBEAT_ENV",
                   "passed": true,
                   "target": {
@@ -10142,12 +10280,12 @@
             {
               "calls": [
                 {
-                  "line": 833,
+                  "line": 840,
                   "name": "resolve",
                   "target": null
                 },
                 {
-                  "line": 836,
+                  "line": 843,
                   "name": "GuardError",
                   "target": {
                     "file": "src/interlock/guards.py"
@@ -10163,7 +10301,7 @@
               "calls": [
                 {
                   "branch": "not callable(probe)",
-                  "line": 858,
+                  "line": 865,
                   "name": "GuardError",
                   "target": {
                     "file": "src/interlock/guards.py"
@@ -10178,7 +10316,7 @@
             {
               "calls": [
                 {
-                  "line": 864,
+                  "line": 871,
                   "name": "require_heartbeat",
                   "passed": true,
                   "target": {
@@ -10186,7 +10324,7 @@
                   }
                 },
                 {
-                  "line": 866,
+                  "line": 873,
                   "name": "require_card_empty",
                   "target": {
                     "file": "src/interlock/guards.py"
@@ -10201,7 +10339,7 @@
             {
               "calls": [
                 {
-                  "line": 875,
+                  "line": 882,
                   "name": "state_sampler",
                   "target": null
                 }
@@ -11465,105 +11603,135 @@
             {
               "in": "e1_rerun2_rows",
               "kind": "raise",
-              "line": 125
+              "line": 129
             },
             {
               "in": "_e1_table_copy",
               "kind": "raise",
-              "line": 139
+              "line": 143
             },
             {
               "in": "_e1_table_copy",
               "kind": "except",
-              "line": 145
+              "line": 149
             },
             {
               "in": "_e1_table_copy",
               "kind": "raise",
-              "line": 146
+              "line": 150
             },
             {
               "in": "_offer_source",
               "kind": "except",
-              "line": 155
+              "line": 159
             },
             {
               "in": "require_pin",
               "kind": "except",
-              "line": 162
+              "line": 166
             },
             {
               "in": "require_pin",
               "kind": "raise",
-              "line": 163
+              "line": 167
             },
             {
               "in": "require_pin",
               "kind": "raise",
-              "line": 165
+              "line": 169
             },
             {
               "in": "show",
               "kind": "except",
-              "line": 171
+              "line": 175
             },
             {
               "in": "show",
               "kind": "raise",
-              "line": 172
+              "line": 176
+            },
+            {
+              "in": "_parse_batch_stream",
+              "kind": "raise",
+              "line": 188
+            },
+            {
+              "in": "_parse_batch_stream",
+              "kind": "raise",
+              "line": 195
+            },
+            {
+              "in": "_parse_batch_stream",
+              "kind": "raise",
+              "line": 198
+            },
+            {
+              "in": "_parse_batch_stream",
+              "kind": "raise",
+              "line": 202
+            },
+            {
+              "in": "_show_many",
+              "kind": "except",
+              "line": 224
+            },
+            {
+              "in": "_show_many",
+              "kind": "raise",
+              "line": 226
             },
             {
               "in": "_calibration",
               "kind": "raise",
-              "line": 184
-            },
-            {
-              "in": "_ladder",
-              "kind": "except",
-              "line": 212
+              "line": 238
             },
             {
               "in": "_ladder",
               "kind": "raise",
-              "line": 213
+              "line": 273
+            },
+            {
+              "in": "_ladder",
+              "kind": "raise",
+              "line": 282
             },
             {
               "in": "_check_gold",
               "kind": "raise",
-              "line": 234
+              "line": 304
             },
             {
               "in": "_written_date",
               "kind": "raise",
-              "line": 256
+              "line": 328
             },
             {
               "in": "_written_date",
               "kind": "raise",
-              "line": 259
+              "line": 331
             },
             {
               "in": "_written_date",
               "kind": "raise",
-              "line": 270
+              "line": 342
             },
             {
               "in": "_unique",
               "kind": "raise",
-              "line": 289
+              "line": 365
             },
             {
               "in": "_git",
               "kind": "except",
-              "line": 299
+              "line": 375
             },
             {
               "in": "_git",
               "kind": "raise",
-              "line": 301
+              "line": 377
             }
           ],
-          "hash": "d3bb6b275d61efd91a0961d406d5032e0c8e083328f9189a16141c8dbf6a9c90",
+          "hash": "4bd6bd211662589c01e830b59204fac2255bf7dbef2db6981bd05618a730626e",
           "importsFiles": [
             "src/interlock/harness/receipts.py",
             "src/interlock/importers/aspire_judges.py",
@@ -11590,13 +11758,13 @@
                   }
                 },
                 {
-                  "line": 301,
+                  "line": 377,
                   "name": "as_posix",
                   "target": null,
                   "via": "_git"
                 },
                 {
-                  "line": 301,
+                  "line": 377,
                   "name": "ImportError_",
                   "target": {
                     "file": "src/interlock/importers/common.py"
@@ -11604,13 +11772,13 @@
                   "via": "_git"
                 },
                 {
-                  "line": 163,
+                  "line": 167,
                   "name": "as_posix",
                   "target": null,
                   "via": "require_pin"
                 },
                 {
-                  "line": 163,
+                  "line": 167,
                   "name": "ImportError_",
                   "target": {
                     "file": "src/interlock/importers/common.py"
@@ -11619,31 +11787,23 @@
                 },
                 {
                   "branch": "kind != \"commit\"",
-                  "line": 165,
+                  "line": 169,
                   "name": "as_posix",
                   "target": null,
                   "via": "require_pin"
                 },
                 {
                   "branch": "kind != \"commit\"",
-                  "line": 165,
+                  "line": 169,
                   "name": "ImportError_",
                   "target": {
                     "file": "src/interlock/importers/common.py"
                   },
                   "via": "require_pin"
-                },
-                {
-                  "line": 172,
-                  "name": "ImportError_",
-                  "target": {
-                    "file": "src/interlock/importers/common.py"
-                  },
-                  "via": "show"
                 },
                 {
                   "branch": "len(runs) != 12",
-                  "line": 184,
+                  "line": 238,
                   "name": "ImportError_",
                   "target": {
                     "file": "src/interlock/importers/common.py"
@@ -11651,7 +11811,57 @@
                   "via": "_calibration"
                 },
                 {
-                  "line": 191,
+                  "line": 226,
+                  "name": "as_posix",
+                  "target": null,
+                  "via": "_show_many"
+                },
+                {
+                  "line": 226,
+                  "name": "ImportError_",
+                  "target": {
+                    "file": "src/interlock/importers/common.py"
+                  },
+                  "via": "_show_many"
+                },
+                {
+                  "branch": "nl < 0",
+                  "line": 188,
+                  "name": "ImportError_",
+                  "target": {
+                    "file": "src/interlock/importers/common.py"
+                  },
+                  "via": "_parse_batch_stream"
+                },
+                {
+                  "branch": "header.endswith(\" missing\")",
+                  "line": 195,
+                  "name": "ImportError_",
+                  "target": {
+                    "file": "src/interlock/importers/common.py"
+                  },
+                  "via": "_parse_batch_stream"
+                },
+                {
+                  "branch": "len(parts) != 3 or parts[1] != \"blob\" or not parts[2].isdig…",
+                  "line": 198,
+                  "name": "ImportError_",
+                  "target": {
+                    "file": "src/interlock/importers/common.py"
+                  },
+                  "via": "_parse_batch_stream"
+                },
+                {
+                  "branch": "end > total",
+                  "line": 202,
+                  "name": "ImportError_",
+                  "target": {
+                    "file": "src/interlock/importers/common.py"
+                  },
+                  "via": "_parse_batch_stream"
+                },
+                {
+                  "line": 253,
                   "name": "calibration_rows",
                   "target": {
                     "file": "src/interlock/importers/calibration.py"
@@ -11659,7 +11869,8 @@
                   "via": "_calibration"
                 },
                 {
-                  "line": 213,
+                  "branch": "gold_bytes is None",
+                  "line": 273,
                   "name": "ImportError_",
                   "target": {
                     "file": "src/interlock/importers/common.py"
@@ -11667,7 +11878,24 @@
                   "via": "_ladder"
                 },
                 {
-                  "line": 232,
+                  "line": 274,
+                  "name": "sha256_bytes",
+                  "target": {
+                    "file": "src/interlock/importers/common.py"
+                  },
+                  "via": "_ladder"
+                },
+                {
+                  "branch": "manifest_bytes is None or verdict_bytes is None",
+                  "line": 282,
+                  "name": "ImportError_",
+                  "target": {
+                    "file": "src/interlock/importers/common.py"
+                  },
+                  "via": "_ladder"
+                },
+                {
+                  "line": 302,
                   "name": "sha256_bytes",
                   "target": {
                     "file": "src/interlock/importers/common.py"
@@ -11676,7 +11904,7 @@
                 },
                 {
                   "branch": "wanted != [digest]",
-                  "line": 234,
+                  "line": 304,
                   "name": "ImportError_",
                   "target": {
                     "file": "src/interlock/importers/common.py"
@@ -11684,7 +11912,7 @@
                   "via": "_check_gold"
                 },
                 {
-                  "line": 217,
+                  "line": 286,
                   "name": "ladder_rows",
                   "target": {
                     "file": "src/interlock/importers/ladder.py"
@@ -11692,14 +11920,14 @@
                   "via": "_ladder"
                 },
                 {
-                  "line": 86,
+                  "line": 90,
                   "name": "probe_rows",
                   "target": {
                     "file": "src/interlock/importers/probe.py"
                   }
                 },
                 {
-                  "line": 281,
+                  "line": 357,
                   "name": "prereg_names_intel_igpu",
                   "target": {
                     "file": "src/interlock/importers/nli.py"
@@ -11707,65 +11935,12 @@
                   "via": "_nli"
                 },
                 {
-                  "line": 277,
+                  "line": 353,
                   "name": "nli_rows",
                   "target": {
                     "file": "src/interlock/importers/nli.py"
                   },
                   "via": "_nli"
-                },
-                {
-                  "branch": "not isinstance(written, str) or len(written) < 10",
-                  "line": 256,
-                  "name": "ImportError_",
-                  "target": {
-                    "file": "src/interlock/importers/common.py"
-                  },
-                  "via": "_written_date"
-                },
-                {
-                  "branch": "len(parts) != 3",
-                  "line": 259,
-                  "name": "ImportError_",
-                  "target": {
-                    "file": "src/interlock/importers/common.py"
-                  },
-                  "via": "_written_date"
-                },
-                {
-                  "branch": "not dated",
-                  "line": 270,
-                  "name": "ImportError_",
-                  "target": {
-                    "file": "src/interlock/importers/common.py"
-                  },
-                  "via": "_written_date"
-                },
-                {
-                  "line": 242,
-                  "name": "b_rows",
-                  "target": {
-                    "file": "src/interlock/importers/aspire_judges.py"
-                  },
-                  "via": "_aspire_b"
-                },
-                {
-                  "line": 97,
-                  "name": "read_bytes",
-                  "target": null
-                },
-                {
-                  "line": 154,
-                  "name": "resolve",
-                  "target": null,
-                  "via": "_offer_source"
-                },
-                {
-                  "line": 98,
-                  "name": "offer_rows",
-                  "target": {
-                    "file": "src/interlock/importers/offers.py"
-                  }
                 }
               ],
               "exported": true,
@@ -11778,7 +11953,7 @@
               "calls": [
                 {
                   "branch": "not path.is_file()",
-                  "line": 125,
+                  "line": 129,
                   "name": "ImportError_",
                   "target": {
                     "file": "src/interlock/importers/common.py"
@@ -11786,7 +11961,7 @@
                 },
                 {
                   "branch": "outcome in (\"device_lost\", \"hang\")",
-                  "line": 137,
+                  "line": 141,
                   "name": "for_table",
                   "target": {
                     "file": "src/interlock/harness/receipts.py"
@@ -11795,7 +11970,7 @@
                 },
                 {
                   "branch": "row.get(\"parity_valid\") not in (True, False)",
-                  "line": 139,
+                  "line": 143,
                   "name": "ImportError_",
                   "target": {
                     "file": "src/interlock/importers/common.py"
@@ -11803,7 +11978,7 @@
                   "via": "_e1_table_copy"
                 },
                 {
-                  "line": 144,
+                  "line": 148,
                   "name": "validate_row",
                   "target": {
                     "file": "src/interlock/receipt.py"
@@ -11811,7 +11986,7 @@
                   "via": "_e1_table_copy"
                 },
                 {
-                  "line": 146,
+                  "line": 150,
                   "name": "ImportError_",
                   "target": {
                     "file": "src/interlock/importers/common.py"
@@ -11828,7 +12003,7 @@
               "calls": [
                 {
                   "branch": "outcome in (\"device_lost\", \"hang\")",
-                  "line": 137,
+                  "line": 141,
                   "name": "for_table",
                   "target": {
                     "file": "src/interlock/harness/receipts.py"
@@ -11836,21 +12011,21 @@
                 },
                 {
                   "branch": "row.get(\"parity_valid\") not in (True, False)",
-                  "line": 139,
+                  "line": 143,
                   "name": "ImportError_",
                   "target": {
                     "file": "src/interlock/importers/common.py"
                   }
                 },
                 {
-                  "line": 144,
+                  "line": 148,
                   "name": "validate_row",
                   "target": {
                     "file": "src/interlock/receipt.py"
                   }
                 },
                 {
-                  "line": 146,
+                  "line": 150,
                   "name": "ImportError_",
                   "target": {
                     "file": "src/interlock/importers/common.py"
@@ -11865,7 +12040,7 @@
             {
               "calls": [
                 {
-                  "line": 154,
+                  "line": 158,
                   "name": "resolve",
                   "target": null
                 }
@@ -11878,13 +12053,13 @@
             {
               "calls": [
                 {
-                  "line": 301,
+                  "line": 377,
                   "name": "as_posix",
                   "target": null,
                   "via": "_git"
                 },
                 {
-                  "line": 301,
+                  "line": 377,
                   "name": "ImportError_",
                   "target": {
                     "file": "src/interlock/importers/common.py"
@@ -11892,12 +12067,12 @@
                   "via": "_git"
                 },
                 {
-                  "line": 163,
+                  "line": 167,
                   "name": "as_posix",
                   "target": null
                 },
                 {
-                  "line": 163,
+                  "line": 167,
                   "name": "ImportError_",
                   "target": {
                     "file": "src/interlock/importers/common.py"
@@ -11905,13 +12080,13 @@
                 },
                 {
                   "branch": "kind != \"commit\"",
-                  "line": 165,
+                  "line": 169,
                   "name": "as_posix",
                   "target": null
                 },
                 {
                   "branch": "kind != \"commit\"",
-                  "line": 165,
+                  "line": 169,
                   "name": "ImportError_",
                   "target": {
                     "file": "src/interlock/importers/common.py"
@@ -11926,13 +12101,13 @@
             {
               "calls": [
                 {
-                  "line": 301,
+                  "line": 377,
                   "name": "as_posix",
                   "target": null,
                   "via": "_git"
                 },
                 {
-                  "line": 301,
+                  "line": 377,
                   "name": "ImportError_",
                   "target": {
                     "file": "src/interlock/importers/common.py"
@@ -11948,13 +12123,109 @@
             {
               "calls": [
                 {
-                  "line": 301,
+                  "branch": "nl < 0",
+                  "line": 188,
+                  "name": "ImportError_",
+                  "target": {
+                    "file": "src/interlock/importers/common.py"
+                  }
+                },
+                {
+                  "branch": "header.endswith(\" missing\")",
+                  "line": 195,
+                  "name": "ImportError_",
+                  "target": {
+                    "file": "src/interlock/importers/common.py"
+                  }
+                },
+                {
+                  "branch": "len(parts) != 3 or parts[1] != \"blob\" or not parts[2].isdig…",
+                  "line": 198,
+                  "name": "ImportError_",
+                  "target": {
+                    "file": "src/interlock/importers/common.py"
+                  }
+                },
+                {
+                  "branch": "end > total",
+                  "line": 202,
+                  "name": "ImportError_",
+                  "target": {
+                    "file": "src/interlock/importers/common.py"
+                  }
+                }
+              ],
+              "exported": false,
+              "invokedAtTopLevel": false,
+              "isDefaultExport": false,
+              "name": "_parse_batch_stream"
+            },
+            {
+              "calls": [
+                {
+                  "line": 226,
+                  "name": "as_posix",
+                  "target": null
+                },
+                {
+                  "line": 226,
+                  "name": "ImportError_",
+                  "target": {
+                    "file": "src/interlock/importers/common.py"
+                  }
+                },
+                {
+                  "branch": "nl < 0",
+                  "line": 188,
+                  "name": "ImportError_",
+                  "target": {
+                    "file": "src/interlock/importers/common.py"
+                  },
+                  "via": "_parse_batch_stream"
+                },
+                {
+                  "branch": "header.endswith(\" missing\")",
+                  "line": 195,
+                  "name": "ImportError_",
+                  "target": {
+                    "file": "src/interlock/importers/common.py"
+                  },
+                  "via": "_parse_batch_stream"
+                },
+                {
+                  "branch": "len(parts) != 3 or parts[1] != \"blob\" or not parts[2].isdig…",
+                  "line": 198,
+                  "name": "ImportError_",
+                  "target": {
+                    "file": "src/interlock/importers/common.py"
+                  },
+                  "via": "_parse_batch_stream"
+                },
+                {
+                  "branch": "end > total",
+                  "line": 202,
+                  "name": "ImportError_",
+                  "target": {
+                    "file": "src/interlock/importers/common.py"
+                  },
+                  "via": "_parse_batch_stream"
+                }
+              ],
+              "exported": false,
+              "invokedAtTopLevel": false,
+              "isDefaultExport": false,
+              "name": "_show_many"
+            },
+            {
+              "calls": [
+                {
+                  "line": 377,
                   "name": "as_posix",
                   "target": null,
                   "via": "_git"
                 },
                 {
-                  "line": 301,
+                  "line": 377,
                   "name": "ImportError_",
                   "target": {
                     "file": "src/interlock/importers/common.py"
@@ -11963,14 +12234,64 @@
                 },
                 {
                   "branch": "len(runs) != 12",
-                  "line": 184,
+                  "line": 238,
                   "name": "ImportError_",
                   "target": {
                     "file": "src/interlock/importers/common.py"
                   }
                 },
                 {
-                  "line": 191,
+                  "line": 226,
+                  "name": "as_posix",
+                  "target": null,
+                  "via": "_show_many"
+                },
+                {
+                  "line": 226,
+                  "name": "ImportError_",
+                  "target": {
+                    "file": "src/interlock/importers/common.py"
+                  },
+                  "via": "_show_many"
+                },
+                {
+                  "branch": "nl < 0",
+                  "line": 188,
+                  "name": "ImportError_",
+                  "target": {
+                    "file": "src/interlock/importers/common.py"
+                  },
+                  "via": "_parse_batch_stream"
+                },
+                {
+                  "branch": "header.endswith(\" missing\")",
+                  "line": 195,
+                  "name": "ImportError_",
+                  "target": {
+                    "file": "src/interlock/importers/common.py"
+                  },
+                  "via": "_parse_batch_stream"
+                },
+                {
+                  "branch": "len(parts) != 3 or parts[1] != \"blob\" or not parts[2].isdig…",
+                  "line": 198,
+                  "name": "ImportError_",
+                  "target": {
+                    "file": "src/interlock/importers/common.py"
+                  },
+                  "via": "_parse_batch_stream"
+                },
+                {
+                  "branch": "end > total",
+                  "line": 202,
+                  "name": "ImportError_",
+                  "target": {
+                    "file": "src/interlock/importers/common.py"
+                  },
+                  "via": "_parse_batch_stream"
+                },
+                {
+                  "line": 253,
                   "name": "calibration_rows",
                   "target": {
                     "file": "src/interlock/importers/calibration.py"
@@ -11985,21 +12306,80 @@
             {
               "calls": [
                 {
-                  "line": 301,
+                  "line": 226,
                   "name": "as_posix",
                   "target": null,
-                  "via": "_git"
+                  "via": "_show_many"
                 },
                 {
-                  "line": 301,
+                  "line": 226,
                   "name": "ImportError_",
                   "target": {
                     "file": "src/interlock/importers/common.py"
                   },
-                  "via": "_git"
+                  "via": "_show_many"
                 },
                 {
-                  "line": 232,
+                  "branch": "nl < 0",
+                  "line": 188,
+                  "name": "ImportError_",
+                  "target": {
+                    "file": "src/interlock/importers/common.py"
+                  },
+                  "via": "_parse_batch_stream"
+                },
+                {
+                  "branch": "header.endswith(\" missing\")",
+                  "line": 195,
+                  "name": "ImportError_",
+                  "target": {
+                    "file": "src/interlock/importers/common.py"
+                  },
+                  "via": "_parse_batch_stream"
+                },
+                {
+                  "branch": "len(parts) != 3 or parts[1] != \"blob\" or not parts[2].isdig…",
+                  "line": 198,
+                  "name": "ImportError_",
+                  "target": {
+                    "file": "src/interlock/importers/common.py"
+                  },
+                  "via": "_parse_batch_stream"
+                },
+                {
+                  "branch": "end > total",
+                  "line": 202,
+                  "name": "ImportError_",
+                  "target": {
+                    "file": "src/interlock/importers/common.py"
+                  },
+                  "via": "_parse_batch_stream"
+                },
+                {
+                  "branch": "gold_bytes is None",
+                  "line": 273,
+                  "name": "ImportError_",
+                  "target": {
+                    "file": "src/interlock/importers/common.py"
+                  }
+                },
+                {
+                  "line": 274,
+                  "name": "sha256_bytes",
+                  "target": {
+                    "file": "src/interlock/importers/common.py"
+                  }
+                },
+                {
+                  "branch": "manifest_bytes is None or verdict_bytes is None",
+                  "line": 282,
+                  "name": "ImportError_",
+                  "target": {
+                    "file": "src/interlock/importers/common.py"
+                  }
+                },
+                {
+                  "line": 302,
                   "name": "sha256_bytes",
                   "target": {
                     "file": "src/interlock/importers/common.py"
@@ -12008,7 +12388,7 @@
                 },
                 {
                   "branch": "wanted != [digest]",
-                  "line": 234,
+                  "line": 304,
                   "name": "ImportError_",
                   "target": {
                     "file": "src/interlock/importers/common.py"
@@ -12016,7 +12396,7 @@
                   "via": "_check_gold"
                 },
                 {
-                  "line": 217,
+                  "line": 286,
                   "name": "ladder_rows",
                   "target": {
                     "file": "src/interlock/importers/ladder.py"
@@ -12031,7 +12411,7 @@
             {
               "calls": [
                 {
-                  "line": 232,
+                  "line": 302,
                   "name": "sha256_bytes",
                   "target": {
                     "file": "src/interlock/importers/common.py"
@@ -12039,7 +12419,7 @@
                 },
                 {
                   "branch": "wanted != [digest]",
-                  "line": 234,
+                  "line": 304,
                   "name": "ImportError_",
                   "target": {
                     "file": "src/interlock/importers/common.py"
@@ -12054,22 +12434,58 @@
             {
               "calls": [
                 {
-                  "line": 301,
+                  "line": 226,
                   "name": "as_posix",
                   "target": null,
-                  "via": "_git"
+                  "via": "_show_many"
                 },
                 {
-                  "line": 301,
+                  "line": 226,
                   "name": "ImportError_",
                   "target": {
                     "file": "src/interlock/importers/common.py"
                   },
-                  "via": "_git"
+                  "via": "_show_many"
+                },
+                {
+                  "branch": "nl < 0",
+                  "line": 188,
+                  "name": "ImportError_",
+                  "target": {
+                    "file": "src/interlock/importers/common.py"
+                  },
+                  "via": "_parse_batch_stream"
+                },
+                {
+                  "branch": "header.endswith(\" missing\")",
+                  "line": 195,
+                  "name": "ImportError_",
+                  "target": {
+                    "file": "src/interlock/importers/common.py"
+                  },
+                  "via": "_parse_batch_stream"
+                },
+                {
+                  "branch": "len(parts) != 3 or parts[1] != \"blob\" or not parts[2].isdig…",
+                  "line": 198,
+                  "name": "ImportError_",
+                  "target": {
+                    "file": "src/interlock/importers/common.py"
+                  },
+                  "via": "_parse_batch_stream"
+                },
+                {
+                  "branch": "end > total",
+                  "line": 202,
+                  "name": "ImportError_",
+                  "target": {
+                    "file": "src/interlock/importers/common.py"
+                  },
+                  "via": "_parse_batch_stream"
                 },
                 {
                   "branch": "not isinstance(written, str) or len(written) < 10",
-                  "line": 256,
+                  "line": 328,
                   "name": "ImportError_",
                   "target": {
                     "file": "src/interlock/importers/common.py"
@@ -12078,7 +12494,7 @@
                 },
                 {
                   "branch": "len(parts) != 3",
-                  "line": 259,
+                  "line": 331,
                   "name": "ImportError_",
                   "target": {
                     "file": "src/interlock/importers/common.py"
@@ -12087,7 +12503,7 @@
                 },
                 {
                   "branch": "not dated",
-                  "line": 270,
+                  "line": 342,
                   "name": "ImportError_",
                   "target": {
                     "file": "src/interlock/importers/common.py"
@@ -12095,7 +12511,7 @@
                   "via": "_written_date"
                 },
                 {
-                  "line": 242,
+                  "line": 314,
                   "name": "b_rows",
                   "target": {
                     "file": "src/interlock/importers/aspire_judges.py"
@@ -12111,7 +12527,7 @@
               "calls": [
                 {
                   "branch": "not isinstance(written, str) or len(written) < 10",
-                  "line": 256,
+                  "line": 328,
                   "name": "ImportError_",
                   "target": {
                     "file": "src/interlock/importers/common.py"
@@ -12119,7 +12535,7 @@
                 },
                 {
                   "branch": "len(parts) != 3",
-                  "line": 259,
+                  "line": 331,
                   "name": "ImportError_",
                   "target": {
                     "file": "src/interlock/importers/common.py"
@@ -12127,7 +12543,7 @@
                 },
                 {
                   "branch": "not dated",
-                  "line": 270,
+                  "line": 342,
                   "name": "ImportError_",
                   "target": {
                     "file": "src/interlock/importers/common.py"
@@ -12142,28 +12558,64 @@
             {
               "calls": [
                 {
-                  "line": 301,
+                  "line": 226,
                   "name": "as_posix",
                   "target": null,
-                  "via": "_git"
+                  "via": "_show_many"
                 },
                 {
-                  "line": 301,
+                  "line": 226,
                   "name": "ImportError_",
                   "target": {
                     "file": "src/interlock/importers/common.py"
                   },
-                  "via": "_git"
+                  "via": "_show_many"
                 },
                 {
-                  "line": 281,
+                  "branch": "nl < 0",
+                  "line": 188,
+                  "name": "ImportError_",
+                  "target": {
+                    "file": "src/interlock/importers/common.py"
+                  },
+                  "via": "_parse_batch_stream"
+                },
+                {
+                  "branch": "header.endswith(\" missing\")",
+                  "line": 195,
+                  "name": "ImportError_",
+                  "target": {
+                    "file": "src/interlock/importers/common.py"
+                  },
+                  "via": "_parse_batch_stream"
+                },
+                {
+                  "branch": "len(parts) != 3 or parts[1] != \"blob\" or not parts[2].isdig…",
+                  "line": 198,
+                  "name": "ImportError_",
+                  "target": {
+                    "file": "src/interlock/importers/common.py"
+                  },
+                  "via": "_parse_batch_stream"
+                },
+                {
+                  "branch": "end > total",
+                  "line": 202,
+                  "name": "ImportError_",
+                  "target": {
+                    "file": "src/interlock/importers/common.py"
+                  },
+                  "via": "_parse_batch_stream"
+                },
+                {
+                  "line": 357,
                   "name": "prereg_names_intel_igpu",
                   "target": {
                     "file": "src/interlock/importers/nli.py"
                   }
                 },
                 {
-                  "line": 277,
+                  "line": 353,
                   "name": "nli_rows",
                   "target": {
                     "file": "src/interlock/importers/nli.py"
@@ -12179,7 +12631,7 @@
               "calls": [
                 {
                   "branch": "row[\"id\"] in seen",
-                  "line": 289,
+                  "line": 365,
                   "name": "ImportError_",
                   "over": "rows",
                   "target": {
@@ -12195,12 +12647,12 @@
             {
               "calls": [
                 {
-                  "line": 301,
+                  "line": 377,
                   "name": "as_posix",
                   "target": null
                 },
                 {
-                  "line": 301,
+                  "line": 377,
                   "name": "ImportError_",
                   "target": {
                     "file": "src/interlock/importers/common.py"
@@ -12281,10 +12733,10 @@
             {
               "in": "source_provenance",
               "kind": "raise",
-              "line": 141
+              "line": 149
             }
           ],
-          "hash": "dc147c4dd51b546c4d454c5bc86a31935cb7b8f15c16590c761d5a4ab5ab2839",
+          "hash": "cc5363a4381d1567076db5733ef16eacc05db06be55ab1b93a60d7a7fd1f5551",
           "path": "src/interlock/importers/common.py"
         },
         {
@@ -12423,7 +12875,7 @@
           "exports": [
             "ladder_rows"
           ],
-          "hash": "2d8a7438cc7de26b7d5552c2fa728b5c543e28d990c8d99011c0d0c2f9097218",
+          "hash": "9f37514a8d185344ef51445d2065611b75a3aa60093fe82a966b4472701a3fd4",
           "importsFiles": [
             "src/interlock/families.py",
             "src/interlock/importers/calibration.py",
@@ -13500,116 +13952,147 @@
             "serve_argv",
             "server_config_env",
             "spawn_detached",
-            "stop_pid"
+            "stop_pid",
+            "terminate_process_handle"
           ],
           "failurePaths": [
             {
               "in": "port_of",
               "kind": "raise",
-              "line": 250
+              "line": 254
             },
             {
               "in": "log_byte_size",
               "kind": "except",
-              "line": 367
+              "line": 371
             },
             {
               "in": "read_log_from",
               "kind": "except",
-              "line": 381
+              "line": 385
             },
             {
               "in": "_log_text",
               "kind": "except",
-              "line": 533
+              "line": 537
             },
             {
               "in": "load_serve_start",
               "kind": "except",
-              "line": 576
+              "line": 580
             },
             {
               "in": "health",
               "kind": "except",
-              "line": 603
+              "line": 607
             },
             {
               "in": "pids_from_psutil",
               "kind": "except",
-              "line": 690
+              "line": 694
             },
             {
               "in": "stop_pid",
               "kind": "raise",
-              "line": 730
+              "line": 739
+            },
+            {
+              "in": "stop_pid",
+              "kind": "raise",
+              "line": 747
+            },
+            {
+              "in": "stop_pid",
+              "kind": "raise",
+              "line": 755
             },
             {
               "in": "pid_executable",
               "kind": "except",
-              "line": 766
+              "line": 788
+            },
+            {
+              "in": "terminate_process_handle",
+              "kind": "except",
+              "line": 806
+            },
+            {
+              "in": "terminate_process_handle",
+              "kind": "except",
+              "line": 814
+            },
+            {
+              "in": "terminate_process_handle",
+              "kind": "except",
+              "line": 821
+            },
+            {
+              "in": "terminate_process_handle",
+              "kind": "except",
+              "line": 823
             },
             {
               "in": "spawn_detached",
               "kind": "raise",
-              "line": 784
+              "line": 840
             },
             {
               "in": "spawn_detached",
               "kind": "raise",
-              "line": 786
+              "line": 842
             },
             {
               "in": "spawn_detached",
               "kind": "except",
-              "line": 789
+              "line": 845
             },
             {
               "in": "spawn_detached",
               "kind": "raise",
-              "line": 790
+              "line": 846
             },
             {
               "in": "spawn_detached",
               "kind": "raise",
-              "line": 804
+              "line": 861
             },
             {
               "in": "card_mib_from_text",
               "kind": "except",
-              "line": 819
+              "line": 878
             },
             {
               "in": "http_get",
               "kind": "except",
-              "line": 849
+              "line": 908
             },
             {
               "in": "http_get",
               "kind": "except",
-              "line": 861
+              "line": 920
             },
             {
               "in": "http_get",
               "kind": "except",
-              "line": 868
+              "line": 927
             },
             {
               "in": "http_get",
               "kind": "except",
-              "line": 874
+              "line": 933
             },
             {
               "in": "environ_of",
               "kind": "except",
-              "line": 898
+              "line": 957
             },
             {
               "in": "_run",
               "kind": "except",
-              "line": 917
+              "line": 976
             }
           ],
-          "hash": "dc8ef1e9601adcc7f9015673e85686356faeb98be9abfd4ac55c9b81c93ff7f1",
+          "hash": "69d2eb7416bc9610b887ba1476a9e64b3b9867a167a12e84d274fbe5443b90da",
           "importsFiles": [
             "src/interlock/guards.py"
           ],
@@ -13618,7 +14101,7 @@
             {
               "calls": [
                 {
-                  "line": 463,
+                  "line": 467,
                   "name": "splitlines",
                   "target": null
                 }
@@ -13631,7 +14114,7 @@
             {
               "calls": [
                 {
-                  "line": 664,
+                  "line": 668,
                   "name": "splitlines",
                   "target": null
                 }
@@ -13644,7 +14127,7 @@
             {
               "calls": [
                 {
-                  "line": 689,
+                  "line": 693,
                   "name": "net_connections",
                   "target": null
                 }
@@ -13658,13 +14141,13 @@
               "calls": [
                 {
                   "branch": "system == \"win32\"",
-                  "line": 664,
+                  "line": 668,
                   "name": "splitlines",
                   "target": null,
                   "via": "pids_from_windows"
                 },
                 {
-                  "line": 689,
+                  "line": 693,
                   "name": "net_connections",
                   "target": null,
                   "via": "pids_from_psutil"
@@ -13678,7 +14161,7 @@
             {
               "calls": [
                 {
-                  "line": 813,
+                  "line": 872,
                   "name": "splitlines",
                   "target": null
                 }
@@ -13691,7 +14174,7 @@
             {
               "calls": [
                 {
-                  "line": 813,
+                  "line": 872,
                   "name": "splitlines",
                   "target": null,
                   "via": "card_mib_from_text"
@@ -13705,7 +14188,7 @@
             {
               "calls": [
                 {
-                  "line": 848,
+                  "line": 907,
                   "name": "validate_loopback_http_url",
                   "target": {
                     "file": "src/interlock/guards.py"
@@ -13720,7 +14203,7 @@
             {
               "calls": [
                 {
-                  "line": 848,
+                  "line": 907,
                   "name": "validate_loopback_http_url",
                   "target": {
                     "file": "src/interlock/guards.py"
@@ -13736,7 +14219,7 @@
             {
               "calls": [
                 {
-                  "line": 897,
+                  "line": 956,
                   "name": "Process",
                   "target": null
                 }
@@ -13750,13 +14233,13 @@
               "calls": [
                 {
                   "branch": "system == \"win32\"",
-                  "line": 664,
+                  "line": 668,
                   "name": "splitlines",
                   "target": null,
                   "via": "pids_from_windows"
                 },
                 {
-                  "line": 689,
+                  "line": 693,
                   "name": "net_connections",
                   "target": null,
                   "via": "pids_from_psutil"
@@ -13779,190 +14262,205 @@
             {
               "in": "prime",
               "kind": "except",
-              "line": 205
+              "line": 206
             },
             {
               "in": "_ensure_start",
               "kind": "except",
-              "line": 229
+              "line": 230
             },
             {
               "in": "confirm_backend",
               "kind": "raise",
-              "line": 251
+              "line": 252
             },
             {
               "in": "confirm_backend",
               "kind": "raise",
-              "line": 256
+              "line": 257
             },
             {
               "in": "_live_env",
               "kind": "except",
-              "line": 293
+              "line": 294
             },
             {
               "in": "_read_segment",
               "kind": "except",
-              "line": 324
+              "line": 325
             },
             {
               "in": "_note_offset",
               "kind": "except",
-              "line": 338
+              "line": 339
             },
             {
               "in": "_post_restart_fingerprint",
               "kind": "except",
-              "line": 349
+              "line": 350
             },
             {
               "in": "_admit",
               "kind": "except",
-              "line": 382
-            },
-            {
-              "in": "_admit",
-              "kind": "raise",
               "line": 383
             },
             {
               "in": "_admit",
-              "kind": "except",
-              "line": 387
+              "kind": "raise",
+              "line": 384
             },
             {
               "in": "_admit",
-              "kind": "raise",
+              "kind": "except",
               "line": 388
             },
             {
               "in": "_admit",
+              "kind": "raise",
+              "line": 389
+            },
+            {
+              "in": "_admit",
               "kind": "except",
-              "line": 392
+              "line": 393
             },
             {
               "in": "_admit",
               "kind": "raise",
-              "line": 400
+              "line": 401
             },
             {
               "in": "_admit",
               "kind": "raise",
-              "line": 407
+              "line": 408
             },
             {
               "in": "begin_measurement",
               "kind": "raise",
-              "line": 414
+              "line": 415
             },
             {
               "in": "after_failure",
               "kind": "raise",
-              "line": 456
+              "line": 457
             },
             {
               "in": "_listed",
               "kind": "except",
-              "line": 479
+              "line": 480
             },
             {
               "in": "_one_listener",
               "kind": "raise",
-              "line": 511
+              "line": 512
             },
             {
               "in": "_one_listener",
               "kind": "except",
-              "line": 520
+              "line": 521
             },
             {
               "in": "_one_listener",
               "kind": "raise",
-              "line": 523
+              "line": 524
             },
             {
               "in": "_one_listener",
               "kind": "raise",
-              "line": 526
+              "line": 527
             },
             {
               "in": "_preflight_restart",
               "kind": "raise",
-              "line": 534
+              "line": 535
             },
             {
               "in": "_preflight_restart",
               "kind": "raise",
-              "line": 538
+              "line": 539
             },
             {
               "in": "_preflight_restart",
               "kind": "raise",
-              "line": 544
+              "line": 545
             },
             {
               "in": "_preflight_restart",
               "kind": "raise",
-              "line": 550
+              "line": 551
             },
             {
               "in": "_preflight_restart",
               "kind": "raise",
-              "line": 554
+              "line": 555
             },
             {
               "in": "_preflight_restart",
               "kind": "raise",
-              "line": 556
+              "line": 557
             },
             {
               "in": "_preflight_restart",
               "kind": "raise",
-              "line": 558
+              "line": 559
             },
             {
               "in": "_spawn_new_server",
               "kind": "except",
-              "line": 566
+              "line": 567
             },
             {
               "in": "_verify_post_restart",
               "kind": "raise",
-              "line": 597
+              "line": 599
             },
             {
               "in": "_verify_post_restart",
               "kind": "raise",
-              "line": 626
+              "line": 629
+            },
+            {
+              "in": "_stop_listener",
+              "kind": "raise",
+              "line": 658
+            },
+            {
+              "in": "_cleanup_spawned",
+              "kind": "except",
+              "line": 672
+            },
+            {
+              "in": "_cleanup_spawned",
+              "kind": "except",
+              "line": 679
             },
             {
               "in": "_baseline_note",
               "kind": "except",
-              "line": 678
+              "line": 732
             },
             {
               "in": "_fail",
               "kind": "raise",
-              "line": 704
+              "line": 759
             },
             {
               "in": "_real_environment",
               "kind": "except",
-              "line": 721
+              "line": 789
             },
             {
               "in": "_real_environment",
               "kind": "except",
-              "line": 731
+              "line": 799
             },
             {
               "in": "_real_listening",
               "kind": "raise",
-              "line": 757
+              "line": 825
             }
           ],
-          "hash": "2fb5f1a96cb9972ce159b3c14920bc04e6a48b3edf679fe8e29ee45acbf6323e",
+          "hash": "4668abf6081d0b486a726452a8a3b6ee305802823447818bc1d4a34388375108",
           "importsFiles": [
             "src/interlock/guards.py",
             "src/interlock/ollama_probe.py"
@@ -13972,7 +14470,7 @@
             {
               "calls": [
                 {
-                  "line": 714,
+                  "line": 772,
                   "name": "spawn_detached",
                   "target": {
                     "file": "src/interlock/ollama_probe.py"
@@ -13987,21 +14485,43 @@
             {
               "calls": [
                 {
-                  "line": 718,
+                  "line": 778,
+                  "name": "terminate_process_handle",
+                  "target": {
+                    "file": "src/interlock/ollama_probe.py"
+                  }
+                },
+                {
+                  "line": 782,
+                  "name": "stop_pid",
+                  "target": {
+                    "file": "src/interlock/ollama_probe.py"
+                  }
+                }
+              ],
+              "exported": false,
+              "invokedAtTopLevel": false,
+              "isDefaultExport": false,
+              "name": "_real_cleanup_child"
+            },
+            {
+              "calls": [
+                {
+                  "line": 786,
                   "name": "health",
                   "target": {
                     "file": "src/interlock/ollama_probe.py"
                   }
                 },
                 {
-                  "line": 720,
+                  "line": 788,
                   "name": "load_serve_start",
                   "target": {
                     "file": "src/interlock/ollama_probe.py"
                   }
                 },
                 {
-                  "line": 727,
+                  "line": 795,
                   "name": "ServeStart",
                   "passed": true,
                   "target": {
@@ -14009,42 +14529,42 @@
                   }
                 },
                 {
-                  "line": 730,
+                  "line": 798,
                   "name": "file_sha256",
                   "target": {
                     "file": "src/interlock/ollama_probe.py"
                   }
                 },
                 {
-                  "line": 733,
+                  "line": 801,
                   "name": "_log_text",
                   "target": {
                     "file": "src/interlock/ollama_probe.py"
                   }
                 },
                 {
-                  "line": 734,
+                  "line": 802,
                   "name": "backend_line_from_log",
                   "target": {
                     "file": "src/interlock/ollama_probe.py"
                   }
                 },
                 {
-                  "line": 735,
+                  "line": 803,
                   "name": "env_from_log",
                   "target": {
                     "file": "src/interlock/ollama_probe.py"
                   }
                 },
                 {
-                  "line": 744,
+                  "line": 812,
                   "name": "read_card_mib",
                   "target": {
                     "file": "src/interlock/ollama_probe.py"
                   }
                 },
                 {
-                  "line": 738,
+                  "line": 806,
                   "name": "ServerFingerprint",
                   "target": {
                     "file": "src/interlock/ollama_probe.py"
@@ -14059,7 +14579,7 @@
             {
               "calls": [
                 {
-                  "line": 749,
+                  "line": 817,
                   "name": "http_get",
                   "target": {
                     "file": "src/interlock/ollama_probe.py"
@@ -14075,14 +14595,14 @@
               "calls": [
                 {
                   "branch": "int(port) == 11490",
-                  "line": 757,
+                  "line": 825,
                   "name": "SupervisorStop",
                   "target": {
                     "file": "src/interlock/ollama_probe.py"
                   }
                 },
                 {
-                  "line": 760,
+                  "line": 828,
                   "name": "listening_pids",
                   "target": {
                     "file": "src/interlock/ollama_probe.py"
@@ -14097,21 +14617,21 @@
             {
               "calls": [
                 {
-                  "line": 769,
+                  "line": 837,
                   "name": "listening_pids",
                   "target": {
                     "file": "src/interlock/ollama_probe.py"
                   }
                 },
                 {
-                  "line": 772,
+                  "line": 840,
                   "name": "_load_psutil",
                   "target": {
                     "file": "src/interlock/ollama_probe.py"
                   }
                 },
                 {
-                  "line": 772,
+                  "line": 840,
                   "name": "environ_of",
                   "target": {
                     "file": "src/interlock/ollama_probe.py"
@@ -14126,28 +14646,28 @@
             {
               "calls": [
                 {
-                  "line": 783,
+                  "line": 852,
                   "name": "SupervisorSeams",
                   "target": {
                     "file": "src/interlock/ollama_probe.py"
                   }
                 },
                 {
-                  "line": 785,
+                  "line": 854,
                   "name": "real_processes",
                   "target": {
                     "file": "src/interlock/ollama_probe.py"
                   }
                 },
                 {
-                  "line": 786,
+                  "line": 855,
                   "name": "stop_pid",
                   "target": {
                     "file": "src/interlock/ollama_probe.py"
                   }
                 },
                 {
-                  "line": 714,
+                  "line": 772,
                   "name": "spawn_detached",
                   "target": {
                     "file": "src/interlock/ollama_probe.py"
@@ -14155,14 +14675,14 @@
                   "via": "_real_spawn_detached"
                 },
                 {
-                  "line": 788,
+                  "line": 859,
                   "name": "read_card_mib",
                   "target": {
                     "file": "src/interlock/ollama_probe.py"
                   }
                 },
                 {
-                  "line": 749,
+                  "line": 817,
                   "name": "http_get",
                   "target": {
                     "file": "src/interlock/ollama_probe.py"
@@ -14170,7 +14690,7 @@
                   "via": "_real_ps"
                 },
                 {
-                  "line": 718,
+                  "line": 786,
                   "name": "health",
                   "target": {
                     "file": "src/interlock/ollama_probe.py"
@@ -14178,7 +14698,7 @@
                   "via": "_real_environment"
                 },
                 {
-                  "line": 720,
+                  "line": 788,
                   "name": "load_serve_start",
                   "target": {
                     "file": "src/interlock/ollama_probe.py"
@@ -14186,7 +14706,7 @@
                   "via": "_real_environment"
                 },
                 {
-                  "line": 727,
+                  "line": 795,
                   "name": "ServeStart",
                   "passed": true,
                   "target": {
@@ -14195,7 +14715,7 @@
                   "via": "_real_environment"
                 },
                 {
-                  "line": 730,
+                  "line": 798,
                   "name": "file_sha256",
                   "target": {
                     "file": "src/interlock/ollama_probe.py"
@@ -14203,7 +14723,7 @@
                   "via": "_real_environment"
                 },
                 {
-                  "line": 733,
+                  "line": 801,
                   "name": "_log_text",
                   "target": {
                     "file": "src/interlock/ollama_probe.py"
@@ -14211,7 +14731,7 @@
                   "via": "_real_environment"
                 },
                 {
-                  "line": 734,
+                  "line": 802,
                   "name": "backend_line_from_log",
                   "target": {
                     "file": "src/interlock/ollama_probe.py"
@@ -14219,7 +14739,7 @@
                   "via": "_real_environment"
                 },
                 {
-                  "line": 735,
+                  "line": 803,
                   "name": "env_from_log",
                   "target": {
                     "file": "src/interlock/ollama_probe.py"
@@ -14227,7 +14747,7 @@
                   "via": "_real_environment"
                 },
                 {
-                  "line": 744,
+                  "line": 812,
                   "name": "read_card_mib",
                   "target": {
                     "file": "src/interlock/ollama_probe.py"
@@ -14235,7 +14755,7 @@
                   "via": "_real_environment"
                 },
                 {
-                  "line": 738,
+                  "line": 806,
                   "name": "ServerFingerprint",
                   "target": {
                     "file": "src/interlock/ollama_probe.py"
@@ -14243,14 +14763,14 @@
                   "via": "_real_environment"
                 },
                 {
-                  "line": 791,
+                  "line": 862,
                   "name": "serve_argv",
                   "target": {
                     "file": "src/interlock/ollama_probe.py"
                   }
                 },
                 {
-                  "line": 792,
+                  "line": 863,
                   "name": "load_serve_start",
                   "passed": true,
                   "target": {
@@ -14258,7 +14778,7 @@
                   }
                 },
                 {
-                  "line": 769,
+                  "line": 837,
                   "name": "listening_pids",
                   "target": {
                     "file": "src/interlock/ollama_probe.py"
@@ -14266,7 +14786,7 @@
                   "via": "_real_process_env"
                 },
                 {
-                  "line": 772,
+                  "line": 840,
                   "name": "_load_psutil",
                   "target": {
                     "file": "src/interlock/ollama_probe.py"
@@ -14274,7 +14794,7 @@
                   "via": "_real_process_env"
                 },
                 {
-                  "line": 772,
+                  "line": 840,
                   "name": "environ_of",
                   "target": {
                     "file": "src/interlock/ollama_probe.py"
@@ -14282,7 +14802,7 @@
                   "via": "_real_process_env"
                 },
                 {
-                  "line": 794,
+                  "line": 865,
                   "name": "log_byte_size",
                   "passed": true,
                   "target": {
@@ -14290,7 +14810,7 @@
                   }
                 },
                 {
-                  "line": 795,
+                  "line": 866,
                   "name": "read_log_from",
                   "passed": true,
                   "target": {
@@ -14299,7 +14819,7 @@
                 },
                 {
                   "branch": "int(port) == 11490",
-                  "line": 757,
+                  "line": 825,
                   "name": "SupervisorStop",
                   "target": {
                     "file": "src/interlock/ollama_probe.py"
@@ -14307,7 +14827,7 @@
                   "via": "_real_listening"
                 },
                 {
-                  "line": 760,
+                  "line": 828,
                   "name": "listening_pids",
                   "target": {
                     "file": "src/interlock/ollama_probe.py"
@@ -14435,230 +14955,226 @@
             {
               "in": "validate_row",
               "kind": "raise",
-              "line": 105
+              "line": 145
             },
             {
               "in": "validate_row",
               "kind": "raise",
-              "line": 128
+              "line": 168
             },
             {
               "in": "check_tree_with_count",
               "kind": "except",
-              "line": 150
+              "line": 190
             },
             {
               "in": "check_tree_with_count",
               "kind": "except",
-              "line": 160
+              "line": 200
             },
             {
-              "in": "_check_run_records_clean",
-              "kind": "except",
-              "line": 199
-            },
-            {
-              "in": "_check_run_records_clean",
-              "kind": "except",
-              "line": 211
-            },
-            {
-              "in": "_check_run_records_clean",
-              "kind": "except",
-              "line": 215
-            },
-            {
-              "in": "_check_run_records_privacy",
-              "kind": "except",
-              "line": 231
-            },
-            {
-              "in": "_check_run_records_privacy",
+              "in": "_scan_malformed_record_line",
               "kind": "except",
               "line": 241
             },
             {
-              "in": "_check_run_records_privacy",
+              "in": "_scan_parsed_record_row",
               "kind": "except",
-              "line": 251
+              "line": 260
             },
             {
-              "in": "_check_run_records_privacy",
+              "in": "_scan_parsed_record_row",
               "kind": "except",
-              "line": 267
+              "line": 277
+            },
+            {
+              "in": "_scan_run_record_line",
+              "kind": "except",
+              "line": 298
+            },
+            {
+              "in": "_check_run_records",
+              "kind": "except",
+              "line": 329
             },
             {
               "in": "_check_tree_clean",
               "kind": "raise",
-              "line": 288
+              "line": 377
             },
             {
               "in": "_rows_in",
               "kind": "raise",
-              "line": 311
+              "line": 400
             },
             {
               "in": "load_jsonl",
               "kind": "except",
-              "line": 323
+              "line": 412
             },
             {
               "in": "load_jsonl",
               "kind": "raise",
-              "line": 324
+              "line": 413
             },
             {
               "in": "_check_device_lost",
               "kind": "raise",
-              "line": 382
+              "line": 471
             },
             {
               "in": "_check_device_lost",
               "kind": "raise",
-              "line": 384
+              "line": 473
             },
             {
               "in": "_check_table_slot_outputs",
               "kind": "raise",
-              "line": 448
+              "line": 537
             },
             {
               "in": "_scan_string_value",
               "kind": "raise",
-              "line": 466
+              "line": 555
             },
             {
               "in": "_scan_string_value",
               "kind": "raise",
-              "line": 472
+              "line": 563
             },
             {
               "in": "_scan_string_value",
               "kind": "raise",
-              "line": 474
+              "line": 565
             },
             {
               "in": "_scan_string_value",
               "kind": "raise",
-              "line": 477
+              "line": 568
             },
             {
               "in": "_scan_string_value",
               "kind": "raise",
-              "line": 479
+              "line": 570
+            },
+            {
+              "in": "_scan_string_value",
+              "kind": "raise",
+              "line": 573
             },
             {
               "in": "_check_account_dict_key",
               "kind": "raise",
-              "line": 496
+              "line": 590
             },
             {
               "in": "_check_account_dict_key",
               "kind": "raise",
-              "line": 500
+              "line": 594
             },
             {
               "in": "_check_interval",
               "kind": "raise",
-              "line": 627
+              "line": 713
             },
             {
               "in": "_check_family",
               "kind": "except",
-              "line": 634
+              "line": 720
             },
             {
               "in": "_check_family",
               "kind": "raise",
-              "line": 635
+              "line": 721
             },
             {
               "in": "_check_family",
               "kind": "raise",
-              "line": 639
+              "line": 725
             },
             {
               "in": "_check_family",
               "kind": "raise",
-              "line": 642
+              "line": 728
             },
             {
               "in": "_check_residency",
-              "kind": "raise",
-              "line": 653
-            },
-            {
-              "in": "_check_residency",
-              "kind": "raise",
-              "line": 656
-            },
-            {
-              "in": "_check_residency",
-              "kind": "raise",
-              "line": 658
-            },
-            {
-              "in": "_check_remote_device",
-              "kind": "raise",
-              "line": 737
-            },
-            {
-              "in": "_check_remote_device",
               "kind": "raise",
               "line": 739
             },
             {
-              "in": "_check_remote_device",
-              "kind": "except",
+              "in": "_check_residency",
+              "kind": "raise",
               "line": 742
             },
             {
-              "in": "_check_remote_device",
+              "in": "_check_residency",
               "kind": "raise",
-              "line": 743
+              "line": 744
             },
             {
               "in": "_check_remote_device",
               "kind": "raise",
-              "line": 745
+              "line": 826
             },
             {
               "in": "_check_remote_device",
               "kind": "raise",
-              "line": 751
-            },
-            {
-              "in": "_check_remote_device",
-              "kind": "raise",
-              "line": 757
+              "line": 828
             },
             {
               "in": "_check_remote_device",
               "kind": "except",
-              "line": 760
+              "line": 831
             },
             {
               "in": "_check_remote_device",
               "kind": "raise",
-              "line": 761
+              "line": 832
             },
             {
               "in": "_check_remote_device",
               "kind": "raise",
-              "line": 763
+              "line": 834
+            },
+            {
+              "in": "_check_remote_device",
+              "kind": "raise",
+              "line": 840
+            },
+            {
+              "in": "_check_remote_device",
+              "kind": "raise",
+              "line": 846
+            },
+            {
+              "in": "_check_remote_device",
+              "kind": "except",
+              "line": 849
+            },
+            {
+              "in": "_check_remote_device",
+              "kind": "raise",
+              "line": 850
+            },
+            {
+              "in": "_check_remote_device",
+              "kind": "raise",
+              "line": 852
             }
           ],
-          "hash": "9084602ecc9186437fd30370cf27de15af8a254ece794cabc97d85f5ad305a8a",
+          "hash": "1a6a28ef7e50cbb1157eef3a3366f85ebfb3463a418aa03dc7f0af3dc48a90b5",
           "importsFiles": [
             "src/interlock/devices.py",
-            "src/interlock/families.py"
+            "src/interlock/families.py",
+            "src/interlock/receipt_fast.py"
           ],
           "path": "src/interlock/receipt.py",
           "sequences": [
             {
               "calls": [
                 {
-                  "line": 731,
+                  "line": 820,
                   "name": "is_colab_device",
                   "target": {
                     "file": "src/interlock/devices.py"
@@ -14667,7 +15183,7 @@
                 },
                 {
                   "branch": "is_rig_check",
-                  "line": 741,
+                  "line": 830,
                   "name": "from_dict",
                   "target": {
                     "file": "src/interlock/devices.py"
@@ -14675,7 +15191,7 @@
                   "via": "_check_remote_device"
                 },
                 {
-                  "line": 749,
+                  "line": 838,
                   "name": "is_rig_device",
                   "target": {
                     "file": "src/interlock/devices.py"
@@ -14683,7 +15199,7 @@
                   "via": "_check_remote_device"
                 },
                 {
-                  "line": 755,
+                  "line": 844,
                   "name": "is_colab_device",
                   "target": {
                     "file": "src/interlock/devices.py"
@@ -14691,7 +15207,7 @@
                   "via": "_check_remote_device"
                 },
                 {
-                  "line": 759,
+                  "line": 848,
                   "name": "from_dict",
                   "target": {
                     "file": "src/interlock/devices.py"
@@ -14699,7 +15215,14 @@
                   "via": "_check_remote_device"
                 },
                 {
-                  "line": 633,
+                  "line": 142,
+                  "name": "is_valid_routing_row",
+                  "target": {
+                    "file": "src/interlock/receipt_fast.py"
+                  }
+                },
+                {
+                  "line": 719,
                   "name": "family_of",
                   "target": {
                     "file": "src/interlock/families.py"
@@ -14715,19 +15238,19 @@
             {
               "calls": [
                 {
-                  "line": 316,
+                  "line": 405,
                   "name": "is_file",
                   "target": null,
                   "via": "load_jsonl"
                 },
                 {
-                  "line": 318,
+                  "line": 407,
                   "name": "read_text",
                   "target": null,
                   "via": "load_jsonl"
                 },
                 {
-                  "line": 731,
+                  "line": 820,
                   "name": "is_colab_device",
                   "target": {
                     "file": "src/interlock/devices.py"
@@ -14736,7 +15259,7 @@
                 },
                 {
                   "branch": "is_rig_check",
-                  "line": 741,
+                  "line": 830,
                   "name": "from_dict",
                   "target": {
                     "file": "src/interlock/devices.py"
@@ -14744,7 +15267,7 @@
                   "via": "_check_remote_device"
                 },
                 {
-                  "line": 749,
+                  "line": 838,
                   "name": "is_rig_device",
                   "target": {
                     "file": "src/interlock/devices.py"
@@ -14752,7 +15275,7 @@
                   "via": "_check_remote_device"
                 },
                 {
-                  "line": 755,
+                  "line": 844,
                   "name": "is_colab_device",
                   "target": {
                     "file": "src/interlock/devices.py"
@@ -14760,7 +15283,7 @@
                   "via": "_check_remote_device"
                 },
                 {
-                  "line": 759,
+                  "line": 848,
                   "name": "from_dict",
                   "target": {
                     "file": "src/interlock/devices.py"
@@ -14768,7 +15291,15 @@
                   "via": "_check_remote_device"
                 },
                 {
-                  "line": 633,
+                  "line": 142,
+                  "name": "is_valid_routing_row",
+                  "target": {
+                    "file": "src/interlock/receipt_fast.py"
+                  },
+                  "via": "validate_row"
+                },
+                {
+                  "line": 719,
                   "name": "family_of",
                   "target": {
                     "file": "src/interlock/families.py"
@@ -14784,19 +15315,19 @@
             {
               "calls": [
                 {
-                  "line": 316,
+                  "line": 405,
                   "name": "is_file",
                   "target": null,
                   "via": "load_jsonl"
                 },
                 {
-                  "line": 318,
+                  "line": 407,
                   "name": "read_text",
                   "target": null,
                   "via": "load_jsonl"
                 },
                 {
-                  "line": 731,
+                  "line": 820,
                   "name": "is_colab_device",
                   "target": {
                     "file": "src/interlock/devices.py"
@@ -14805,7 +15336,7 @@
                 },
                 {
                   "branch": "is_rig_check",
-                  "line": 741,
+                  "line": 830,
                   "name": "from_dict",
                   "target": {
                     "file": "src/interlock/devices.py"
@@ -14813,7 +15344,7 @@
                   "via": "_check_remote_device"
                 },
                 {
-                  "line": 749,
+                  "line": 838,
                   "name": "is_rig_device",
                   "target": {
                     "file": "src/interlock/devices.py"
@@ -14821,7 +15352,7 @@
                   "via": "_check_remote_device"
                 },
                 {
-                  "line": 755,
+                  "line": 844,
                   "name": "is_colab_device",
                   "target": {
                     "file": "src/interlock/devices.py"
@@ -14829,7 +15360,7 @@
                   "via": "_check_remote_device"
                 },
                 {
-                  "line": 759,
+                  "line": 848,
                   "name": "from_dict",
                   "target": {
                     "file": "src/interlock/devices.py"
@@ -14837,7 +15368,15 @@
                   "via": "_check_remote_device"
                 },
                 {
-                  "line": 633,
+                  "line": 142,
+                  "name": "is_valid_routing_row",
+                  "target": {
+                    "file": "src/interlock/receipt_fast.py"
+                  },
+                  "via": "validate_row"
+                },
+                {
+                  "line": 719,
                   "name": "family_of",
                   "target": {
                     "file": "src/interlock/families.py"
@@ -14853,12 +15392,12 @@
             {
               "calls": [
                 {
-                  "line": 316,
+                  "line": 405,
                   "name": "is_file",
                   "target": null
                 },
                 {
-                  "line": 318,
+                  "line": 407,
                   "name": "read_text",
                   "target": null
                 }
@@ -14871,7 +15410,7 @@
             {
               "calls": [
                 {
-                  "line": 633,
+                  "line": 719,
                   "name": "family_of",
                   "target": {
                     "file": "src/interlock/families.py"
@@ -14886,7 +15425,7 @@
             {
               "calls": [
                 {
-                  "line": 731,
+                  "line": 820,
                   "name": "is_colab_device",
                   "target": {
                     "file": "src/interlock/devices.py"
@@ -14894,28 +15433,28 @@
                 },
                 {
                   "branch": "is_rig_check",
-                  "line": 741,
+                  "line": 830,
                   "name": "from_dict",
                   "target": {
                     "file": "src/interlock/devices.py"
                   }
                 },
                 {
-                  "line": 749,
+                  "line": 838,
                   "name": "is_rig_device",
                   "target": {
                     "file": "src/interlock/devices.py"
                   }
                 },
                 {
-                  "line": 755,
+                  "line": 844,
                   "name": "is_colab_device",
                   "target": {
                     "file": "src/interlock/devices.py"
                   }
                 },
                 {
-                  "line": 759,
+                  "line": 848,
                   "name": "from_dict",
                   "target": {
                     "file": "src/interlock/devices.py"
@@ -14928,6 +15467,13 @@
               "name": "_check_remote_device"
             }
           ]
+        },
+        {
+          "exports": [
+            "is_valid_routing_row"
+          ],
+          "hash": "b6105c07f714d1d12e5cae55c619c216593d410006b6f26a9cfafac2dfd034b6",
+          "path": "src/interlock/receipt_fast.py"
         },
         {
           "failurePaths": [
@@ -16769,7 +17315,7 @@
       "origin": "authored",
       "outsidePlaces": [
         {
-          "reads": 54,
+          "reads": 53,
           "where": [
             "caller"
           ],
@@ -16811,14 +17357,14 @@
           "writes": 0
         }
       ],
-      "outsideReads": 61,
+      "outsideReads": 60,
       "outsideWrites": 11,
       "role": "code",
       "testRunners": [
         "pytest",
         "python"
       ],
-      "testedBy": 63,
+      "testedBy": 64,
       "unresolvedSites": 0
     },
     {
@@ -18429,7 +18975,7 @@
             "test_two_listening_pids_are_refused_and_nothing_is_stopped",
             "test_zero_listening_pids_are_refused_and_nothing_is_stopped"
           ],
-          "hash": "969d0d29189f7afc7310d89c7ffef4d23408475991ae0db45e609f0bedd2090b",
+          "hash": "3bbda4c3d8b40cdc35c1180cbacc81bb3dab6406fd4753ad2fb246350378069e",
           "importOrder": [
             "src/interlock/adapters/base.py",
             "src/interlock/adapters/ollama.py",
@@ -19311,9 +19857,10 @@
             "test_site_config_package_and_mobile_menu_escape_handler",
             "test_starlight_custom_css_scopes_light_and_dark_amber_tokens"
           ],
-          "hash": "a70d5093da1fd925c0556bb1615f00002e1f2b1bee02a07c66d662aec4cc513d",
+          "hash": "722cfef7482a88a25d89988110f916ca2ceacfe99a3917a84f6987f067005412",
           "names": [
-            "site/astro.config.mjs"
+            "site/astro.config.mjs",
+            "site/src/env.d.ts"
           ],
           "path": "tests/test_site_a11y_and_workflows.py",
           "pytestStyle": true,
@@ -19468,6 +20015,49 @@
             "tests/fake_ollama.py"
           ],
           "path": "tests/test_wall_cap_and_hang.py",
+          "pytestStyle": true,
+          "testFramework": "pytest"
+        },
+        {
+          "exports": [
+            "test_dispatch_linux_cuda_closes_marker_on_exception",
+            "test_fast_validator_matches_jsonschema_across_valid_and_invalid_mutations",
+            "test_gpu_probe_enforces_timeouts",
+            "test_ladder_rows_hashes_content_once_and_batch_stream_validates_errors",
+            "test_linux_cuda_measurement_paths_propagate_keyboard_interrupt",
+            "test_pooled_https_fetcher_reuses_connections_follows_redirects_and_retries",
+            "test_single_flight_cache_and_parallel_verify_c2_sources_live",
+            "test_single_pass_run_record_scan_catches_escapes_secrets_and_dirty_trees",
+            "test_spawn_detached_and_real_seams_cleanup_child_handles",
+            "test_stop_pid_checks_errors_handles_already_gone_and_escalates",
+            "test_supervisor_waits_for_async_port_clear_and_escalates_on_stubborn_pid",
+            "test_unload_continues_after_arm_failure_and_openvino_clears_readonly_cold_copy"
+          ],
+          "hash": "e19c496ca1355204719bd0ff5a42abf3c8506acbd21d91ba5250db65b999a7a8",
+          "importsFiles": [
+            "src/interlock/adapters/openvino.py",
+            "src/interlock/devices.py",
+            "src/interlock/harness/__init__.py",
+            "src/interlock/harness/linux_cuda.py",
+            "src/interlock/harness/linux_cuda_env.py",
+            "src/interlock/harness/linux_cuda_generate.py",
+            "src/interlock/harness/linux_cuda_server.py",
+            "src/interlock/harness/linux_cuda_sources.py",
+            "src/interlock/harness/model_manager.py",
+            "src/interlock/harness/runner.py",
+            "src/interlock/harness/runner_helpers.py",
+            "src/interlock/importers/__init__.py",
+            "src/interlock/importers/assemble.py",
+            "src/interlock/importers/common.py",
+            "src/interlock/importers/ladder.py",
+            "src/interlock/ollama_probe.py",
+            "src/interlock/ollama_supervisor.py",
+            "src/interlock/receipt.py",
+            "src/interlock/receipt_fast.py",
+            "tests/support.py",
+            "tests/test_ollama_supervisor.py"
+          ],
+          "path": "tests/test_wave_g7_p2_remediation.py",
           "pytestStyle": true,
           "testFramework": "pytest"
         }
@@ -19815,6 +20405,10 @@
         {
           "job": "site-changes",
           "path": ".github/workflows/ci.yml"
+        },
+        {
+          "job": "site-changes",
+          "path": ".github/workflows/pages.yml"
         }
       ],
       "name": "CI",
@@ -19827,12 +20421,12 @@
         {
           "boundary": "src",
           "depth": 0,
-          "files": 78
+          "files": 79
         },
         {
           "boundary": "tests",
           "depth": 0,
-          "files": 68
+          "files": 69
         },
         {
           "boundary": "scripts",
@@ -19946,7 +20540,7 @@
         {
           "config": "pyproject.toml",
           "coverage": true,
-          "files": 68,
+          "files": 69,
           "job": "test",
           "runner": "pytest",
           "step": "Test"
@@ -19954,7 +20548,7 @@
         {
           "config": "pyproject.toml",
           "coverage": true,
-          "files": 68,
+          "files": 69,
           "job": "test-py313",
           "runner": "pytest",
           "step": "Test"
@@ -19962,7 +20556,7 @@
         {
           "config": "pyproject.toml",
           "coverage": true,
-          "files": 68,
+          "files": 69,
           "job": "test-py314",
           "runner": "pytest",
           "step": "Test"
@@ -20063,6 +20657,22 @@
             "npm"
           ],
           "step": "Install site dependencies"
+        },
+        {
+          "dir": "site",
+          "job": "build",
+          "programs": [
+            "npm"
+          ],
+          "step": "Dependency audit (site)"
+        },
+        {
+          "dir": "site",
+          "job": "build",
+          "programs": [
+            "npm"
+          ],
+          "step": "Type check site"
         },
         {
           "dir": "site",
@@ -20377,12 +20987,12 @@
         {
           "boundary": "src",
           "depth": 0,
-          "files": 78
+          "files": 79
         },
         {
           "boundary": "tests",
           "depth": 0,
-          "files": 68
+          "files": 69
         },
         {
           "boundary": "scripts",
@@ -20440,7 +21050,7 @@
         {
           "config": "pyproject.toml",
           "coverage": true,
-          "files": 68,
+          "files": 69,
           "job": "verify",
           "runner": "pytest",
           "step": "Test"
@@ -20560,7 +21170,7 @@
         {
           "boundary": "src",
           "depth": 0,
-          "files": 71
+          "files": 72
         }
       ],
       "readers": [],
@@ -20609,8 +21219,8 @@
   ],
   "engine": "1.28.0",
   "generatedFrom": {
-    "commit": "e359c5ebd1d5b7bbd7901f9781ef4f4ce81c594f",
-    "tracked": 343
+    "commit": "1d9c2fb64b9931ab1e8740368231a6f623f4eafb",
+    "tracked": 348
   },
   "landings": [
     {
@@ -20633,6 +21243,22 @@
         }
       ],
       "target": ".github/workflows/ci.yml",
+      "writers": []
+    },
+    {
+      "readers": [
+        {
+          "by": ".github/workflows/ci.yml",
+          "confidence": "config"
+        },
+        {
+          "by": "tests/test_site_a11y_and_workflows.py",
+          "call": "literal",
+          "confidence": "ast",
+          "fromTests": true
+        }
+      ],
+      "target": ".github/workflows/pages.yml",
       "writers": []
     },
     {
@@ -20869,6 +21495,12 @@
           "call": "literal",
           "confidence": "ast",
           "fromTests": true
+        },
+        {
+          "by": "tests/test_wave_g7_p2_remediation.py",
+          "call": "literal",
+          "confidence": "ast",
+          "fromTests": true
         }
       ],
       "target": "experiments/c2-generate/spec.yaml",
@@ -20936,6 +21568,12 @@
       "readers": [
         {
           "by": "tests/test_harness.py",
+          "call": "literal",
+          "confidence": "ast",
+          "fromTests": true
+        },
+        {
+          "by": "tests/test_wave_g7_p2_remediation.py",
           "call": "literal",
           "confidence": "ast",
           "fromTests": true
@@ -21711,10 +22349,10 @@
   "packagesPublished": [],
   "submodules": [],
   "symlinks": [],
-  "testFiles": 100,
+  "testFiles": 101,
   "unassigned": [
     {
-      "hash": "fc4fa4ebb7061816ee443f812e3ae13a5d9d3303ad2f6a7ddce0f0a6f915ee2e",
+      "hash": "158b18a623f01f366944993ef876c88b82ed890eca541a0d67658d1c8f70676f",
       "importNames": [
         {
           "form": "import",
@@ -21786,6 +22424,70 @@
       "path": "site/src/assets/logo.png"
     },
     {
+      "hash": "e40cec6485276c79c6a9423dcf45a51d1e2274b6b5a307c9e75445c3d7eb585b",
+      "importNames": [
+        {
+          "form": "import",
+          "line": 10,
+          "names": [
+            {
+              "name": "default"
+            }
+          ],
+          "purl": "pkg:npm/%40astrojs/starlight",
+          "specifier": "@astrojs/starlight/components/MarkdownContent.astro",
+          "typeOnly": false
+        },
+        {
+          "form": "import",
+          "line": 11,
+          "names": [
+            {
+              "name": "wrapAccessibleTablesHtml"
+            }
+          ],
+          "purl": "pkg:npm/%40mcptoolshop/site-theme",
+          "specifier": "@mcptoolshop/site-theme/accessible-tables",
+          "typeOnly": false
+        }
+      ],
+      "packages": [
+        {
+          "manifest": "site/package.json",
+          "purl": "pkg:npm/%40astrojs/starlight"
+        },
+        {
+          "manifest": "site/package.json",
+          "purl": "pkg:npm/%40mcptoolshop/site-theme"
+        }
+      ],
+      "path": "site/src/components/MarkdownContent.astro"
+    },
+    {
+      "hash": "162d4923bfef0a7becac195418ada3878b4865cd056379cae5b3e90323ff6d85",
+      "importNames": [
+        {
+          "form": "import",
+          "line": 11,
+          "names": [
+            {
+              "name": "default"
+            }
+          ],
+          "purl": "pkg:npm/%40astrojs/starlight",
+          "specifier": "@astrojs/starlight/components/Search.astro",
+          "typeOnly": false
+        }
+      ],
+      "packages": [
+        {
+          "manifest": "site/package.json",
+          "purl": "pkg:npm/%40astrojs/starlight"
+        }
+      ],
+      "path": "site/src/components/Search.astro"
+    },
+    {
       "constantOnly": true,
       "hash": "ee756dfba4122d2acc94a39b2555d9f200fff56a87a8c0b10f9cd01df26a8b62",
       "importNames": [
@@ -21849,6 +22551,10 @@
     {
       "hash": "ecf900830ee8f4b5d83be3dd87aa5808d764a4efa94e715da8adc5ba9965ce95",
       "path": "site/src/content/docs/handbook/usage.md"
+    },
+    {
+      "hash": "fc4b6213d414a9649901bf0f2e40b90ad89b14f1f8e95c5ac970094470286c75",
+      "path": "site/src/env.d.ts"
     },
     {
       "hash": "226bb91d698a4a64204e8489191ac16c3a8daa4002e386dea8a0c64283f15639",

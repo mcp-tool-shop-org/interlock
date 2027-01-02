@@ -34,12 +34,13 @@ def ladder_rows(
     gold_bytes: bytes,
     verdict_bytes: bytes,
     commit_sha: str | None = None,
+    gold_sha256: str | None = None,
 ) -> list[dict]:
     gold = {line["id"]: line for line in gold_lines}
     settings_src = manifest["settings"]
     device = device_for_ollama(settings_src["url"])
-    dataset = sha256_bytes(gold_bytes)
-    content = gold_bytes + b"\n" + verdict_bytes
+    dataset = gold_sha256 if gold_sha256 is not None else sha256_bytes(gold_bytes)
+    content_sha256 = sha256_bytes(gold_bytes + b"\n" + verdict_bytes)
     date = date_from_unix(manifest["started_at"])
     model = manifest["model"]
     rule, rule_source = quote_rule_of(manifest, verdicts)
@@ -82,7 +83,9 @@ def ladder_rows(
                 "date": date,
                 "repeats": 1,
                 "provisional": True,
-                "provenance": source_provenance(f"{source_dir}/verdicts.jsonl", commit_sha, content),
+                "provenance": source_provenance(
+                    f"{source_dir}/verdicts.jsonl", commit_sha, content_sha256=content_sha256
+                ),
                 "notes": note,
             }
             stamp_family(row)
