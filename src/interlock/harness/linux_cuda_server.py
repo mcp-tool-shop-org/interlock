@@ -622,7 +622,7 @@ def measure_linux_ollama_window(
         used_after, _ = _sample_during_cell(sample_vram_mib)
         peak_mib = max(peak_mib, used_after)
         size, size_vram = _query_ps_entry(server, model)
-    except BaseException as exc:
+    except Exception as exc:
         failure = classify_linux_error(exc, peak_mib=peak_mib)
         if load_rec is not None:
             failure.evidence = {**(failure.evidence or {}), "load_record": load_rec.to_dict()}
@@ -718,7 +718,7 @@ def measure_linux_ollama_batch(
             pass_tput = round(batch / (total_ns / 1_000_000_000.0), 3)
             slots.append({"phase": phase, "throughput": pass_tput, "latency_ms": pass_lat_ms})
         size, size_vram = _query_ps_entry(server, model)
-    except BaseException as exc:
+    except Exception as exc:
         raise classify_linux_error(exc, peak_mib=peak_mib) from exc
 
     repeat_slots = [s for s in slots if s["phase"] == "repeat"]

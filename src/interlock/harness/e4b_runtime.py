@@ -332,7 +332,7 @@ def _run_5090_companion(
         box["ok"] = False
         box["reason"] = "clock_not_steady"
         return
-    open_call = {"started_s": None, "ended_s": None, "result": None, "part": "decode"}
+    open_call: dict[str, Any] = {"started_s": None, "ended_s": None, "result": None, "part": "decode"}
     box["calls"].append(open_call)
     box["open"] = open_call
     first = True

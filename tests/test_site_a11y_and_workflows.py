@@ -46,6 +46,16 @@ def test_site_config_package_and_mobile_menu_escape_handler():
 
     astro_cfg = (SITE / "astro.config.mjs").read_text(encoding="utf-8")
     assert "alt: ''" in astro_cfg
+    assert "Search: './src/components/Search.astro'" in astro_cfg
+    assert "MarkdownContent: './src/components/MarkdownContent.astro'" in astro_cfg
+
+    search_astro = (SITE / "src" / "components" / "Search.astro").read_text(encoding="utf-8")
+    assert "site-search button[data-open-modal]" in search_astro
+    assert "shortcut.remove()" in search_astro
+    md_astro = (SITE / "src" / "components" / "MarkdownContent.astro").read_text(encoding="utf-8")
+    assert "wrapAccessibleTablesHtml" in md_astro
+    env_dts = (SITE / "src" / "env.d.ts").read_text(encoding="utf-8")
+    assert "@mcptoolshop/site-theme/accessible-tables" in env_dts
 
     index_astro = (SITE / "src" / "pages" / "index.astro").read_text(encoding="utf-8")
     assert "header details" in index_astro
@@ -116,6 +126,10 @@ def test_ci_workflow_isolates_codecov_and_audits_site():
     assert any(s.get("uses", "").startswith("codecov/codecov-action@") for s in codecov_job["steps"])
     assert text.index("\n  test-py314:\n") < text.index("\n  codecov:\n")
 
+    site_changes_runs = [s.get("run", "") for s in jobs["site-changes"]["steps"]]
+    assert any(".github/workflows/pages.yml" in r for r in site_changes_runs)
+    assert any("${BASE}...${HEAD_SHA}" in r for r in site_changes_runs)
+
     site_check = jobs["site-check"]
     assert site_check["needs"] == "site-changes"
     assert site_check["permissions"] == {"contents": "read"}
@@ -144,6 +158,11 @@ def test_pages_scorecard_and_release_workflow_hardening():
     )
     assert pages_node["with"]["cache"] == "npm"
     assert pages_node["with"]["cache-dependency-path"] == "site/package-lock.json"
+    pages_runs = [s.get("run", "") for s in pages["jobs"]["build"]["steps"]]
+    audit_idx = next(i for i, r in enumerate(pages_runs) if "npm audit --audit-level=moderate" in r)
+    check_idx = next(i for i, r in enumerate(pages_runs) if "npm run check" in r)
+    build_idx = next(i for i, r in enumerate(pages_runs) if "npm run build" in r)
+    assert audit_idx < check_idx < build_idx
 
     _, scorecard = _load_workflow("scorecard.yml")
     assert scorecard["permissions"] == {}

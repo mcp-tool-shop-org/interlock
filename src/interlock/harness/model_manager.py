@@ -368,7 +368,7 @@ class OllamaModelManager:
             if not self.still_loaded(model):
                 raise
             return last_status
-        except BaseException as exc:
+        except Exception as exc:
             failure = (
                 _failure_for(self.server, exc, None)
                 if "signal: killed" in str(exc).lower()

@@ -1,28 +1,26 @@
 # interlock: how it works
 
-Mapped at 2027-01-02 from commit e359c5e by Atlas 1.28.0.
+Mapped at 2027-01-02 from commit 1d9c2fb by Atlas 1.28.0.
 
 ## What this is
 
 interlock routes each job to a model, engine and device from a receipt-backed table. (written by a person)
 
-10 parts, mostly Python (148 files), CSS (2), TypeScript (2), Astro (1), JavaScript (1) and shell (1). Work enters through 5 doors; CI and Release each reach 3 parts, and CI is followed because a pull request goes through it. It publishes to PyPI. It deploys a site to GitHub Pages. People run interlock.
+10 parts, mostly Python (150 files), Astro (3), TypeScript (3), CSS (2), JavaScript (1) and shell (1). Work enters through 5 doors; CI and Release each reach 3 parts, and CI is followed because a pull request goes through it. It publishes to PyPI. It deploys a site to GitHub Pages. People run interlock.
 
-## What changed since 2026-12-29 (90ca471)
+## What changed since 2027-01-02 (e359c5e)
 
-- CI's push trigger now also names `site/**` and no longer names `site/astro.config.mjs`, `site/package-lock.json` and `site/package.json`.
-- CI now also runs site/astro.config.mjs and site/src/.
-- CI now also checks src/interlock/.
-- And 1 more change to a door.
-- .github/workflows/ci.yml is now read by .github/workflows/ci.yml.
-- src/interlock/ is now also read by verify.sh.
-- src/interlock/harness/e4b_probes.py is now read by pyproject.toml.
-- And 1 more new writer or reader of a place.
-- 19 files added and 56 changed content, across 6 parts.
+- .github/workflows/pages.yml is now read by .github/workflows/ci.yml and tests/test_site_a11y_and_workflows.py.
+- experiments/c2-generate/spec.yaml is now also read by tests/test_wave_g7_p2_remediation.py.
+- experiments/e1/spec.yaml is now also read by tests/test_wave_g7_p2_remediation.py.
+- site/src/components/MarkdownContent.astro is new and belongs to no part, so atlas check fails on it against the previous map.
+- site/src/components/Search.astro is new and belongs to no part, so atlas check fails on it against the previous map.
+- site/src/env.d.ts is new and belongs to no part, so atlas check fails on it against the previous map.
+- 5 files added and 23 changed content, across 4 parts.
 
 ## What comes in
 
-1. **CI.** On a pull request to main; on a push to main touching 12 paths; or by hand. Runs src/interlock/cli.py, tests/fuzz_receipts.py, tests/test_desktop_names.py and 71 more; checks src/interlock/.
+1. **CI.** On a pull request to main; on a push to main touching 12 paths; or by hand. Runs src/interlock/cli.py, tests/fuzz_receipts.py, tests/test_desktop_names.py and 73 more; checks src/interlock/.
 2. **Release.** When a tag matching `v*` is pushed; or by hand. Runs tests/; checks src/interlock/.
 3. **Deploy site to GitHub Pages.** On a push to main touching 2 paths; or by hand. Runs site/astro.config.mjs and site/src/.
 4. **OpenSSF Scorecard.** On a `branch_protection_rule` event; on a schedule (`43 15 * * 1`), Monday at 15:43 UTC; or by hand. Runs no file this map can see.
@@ -58,15 +56,15 @@ CI writes nothing this map can see.
 
 - **site/src/site-config.ts** and **src/interlock/__init__.py** changed together in 17 of 22 commits.
 - **src/switchyard/adapters/openvino.py** and **tests/test_openvino_adapter.py** changed together in 17 of 25 commits.
-- **src/interlock/harness/fill.py** and **tests/test_fill_card_live.py** changed together in 9 of 16 commits, and the tests part imports the src part.
-- **tests/fake_ollama.py** and **tests/test_packaging.py** changed together in 5 of 9 commits, inside the tests part.
+- **src/interlock/harness/e5.py** and **tests/test_e5_preflight.py** changed together in 4 of 6 commits, and the tests part imports the src part.
+- **src/interlock/importers/remote.py** and **src/interlock/router/policy.py** changed together in 6 of 11 commits, inside the src part.
 - **src/switchyard/harness/receipts.py** and **src/switchyard/receipt.py** changed together in 7 of 13 commits.
 
-2 files changed together with their own tests, as expected.
+1 file changed together with its own test, as expected.
 
 Confidence is low: fewer than 25 source files reach 10 revisions in the window.
 
-Window: 180 days; a pair counts from 3 shared commits, since 18 source files reach 10 revisions; the floor rises to 10 when 25 do.
+Window: 180 days; a pair counts from 3 shared commits, since 19 source files reach 10 revisions; the floor rises to 10 when 25 do.
 
 ## What no test touches
 
@@ -96,15 +94,15 @@ People write .github/, docs/ and the repository root. The data in assets/, exper
 
 Read those in order to follow one pull request end to end.
 
-Beside the path, src/interlock/receipt.py also calls src/interlock/families.py.
+Beside the path, src/interlock/receipt.py also calls src/interlock/receipt_fast.py and src/interlock/families.py.
 
 ## What this map cannot see
 
 - 1 import site names a declared dependency that shares its name with a local module (openvino); it is read as the dependency, which is not in this repository.
 - 6 writes and 6 reads use paths built at run time and are not named here.
-- 16 writes and 55 reads go to a path their caller passes, not to this repository.
+- 16 writes and 54 reads go to a path their caller passes, not to this repository.
 - 7 reads go to the directory the command is run in (experiments/, interlock.toml, pyproject.toml and 2 more places), not to this repository.
-- 18 files belong to no part: site/astro.config.mjs, site/package-lock.json, site/package.json and 15 more.
+- 21 files belong to no part: site/astro.config.mjs, site/package-lock.json, site/package.json and 18 more.
 - Statistics confidence is low: fewer than 25 source files reach 10 revisions in the window.
 
 Regenerate with `npx --yes @dogfood-lab/atlas map`.

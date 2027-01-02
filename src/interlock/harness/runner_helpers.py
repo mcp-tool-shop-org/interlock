@@ -783,12 +783,19 @@ def _debug_only(tracer, rows: list[dict]) -> None:
 
 def _unload(adapters: dict, arms: dict) -> None:
     seen = set()
+    first_error: Exception | None = None
     for arm in arms.values():
         key = (arm["engine"], arm["model"], arm["device"])
         if key in seen:
             continue
         seen.add(key)
-        adapters[arm["engine"]].unload(arm["model"], arm["device"])
+        try:
+            adapters[arm["engine"]].unload(arm["model"], arm["device"])
+        except Exception as exc:
+            if first_error is None:
+                first_error = exc
+    if first_error is not None:
+        raise first_error
 
 
 def _guard_flags(spec: dict, grant: str | None, npu_session: str | None, cpu_window: str | None) -> None:

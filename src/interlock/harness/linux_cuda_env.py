@@ -11,6 +11,7 @@ import re
 import socket
 import subprocess
 import sys
+import threading
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -298,8 +299,30 @@ def probe_nvml(*, nvml: Any, pool: str = "us-central1-a", index: int = 0) -> Lin
 
 
 def _default_nvidia_smi_runner(argv: list[str]) -> str:
-    proc = subprocess.run(argv, check=True, capture_output=True, text=True)  # noqa: S603
+    timeout_s = float(_lc_attr("NVIDIA_SMI_TIMEOUT_S", NVIDIA_SMI_TIMEOUT_S))
+    proc = subprocess.run(argv, check=True, capture_output=True, text=True, timeout=timeout_s)  # noqa: S603
     return proc.stdout
+
+
+def _probe_with_timeout(call: Callable[[], LinuxGpuReading], timeout_s: float) -> LinuxGpuReading:
+    """Run a GPU probe on a daemon thread so a hung driver/NVML call cannot stall the run forever."""
+
+    outcome: dict[str, Any] = {}
+
+    def _worker() -> None:
+        try:
+            outcome["value"] = call()
+        except BaseException as exc:  # noqa: BLE001
+            outcome["error"] = exc
+
+    thread = threading.Thread(target=_worker, name="interlock-gpu-probe", daemon=True)
+    thread.start()
+    thread.join(timeout_s)
+    if thread.is_alive():
+        raise LinuxCudaError(f"GPU probe timed out after {timeout_s:g}s")
+    if "error" in outcome:
+        raise outcome["error"]
+    return outcome["value"]
 
 
 def probe_linux_gpu(
@@ -311,13 +334,14 @@ def probe_linux_gpu(
     """Probe the active Linux CUDA GPU via NVML or ``nvidia-smi`` and return ``(identity, sample_fn)``."""
 
     resolved_pool = pool or "us-central1-a"
+    probe_timeout_s = float(_lc_attr("NVIDIA_SMI_TIMEOUT_S", NVIDIA_SMI_TIMEOUT_S))
 
     def tagged(sampler: Callable[[], tuple[int, int]], kind: str) -> Callable[[], tuple[int, int]]:
         sampler.sampler_kind = kind  # type: ignore[attr-defined]
         return sampler
 
     if nvml_module is not None:
-        reading = probe_nvml(nvml=nvml_module, pool=resolved_pool)
+        reading = _probe_with_timeout(lambda: probe_nvml(nvml=nvml_module, pool=resolved_pool), probe_timeout_s)
         return reading.to_remote_identity(), tagged(
             lambda: (
                 probe_nvml(nvml=nvml_module, pool=resolved_pool).used_mib,
@@ -328,7 +352,7 @@ def probe_linux_gpu(
     try:
         import pynvml
 
-        reading = probe_nvml(nvml=pynvml, pool=resolved_pool)
+        reading = _probe_with_timeout(lambda: probe_nvml(nvml=pynvml, pool=resolved_pool), probe_timeout_s)
         return reading.to_remote_identity(), tagged(
             lambda: (
                 probe_nvml(nvml=pynvml, pool=resolved_pool).used_mib,

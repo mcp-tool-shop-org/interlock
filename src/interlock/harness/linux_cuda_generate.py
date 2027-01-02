@@ -233,7 +233,7 @@ def _prepare_cell_server_and_load(
             if parallel_restarted and hasattr(active_manager, "forget") and not active_manager.still_loaded(model):
                 active_manager.forget(model)
             load_rec = active_manager.ensure_loaded(model, eff_quant, num_ctx, size_bytes=eff_size_bytes)
-        except BaseException as exc:
+        except Exception as exc:
             _note_host_ram_load(host_ram, server, cell=f"p{prompt_tokens} c{concurrency}", num_ctx=num_ctx, slots=slots)
             raise _failure_for(server, exc, peak_mib, calibration_budget) from exc
     return peak_mib, epoch, load_rec
@@ -403,7 +403,7 @@ def _measure_generate_cell(
     _phase(f"{cell}: calibrating (num_ctx {num_ctx}, {concurrency} slot(s))")
     try:
         words, evaluated, verify_s = _calibrate_ladder_prompt(server, model, prompt_tokens, num_ctx, nonce, concurrency)
-    except BaseException as exc:
+    except Exception as exc:
         _note_host_ram_load(host_ram, server, cell=f"p{prompt_tokens} c{concurrency}", num_ctx=num_ctx, slots=slots)
         raise _failure_for(server, exc, peak_mib, calibration_budget) from exc
     _note_host_ram_load(host_ram, server, cell=f"p{prompt_tokens} c{concurrency}", num_ctx=num_ctx, slots=slots)
@@ -461,7 +461,7 @@ def _measure_generate_cell(
             per_request.extend(rates)
         size, size_vram = _query_ps_entry(server, model)
         _phase(f"{cell}: end, measured")
-    except BaseException as exc:
+    except Exception as exc:
         failure = _failure_for(server, exc, peak_mib, budget)
         if failure.failure_class == "timeout":
             failure.reason = (

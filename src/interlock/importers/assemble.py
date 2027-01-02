@@ -81,16 +81,20 @@ def import_receipts(
     skipped: list[str] = []
     rows.extend(_calibration(rnd, rnd_pin))
     rows.extend(_ladder(rnd, rnd_pin))
-    for path in _PROBES:
-        document = _json(show(rnd, rnd_pin, path))
-        probe, skipped_here = probe_rows(
-            document,
-            source_path=path,
-            commit_sha=rnd_pin,
-            file_date="2026-10-09",
-        )
-        rows.extend(probe)
-        skipped.extend(skipped_here)
+    if _PROBES:
+        probe_blobs = _show_many(rnd, rnd_pin, _PROBES)
+        for path in _PROBES:
+            raw_probe = probe_blobs[path]
+            assert raw_probe is not None  # noqa: S101
+            document = _json(raw_probe)
+            probe, skipped_here = probe_rows(
+                document,
+                source_path=path,
+                commit_sha=rnd_pin,
+                file_date="2026-10-09",
+            )
+            rows.extend(probe)
+            skipped.extend(skipped_here)
     rows.extend(_nli(npu, npu_pin))
     rows.extend(_aspire_b(aspire, aspire_pin))
     if offers_path is not None:
@@ -172,8 +176,58 @@ def show(repo: Path, pin: str, path: str) -> bytes:
         raise ImportError_(f"missing {pin[:12]}:{path}") from exc
 
 
+def _parse_batch_stream(
+    raw: bytes, pin: str, paths: Sequence[str], *, allow_missing: bool
+) -> dict[str, bytes | None]:
+    out: dict[str, bytes | None] = {}
+    pos = 0
+    total = len(raw)
+    for path in paths:
+        nl = raw.find(b"\n", pos)
+        if nl < 0:
+            raise ImportError_(f"truncated git cat-file --batch output for {pin[:12]}:{path}")
+        header = raw[pos:nl].decode("utf-8", errors="replace")
+        pos = nl + 1
+        if header.endswith(" missing"):
+            if allow_missing:
+                out[path] = None
+                continue
+            raise ImportError_(f"missing {pin[:12]}:{path}")
+        parts = header.rsplit(" ", 2)
+        if len(parts) != 3 or parts[1] != "blob" or not parts[2].isdigit():
+            raise ImportError_(f"unexpected git object for {pin[:12]}:{path}: {header}")
+        size = int(parts[2])
+        end = pos + size
+        if end > total:
+            raise ImportError_(f"truncated git blob for {pin[:12]}:{path}")
+        out[path] = raw[pos:end]
+        pos = end + 1 if end < total and raw[end : end + 1] == b"\n" else end
+    return out
+
+
+def _show_many(
+    repo: Path, pin: str, paths: Sequence[str], *, allow_missing: bool = False
+) -> dict[str, bytes | None]:
+    """Read multiple pinned blobs from ``repo`` in a single ``git cat-file --batch`` call."""
+
+    if not paths:
+        return {}
+    unique = list(dict.fromkeys(paths))
+    queries = "".join(f"{pin}:{path}\n" for path in unique).encode("utf-8")
+    try:
+        completed = subprocess.run(
+            ["git", "-C", str(repo), "cat-file", "--batch"],
+            input=queries,
+            capture_output=True,
+            check=True,
+        )
+    except subprocess.CalledProcessError as exc:
+        detail = exc.stderr.decode("utf-8", errors="replace").strip()
+        raise ImportError_(detail or f"git cat-file --batch failed in {repo.as_posix()}") from exc
+    return _parse_batch_stream(completed.stdout, pin, unique, allow_missing=allow_missing)
+
+
 def _calibration(rnd: Path, pin: str) -> list[dict]:
-    tiers = _json(show(rnd, pin, _TIERS))
     listing = _git(rnd, "ls-tree", "--name-only", pin, f"{_CHAIN}/").decode("utf-8")
     runs = sorted(
         line.rstrip("/")
@@ -182,16 +236,24 @@ def _calibration(rnd: Path, pin: str) -> list[dict]:
     )
     if len(runs) != 12:
         raise ImportError_(f"expected 12 calibration runs at the pin, found {len(runs)}")
+    wanted = [_TIERS]
+    for run in runs:
+        wanted.extend((f"{run}/manifest.json", f"{run}/metrics.json", f"{run}/verdicts.jsonl"))
+    blobs = _show_many(rnd, pin, wanted)
+    tiers_raw = blobs[_TIERS]
+    assert tiers_raw is not None  # noqa: S101
+    tiers = _json(tiers_raw)
     rows: list[dict] = []
     for run in runs:
-        manifest = _json(show(rnd, pin, f"{run}/manifest.json"))
-        metrics = _json(show(rnd, pin, f"{run}/metrics.json"))
-        verdicts = _jsonl(show(rnd, pin, f"{run}/verdicts.jsonl"))
+        manifest_raw = blobs[f"{run}/manifest.json"]
+        metrics_raw = blobs[f"{run}/metrics.json"]
+        verdicts_raw = blobs[f"{run}/verdicts.jsonl"]
+        assert manifest_raw is not None and metrics_raw is not None and verdicts_raw is not None  # noqa: S101
         rows.extend(
             calibration_rows(
-                manifest,
-                metrics,
-                verdicts,
+                _json(manifest_raw),
+                _json(metrics_raw),
+                _jsonl(verdicts_raw),
                 tiers,
                 source_dir=run,
                 commit_sha=pin,
@@ -201,18 +263,25 @@ def _calibration(rnd: Path, pin: str) -> list[dict]:
 
 
 def _ladder(rnd: Path, pin: str) -> list[dict]:
-    gold_bytes = show(rnd, pin, _GOLD)
+    wanted = [_GOLD]
+    for name in LADDER_RUNS:
+        base = f"{_LADDER}/{name}"
+        wanted.extend((f"{base}/manifest.json", f"{base}/verdicts.jsonl"))
+    blobs = _show_many(rnd, pin, wanted, allow_missing=True)
+    gold_bytes = blobs[_GOLD]
+    if gold_bytes is None:
+        raise ImportError_(f"missing {pin[:12]}:{_GOLD}")
+    gold_sha256 = sha256_bytes(gold_bytes)
     gold_lines = _jsonl(gold_bytes)
     rows: list[dict] = []
     for name in LADDER_RUNS:
         base = f"{_LADDER}/{name}"
-        try:
-            manifest_bytes = show(rnd, pin, f"{base}/manifest.json")
-            verdict_bytes = show(rnd, pin, f"{base}/verdicts.jsonl")
-        except ImportError_ as exc:
-            raise ImportError_(f"missing ladder run {base}") from exc
+        manifest_bytes = blobs[f"{base}/manifest.json"]
+        verdict_bytes = blobs[f"{base}/verdicts.jsonl"]
+        if manifest_bytes is None or verdict_bytes is None:
+            raise ImportError_(f"missing ladder run {base}")
         manifest = _json(manifest_bytes)
-        _check_gold(manifest, gold_bytes, name)
+        _check_gold(manifest, gold_bytes, name, gold_sha256=gold_sha256)
         rows.extend(
             ladder_rows(
                 gold_lines,
@@ -222,23 +291,26 @@ def _ladder(rnd: Path, pin: str) -> list[dict]:
                 gold_bytes=gold_bytes,
                 verdict_bytes=verdict_bytes,
                 commit_sha=pin,
+                gold_sha256=gold_sha256,
             )
         )
     return rows
 
 
-def _check_gold(manifest: dict, gold_bytes: bytes, name: str) -> None:
+def _check_gold(manifest: dict, gold_bytes: bytes, name: str, *, gold_sha256: str | None = None) -> None:
     wanted = [item["sha256"] for item in manifest.get("gold", []) if item.get("file") == "ladder.jsonl"]
-    digest = sha256_bytes(gold_bytes)
+    digest = gold_sha256 if gold_sha256 is not None else sha256_bytes(gold_bytes)
     if wanted != [digest]:
         raise ImportError_(f"{name} gold sha does not match ladder.jsonl at the rnd pin")
 
 
 def _aspire_b(repo: Path, pin: str) -> list[dict]:
-    readout = show(repo, pin, _B_READOUT)
-    manifest = show(repo, pin, _B_MANIFEST)
-    verdicts = show(repo, pin, _B_VERDICTS)
-    selection = show(repo, pin, _B_SELECTION)
+    blobs = _show_many(repo, pin, (_B_READOUT, _B_MANIFEST, _B_VERDICTS, _B_SELECTION))
+    readout = blobs[_B_READOUT]
+    manifest = blobs[_B_MANIFEST]
+    verdicts = blobs[_B_VERDICTS]
+    selection = blobs[_B_SELECTION]
+    assert readout is not None and manifest is not None and verdicts is not None and selection is not None  # noqa: S101
     return b_rows(
         readout=readout,
         manifest=manifest,
@@ -272,8 +344,12 @@ def _written_date(selection: bytes) -> str:
 
 
 def _nli(npu: Path, pin: str) -> list[dict]:
-    prereg = show(npu, pin, _PREREG).decode("utf-8")
-    document = _json(show(npu, pin, _NLI))
+    blobs = _show_many(npu, pin, (_PREREG, _NLI))
+    prereg_raw = blobs[_PREREG]
+    nli_raw = blobs[_NLI]
+    assert prereg_raw is not None and nli_raw is not None  # noqa: S101
+    prereg = prereg_raw.decode("utf-8")
+    document = _json(nli_raw)
     return nli_rows(
         document,
         source_path=_NLI,

@@ -585,7 +585,7 @@ def test_a_different_cuda_library_sha_stops_the_run():
     supervisor = _supervisor(world)
     with pytest.raises(SupervisorStop, match="CUDA library sha"):
         supervisor.after_failure(URL_5090, model="qwen3:8b", kind="transport")
-    assert world.stopped == [10]
+    assert world.stopped == [10, 100]
     assert len(world.spawned) == 1
     assert len(supervisor.restarts) == 1
     assert supervisor.restarts[0].note and "CUDA library sha" in supervisor.restarts[0].note
@@ -692,7 +692,7 @@ def test_an_old_backend_line_before_the_offset_is_ignored(tmp_path: Path):
     )
     with pytest.raises(SupervisorStop, match="cuda_v12"):
         _supervisor(different).after_failure(URL_5090, model="qwen3:8b", kind="transport")
-    assert different.stopped == [10]
+    assert different.stopped == [10, 100]
 
 
 def test_an_unreadable_log_size_does_not_read_the_old_log(monkeypatch):
@@ -710,14 +710,14 @@ def test_an_unreadable_log_size_does_not_read_the_old_log(monkeypatch):
     supervisor = _supervisor(raised)
     with pytest.raises(SupervisorStop, match="log size"):
         supervisor.after_failure(URL_5090, model="qwen3:8b", kind="transport")
-    assert raised.stopped == [10]
+    assert raised.stopped == [10, 100]
     assert len(raised.spawned) == 1
     assert supervisor.restarts[0].note and "log size" in supervisor.restarts[0].note
 
     negative = restart_with(lambda _path: -1)
     with pytest.raises(SupervisorStop, match="log size"):
         _supervisor(negative).after_failure(URL_5090, model="qwen3:8b", kind="transport")
-    assert negative.stopped == [10]
+    assert negative.stopped == [10, 100]
 
     monkeypatch.setattr(Path, "stat", lambda *_args, **_kwargs: (_ for _ in ()).throw(PermissionError("denied")))
     with pytest.raises(PermissionError):
@@ -793,7 +793,7 @@ def test_a_full_set_compare_after_a_restart_stops_the_run_when_the_set_mismatche
         _supervisor(world).after_failure(URL_5090, model="qwen3:8b", kind="transport")
     assert "changed across the restart" in str(caught.value)
     assert "flash_attention" not in str(caught.value)
-    assert world.stopped == [10]
+    assert world.stopped == [10, 100]
 
 
 def test_the_first_step_after_a_restart_stays_out_of_the_warm_percentiles(tmp_path: Path):
@@ -910,7 +910,7 @@ def test_a_version_or_backend_mismatch_after_restart_stops_the_run(tmp_path: Pat
     moved.line_after_spawn = "load_backend: loaded CUDA backend from cuda_v12"
     with pytest.raises(SupervisorStop, match="backend line"):
         _supervisor(moved).after_failure(URL_5090, model="qwen3:8b", kind="transport")
-    assert moved.stopped == [10]
+    assert moved.stopped == [10, 100]
 
     script = Script([AdapterError("connection refused")])
     harness = World()

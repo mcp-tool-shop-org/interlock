@@ -115,7 +115,7 @@
       "confidence": "low",
       "highWater": null,
       "name": "scripts",
-      "qualifyingSourceCommits": 4,
+      "qualifyingSourceCommits": 5,
       "rebaseline": null
     },
     {
@@ -130,12 +130,12 @@
           "scripts"
         ]
       },
-      "cohesion": 0.176353,
+      "cohesion": 0.509547,
       "cohesionDropped": false,
       "confidence": "full",
       "highWater": null,
       "name": "src",
-      "qualifyingSourceCommits": 55,
+      "qualifyingSourceCommits": 56,
       "rebaseline": null
     },
     {
@@ -164,12 +164,12 @@
         "importsAndCoChanges": [],
         "importsOnly": []
       },
-      "cohesion": 0.166159,
+      "cohesion": 0.171143,
       "cohesionDropped": false,
       "confidence": "full",
       "highWater": null,
       "name": "tests",
-      "qualifyingSourceCommits": 106,
+      "qualifyingSourceCommits": 107,
       "rebaseline": null
     }
   ],
@@ -377,8 +377,8 @@
         "path": "assets/logo/switchyard_64.png"
       },
       {
-        "commits": 56,
-        "lines": 1106,
+        "commits": 57,
+        "lines": 1158,
         "path": "atlas/README.md"
       },
       {
@@ -387,18 +387,18 @@
         "path": "atlas/boundaries.yaml"
       },
       {
-        "commits": 56,
-        "lines": 3765,
+        "commits": 57,
+        "lines": 3903,
         "path": "atlas/page.json"
       },
       {
-        "commits": 56,
-        "lines": 16520,
+        "commits": 57,
+        "lines": 16976,
         "path": "atlas/statistics.json"
       },
       {
-        "commits": 56,
-        "lines": 57967,
+        "commits": 57,
+        "lines": 76376,
         "path": "atlas/structure.json"
       },
       {
@@ -852,8 +852,8 @@
         "path": "interlock}/tasks.py"
       },
       {
-        "commits": 41,
-        "lines": 289,
+        "commits": 42,
+        "lines": 298,
         "path": "pyproject.toml"
       },
       {
@@ -1267,8 +1267,8 @@
         "path": "scripts/record_ollama_fixtures.py"
       },
       {
-        "commits": 2,
-        "lines": 571,
+        "commits": 3,
+        "lines": 680,
         "path": "scripts/relay_s1.py"
       },
       {
@@ -1382,13 +1382,18 @@
         "path": "src/interlock/adapters/ollama_cases.py"
       },
       {
-        "commits": 6,
-        "lines": 596,
+        "commits": 7,
+        "lines": 1704,
         "path": "src/interlock/adapters/openvino.py"
       },
       {
         "commits": 1,
-        "lines": 30,
+        "lines": 434,
+        "path": "src/interlock/adapters/openvino_helpers.py"
+      },
+      {
+        "commits": 2,
+        "lines": 357,
         "path": "src/interlock/adapters/record_fixtures.py"
       },
       {
@@ -1422,9 +1427,29 @@
         "path": "src/interlock/harness/count_budget.py"
       },
       {
-        "commits": 6,
-        "lines": 830,
+        "commits": 7,
+        "lines": 3660,
         "path": "src/interlock/harness/e4b.py"
+      },
+      {
+        "commits": 1,
+        "lines": 433,
+        "path": "src/interlock/harness/e4b_pilot.py"
+      },
+      {
+        "commits": 1,
+        "lines": 745,
+        "path": "src/interlock/harness/e4b_probes.py"
+      },
+      {
+        "commits": 1,
+        "lines": 793,
+        "path": "src/interlock/harness/e4b_runtime.py"
+      },
+      {
+        "commits": 1,
+        "lines": 529,
+        "path": "src/interlock/harness/e4b_schedule.py"
       },
       {
         "commits": 1,
@@ -1432,8 +1457,8 @@
         "path": "src/interlock/harness/e4b_stats.py"
       },
       {
-        "commits": 5,
-        "lines": 409,
+        "commits": 6,
+        "lines": 743,
         "path": "src/interlock/harness/e5.py"
       },
       {
@@ -1442,19 +1467,69 @@
         "path": "src/interlock/harness/environment.py"
       },
       {
-        "commits": 11,
-        "lines": 1302,
+        "commits": 12,
+        "lines": 4224,
         "path": "src/interlock/harness/fill.py"
       },
       {
-        "commits": 2,
-        "lines": 10,
+        "commits": 1,
+        "lines": 802,
+        "path": "src/interlock/harness/fill_measure.py"
+      },
+      {
+        "commits": 1,
+        "lines": 790,
+        "path": "src/interlock/harness/fill_preflight.py"
+      },
+      {
+        "commits": 1,
+        "lines": 626,
+        "path": "src/interlock/harness/fill_rows.py"
+      },
+      {
+        "commits": 1,
+        "lines": 857,
+        "path": "src/interlock/harness/interleaved_session.py"
+      },
+      {
+        "commits": 3,
+        "lines": 60,
         "path": "src/interlock/harness/lifecycle.py"
       },
       {
-        "commits": 16,
-        "lines": 5674,
+        "commits": 17,
+        "lines": 9799,
         "path": "src/interlock/harness/linux_cuda.py"
+      },
+      {
+        "commits": 1,
+        "lines": 222,
+        "path": "src/interlock/harness/linux_cuda_calibrate.py"
+      },
+      {
+        "commits": 1,
+        "lines": 663,
+        "path": "src/interlock/harness/linux_cuda_env.py"
+      },
+      {
+        "commits": 1,
+        "lines": 867,
+        "path": "src/interlock/harness/linux_cuda_generate.py"
+      },
+      {
+        "commits": 1,
+        "lines": 935,
+        "path": "src/interlock/harness/linux_cuda_rows.py"
+      },
+      {
+        "commits": 1,
+        "lines": 736,
+        "path": "src/interlock/harness/linux_cuda_server.py"
+      },
+      {
+        "commits": 1,
+        "lines": 448,
+        "path": "src/interlock/harness/linux_cuda_sources.py"
       },
       {
         "commits": 2,
@@ -1462,8 +1537,8 @@
         "path": "src/interlock/harness/marker.py"
       },
       {
-        "commits": 2,
-        "lines": 506,
+        "commits": 3,
+        "lines": 809,
         "path": "src/interlock/harness/model_manager.py"
       },
       {
@@ -1477,13 +1552,23 @@
         "path": "src/interlock/harness/receipts.py"
       },
       {
-        "commits": 18,
-        "lines": 727,
+        "commits": 19,
+        "lines": 3541,
         "path": "src/interlock/harness/runner.py"
       },
       {
-        "commits": 9,
-        "lines": 250,
+        "commits": 1,
+        "lines": 343,
+        "path": "src/interlock/harness/runner_dry.py"
+      },
+      {
+        "commits": 1,
+        "lines": 899,
+        "path": "src/interlock/harness/runner_helpers.py"
+      },
+      {
+        "commits": 10,
+        "lines": 671,
         "path": "src/interlock/harness/spec.py"
       },
       {
@@ -1528,6 +1613,11 @@
       },
       {
         "commits": 1,
+        "lines": 92,
+        "path": "src/interlock/importers/gaps.py"
+      },
+      {
+        "commits": 1,
         "lines": 2,
         "path": "src/interlock/importers/ladder.py"
       },
@@ -1552,8 +1642,8 @@
         "path": "src/interlock/importers/probe.py"
       },
       {
-        "commits": 6,
-        "lines": 352,
+        "commits": 7,
+        "lines": 576,
         "path": "src/interlock/importers/remote.py"
       },
       {
@@ -1567,8 +1657,13 @@
         "path": "src/interlock/model_manager.py"
       },
       {
-        "commits": 4,
-        "lines": 263,
+        "commits": 1,
+        "lines": 928,
+        "path": "src/interlock/ollama_probe.py"
+      },
+      {
+        "commits": 5,
+        "lines": 1675,
         "path": "src/interlock/ollama_supervisor.py"
       },
       {
@@ -1577,8 +1672,8 @@
         "path": "src/interlock/paths.py"
       },
       {
-        "commits": 10,
-        "lines": 546,
+        "commits": 11,
+        "lines": 689,
         "path": "src/interlock/receipt.py"
       },
       {
@@ -1587,8 +1682,13 @@
         "path": "src/interlock/relay_sink.py"
       },
       {
-        "commits": 10,
-        "lines": 375,
+        "commits": 1,
+        "lines": 437,
+        "path": "src/interlock/router/bounds.py"
+      },
+      {
+        "commits": 11,
+        "lines": 1184,
         "path": "src/interlock/router/policy.py"
       },
       {
@@ -2267,8 +2367,8 @@
         "path": "tests/test_openvino_adapter.py"
       },
       {
-        "commits": 8,
-        "lines": 384,
+        "commits": 9,
+        "lines": 386,
         "path": "tests/test_packaging.py"
       },
       {
@@ -2402,9 +2502,9 @@
     "level": "low",
     "reason": "fewer than 25 source files reach 10 revisions in the window"
   },
-  "generatedAt": "2027-01-02T03:53:51.608Z",
+  "generatedAt": "2027-01-02T04:47:39.007Z",
   "generatedFrom": {
-    "commit": "e359c5ebd1d5b7bbd7901f9781ef4f4ce81c594f"
+    "commit": "1d9c2fb64b9931ab1e8740368231a6f623f4eafb"
   },
   "packageImports": {
     "filesWithLeftOutImports": 0,
@@ -2628,51 +2728,44 @@
     {
       "a": "atlas/README.md",
       "b": "atlas/page.json",
-      "either": 52,
-      "shared": 52,
+      "either": 53,
+      "shared": 53,
       "strength": 1
     },
     {
       "a": "atlas/README.md",
       "b": "atlas/statistics.json",
-      "either": 52,
-      "shared": 52,
+      "either": 53,
+      "shared": 53,
       "strength": 1
     },
     {
       "a": "atlas/README.md",
       "b": "atlas/structure.json",
-      "either": 52,
-      "shared": 52,
+      "either": 53,
+      "shared": 53,
       "strength": 1
     },
     {
       "a": "atlas/page.json",
       "b": "atlas/statistics.json",
-      "either": 52,
-      "shared": 52,
+      "either": 53,
+      "shared": 53,
       "strength": 1
     },
     {
       "a": "atlas/page.json",
       "b": "atlas/structure.json",
-      "either": 52,
-      "shared": 52,
+      "either": 53,
+      "shared": 53,
       "strength": 1
     },
     {
       "a": "atlas/statistics.json",
       "b": "atlas/structure.json",
-      "either": 52,
-      "shared": 52,
+      "either": 53,
+      "shared": 53,
       "strength": 1
-    },
-    {
-      "a": "experiments/e5-smoke/spec.yaml",
-      "b": "src/interlock/harness/fill.py",
-      "either": 10,
-      "shared": 5,
-      "strength": 0.5
     },
     {
       "a": "experiments/e5-smoke/spec.yaml",
@@ -2691,9 +2784,9 @@
     {
       "a": "pyproject.toml",
       "b": "uv.lock",
-      "either": 40,
+      "either": 41,
       "shared": 31,
-      "strength": 0.775
+      "strength": 0.756098
     },
     {
       "a": "site/package-lock.json",
@@ -2731,60 +2824,53 @@
       "strength": 0.5
     },
     {
-      "a": "src/interlock/harness/fill.py",
+      "a": "src/interlock/harness/e5.py",
       "b": "tests/test_e5_preflight.py",
-      "either": 10,
-      "shared": 5,
-      "strength": 0.5
+      "either": 6,
+      "shared": 4,
+      "strength": 0.666667
     },
     {
       "a": "src/interlock/harness/fill.py",
       "b": "tests/test_fill_card_live.py",
-      "either": 16,
+      "either": 17,
       "shared": 9,
-      "strength": 0.5625
+      "strength": 0.529412
     },
     {
       "a": "src/interlock/harness/linux_cuda.py",
-      "b": "tests/test_linux_cuda.py",
-      "either": 16,
-      "shared": 8,
+      "b": "src/interlock/router/policy.py",
+      "either": 18,
+      "shared": 9,
+      "strength": 0.5
+    },
+    {
+      "a": "src/interlock/importers/remote.py",
+      "b": "src/interlock/receipt.py",
+      "either": 12,
+      "shared": 6,
       "strength": 0.5
     },
     {
       "a": "src/interlock/importers/remote.py",
       "b": "src/interlock/router/policy.py",
-      "either": 10,
-      "shared": 5,
-      "strength": 0.5
-    },
-    {
-      "a": "src/interlock/importers/remote.py",
-      "b": "src/interlock/schema/route-decision.v1.json",
-      "either": 8,
-      "shared": 4,
-      "strength": 0.5
-    },
-    {
-      "a": "src/interlock/importers/remote.py",
-      "b": "src/interlock/schema/routing-row.schema.json",
-      "either": 8,
-      "shared": 4,
-      "strength": 0.5
-    },
-    {
-      "a": "src/interlock/router/policy.py",
-      "b": "src/interlock/schema/route-decision.v1.json",
-      "either": 9,
+      "either": 11,
       "shared": 6,
-      "strength": 0.666667
+      "strength": 0.545455
+    },
+    {
+      "a": "src/interlock/receipt.py",
+      "b": "src/interlock/router/policy.py",
+      "either": 14,
+      "shared": 7,
+      "strength": 0.5
     },
     {
       "a": "src/interlock/router/policy.py",
-      "b": "src/interlock/schema/routing-row.schema.json",
+      "b": "src/interlock/schema/route-decision.v1.json",
       "either": 10,
-      "shared": 5,
-      "strength": 0.5
+      "shared": 6,
+      "strength": 0.6
     },
     {
       "a": "src/interlock/schema/route-decision.v1.json",
@@ -2852,9 +2938,9 @@
     {
       "a": "tests/fake_ollama.py",
       "b": "tests/test_packaging.py",
-      "either": 9,
+      "either": 10,
       "shared": 5,
-      "strength": 0.555556
+      "strength": 0.5
     }
   ],
   "parameters": {
@@ -2867,16 +2953,16 @@
     "floor": "fallen",
     "floorHeld": false,
     "floorTrigger": "revision-depth",
-    "headDate": "2026-12-29T21:03:59-05:00",
-    "inScopeFiles": 348,
+    "headDate": "2027-01-01T23:02:30-05:00",
+    "inScopeFiles": 353,
     "pinnedStart": null,
     "priorFloor": "fallen",
-    "qualifyingCommits": 177,
+    "qualifyingCommits": 178,
     "qualifyingMinimum": 30,
     "revisions": 5,
     "shared": 10,
     "sharedFloorUsed": 3,
-    "since": "2026-07-03T02:03:59.000Z",
+    "since": "2026-07-06T04:02:30.000Z",
     "sourceExtensions": [
       ".js",
       ".mjs",
@@ -2892,7 +2978,7 @@
     ],
     "sourceFileReach": 20,
     "sourceFileRise": 25,
-    "sourceFilesReachingStrongFloor": 18,
+    "sourceFilesReachingStrongFloor": 19,
     "strength": 0.5,
     "windowDays": 180
   },

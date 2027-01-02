@@ -133,10 +133,18 @@ def point_metric(name: str, value: float | None, n: int, dataset_hash: str) -> d
     }
 
 
-def source_provenance(path: str, commit_sha: str | None, content: bytes | None = None) -> dict:
+def source_provenance(
+    path: str,
+    commit_sha: str | None,
+    content: bytes | None = None,
+    *,
+    content_sha256: str | None = None,
+) -> dict:
     provenance = {"source_receipt_path": path, "commit_sha": commit_sha}
-    if content is not None:
+    if content_sha256 is not None:
+        provenance["content_sha256"] = content_sha256
+    elif content is not None:
         provenance["content_sha256"] = sha256_bytes(content)
-    if commit_sha is None and content is None:
+    if commit_sha is None and "content_sha256" not in provenance:
         raise ImportError_("a receipt with no commit sha needs bytes to hash")
     return provenance

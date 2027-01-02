@@ -3,10 +3,15 @@
 from __future__ import annotations
 
 import hashlib
+import http.client
 import json
+import ssl
+import threading
 import urllib.error
+import urllib.parse
 import urllib.request
 from collections.abc import Callable, Mapping
+from concurrent.futures import ThreadPoolExecutor
 from typing import Any
 
 from interlock import __version__
@@ -191,20 +196,178 @@ def c2_sources_user_agent() -> str:
     return f"interlock-c2-sources/{ver}"
 
 
+_STDLIB_URLOPEN = urllib.request.urlopen
+_LIVE_FETCH_TIMEOUT_S = 30.0
+_LIVE_FETCH_MAX_WORKERS = 8
+_LIVE_FETCH_MAX_REDIRECTS = 10
+_REDIRECT_STATUSES = frozenset({301, 302, 303, 307, 308})
+
+
+def _live_fetch_headers(url: str) -> dict[str, str]:
+    headers = {"User-Agent": c2_sources_user_agent(), "Connection": "keep-alive"}
+    if "registry.ollama.ai" in url and "/manifests/" in url:
+        headers["Accept"] = "application/vnd.docker.distribution.manifest.v2+json"
+    return headers
+
+
 def _default_live_fetch(url: str) -> tuple[int, bytes]:
     if not url.startswith("https://"):
         raise LinuxCudaError(f"verify_c2_sources_live only permits https:// URLs, got {url!r}")
-    headers = {"User-Agent": c2_sources_user_agent()}
-    if "registry.ollama.ai" in url and "/manifests/" in url:
-        headers["Accept"] = "application/vnd.docker.distribution.manifest.v2+json"
+    headers = _live_fetch_headers(url)
     req = urllib.request.Request(url, headers=headers)  # noqa: S310
     try:
-        with urllib.request.urlopen(req, timeout=30.0) as resp:  # noqa: S310
+        with urllib.request.urlopen(req, timeout=_LIVE_FETCH_TIMEOUT_S) as resp:  # noqa: S310
             return int(resp.status), resp.read()
     except urllib.error.HTTPError as exc:
         return int(exc.code), b""
     except OSError as exc:
         raise LinuxCudaError(f"network error fetching {url}: {exc}") from exc
+
+
+class _PooledHttpsFetcher:
+    """Thread-local keep-alive HTTPS connection pool for parallel C2 source verification."""
+
+    def __init__(
+        self,
+        *,
+        timeout: float = _LIVE_FETCH_TIMEOUT_S,
+        connection_factory: Callable[..., Any] | None = None,
+    ) -> None:
+        self._timeout = timeout
+        self._factory = connection_factory or http.client.HTTPSConnection
+        self._ssl_context = ssl.create_default_context() if connection_factory is None else None
+        self._local = threading.local()
+        self._lock = threading.Lock()
+        self._all_conns: list[Any] = []
+
+    def __enter__(self) -> _PooledHttpsFetcher:
+        return self
+
+    def __exit__(self, _exc_type: Any, _exc: Any, _tb: Any) -> None:
+        self.close()
+
+    def close(self) -> None:
+        with self._lock:
+            conns = list(self._all_conns)
+            self._all_conns.clear()
+        for conn in conns:
+            try:
+                conn.close()
+            except Exception:  # noqa: S110
+                pass
+
+    def _pool(self) -> dict[tuple[str, int], Any]:
+        pool = getattr(self._local, "conns", None)
+        if pool is None:
+            pool = {}
+            self._local.conns = pool
+        return pool
+
+    def _open_conn(self, host: str, port: int) -> Any:
+        if self._ssl_context is not None:
+            conn = self._factory(host, port, timeout=self._timeout, context=self._ssl_context)
+        else:
+            conn = self._factory(host, port, timeout=self._timeout)
+        with self._lock:
+            self._all_conns.append(conn)
+        return conn
+
+    def _drop_conn(self, key: tuple[str, int]) -> None:
+        conn = self._pool().pop(key, None)
+        if conn is not None:
+            try:
+                conn.close()
+            except Exception:  # noqa: S110
+                pass
+
+    def _request_once(self, url: str) -> tuple[int, bytes, str | None]:
+        parts = urllib.parse.urlsplit(url)
+        if parts.scheme != "https" or not parts.hostname:
+            raise LinuxCudaError(f"verify_c2_sources_live only permits https:// URLs, got {url!r}")
+        key = (parts.hostname, int(parts.port or 443))
+        target = parts.path or "/"
+        if parts.query:
+            target = f"{target}?{parts.query}"
+        headers = _live_fetch_headers(url)
+        pool = self._pool()
+        for attempt in range(2):
+            conn = pool.get(key)
+            if conn is None:
+                conn = self._open_conn(key[0], key[1])
+                pool[key] = conn
+            try:
+                conn.request("GET", target, headers=headers)
+                resp = conn.getresponse()
+                body = resp.read()
+                status = int(resp.status)
+                location = resp.getheader("Location")
+                if getattr(resp, "will_close", False):
+                    self._drop_conn(key)
+                return status, body, location
+            except (http.client.HTTPException, OSError) as exc:
+                self._drop_conn(key)
+                if attempt == 0:
+                    continue
+                raise LinuxCudaError(f"network error fetching {url}: {exc}") from exc
+        raise LinuxCudaError(f"network error fetching {url}: connection pool exhausted")
+
+    def __call__(self, url: str) -> tuple[int, bytes]:
+        if not url.startswith("https://"):
+            raise LinuxCudaError(f"verify_c2_sources_live only permits https:// URLs, got {url!r}")
+        current = url
+        for _ in range(_LIVE_FETCH_MAX_REDIRECTS + 1):
+            status, body, location = self._request_once(current)
+            if status in _REDIRECT_STATUSES and location:
+                current = urllib.parse.urljoin(current, location)
+                if not current.startswith("https://"):
+                    raise LinuxCudaError(f"verify_c2_sources_live only permits https:// URLs, got {current!r}")
+                continue
+            return status, body
+        raise LinuxCudaError(f"network error fetching {url}: too many redirects")
+
+
+class _SingleFlightUrlCache:
+    """Thread-safe deduplicating URL cache so concurrent verifiers never fetch the same URL twice."""
+
+    def __init__(self, fetch: Callable[[str], tuple[int, bytes]]) -> None:
+        self._fetch = fetch
+        self._lock = threading.Lock()
+        self._values: dict[str, tuple[int, bytes]] = {}
+        self._errors: dict[str, BaseException] = {}
+        self._inflight: dict[str, threading.Event] = {}
+
+    def __call__(self, url: str) -> tuple[int, bytes]:
+        with self._lock:
+            if url in self._values:
+                return self._values[url]
+            if url in self._errors:
+                raise self._errors[url]
+            waiter = self._inflight.get(url)
+            if waiter is None:
+                waiter = threading.Event()
+                self._inflight[url] = waiter
+                owner = True
+            else:
+                owner = False
+        if not owner:
+            waiter.wait()
+            with self._lock:
+                if url in self._errors:
+                    raise self._errors[url]
+                return self._values[url]
+        try:
+            result = self._fetch(url)
+        except BaseException as exc:
+            with self._lock:
+                self._errors[url] = exc
+                self._inflight.pop(url, None)
+            waiter.set()
+            raise
+        with self._lock:
+            self._values[url] = result
+            self._inflight.pop(url, None)
+        waiter.set()
+        return result
 
 
 def _canonical_quant_from_file_type(file_type: str) -> str:
@@ -367,12 +530,16 @@ def _verify_load_refused_source(
 
 
 def _verify_batch_tokenizers(
-    verified: list[dict[str, Any]], get_url: Callable[[str], tuple[int, bytes]]
+    verified: list[dict[str, Any]],
+    get_url: Callable[[str], tuple[int, bytes]],
+    *,
+    pool: ThreadPoolExecutor | None = None,
 ) -> None:
     loader = _lc_attr("load_throughput_inputs_fixture", None)
     if not callable(loader):
         return
     fixture = loader()
+    checks: list[tuple[str, str, str, str]] = []
     seen_models: set[str] = set()
     for item in verified:
         m_name = item["model"]
@@ -383,48 +550,81 @@ def _verify_batch_tokenizers(
         hf_repo = str(m_fix["hf_repo"])
         hf_rev = str(m_fix["hf_revision"])
         tok_url = f"https://huggingface.co/{hf_repo}/resolve/{hf_rev}/tokenizer.json"
+        checks.append((hf_repo, hf_rev, tok_url, str(m_fix["tokenizer_sha256"])))
+
+    def _check_one(entry: tuple[str, str, str, str]) -> None:
+        hf_repo, hf_rev, tok_url, expected_sha = entry
         t_status, t_bytes = get_url(tok_url)
         if t_status != 200:
             raise LinuxCudaError(f"live tokenizer check failed for {hf_repo}@{hf_rev}: HTTP {t_status}")
         actual_tok_sha = hashlib.sha256(t_bytes).hexdigest()
-        if actual_tok_sha != m_fix["tokenizer_sha256"]:
+        if actual_tok_sha != expected_sha:
             raise LinuxCudaError(
                 f"live tokenizer.json sha256 mismatch for {hf_repo}@{hf_rev}: "
-                f"expected {m_fix['tokenizer_sha256']}, got {actual_tok_sha}"
+                f"expected {expected_sha}, got {actual_tok_sha}"
             )
+
+    if pool is not None and len(checks) > 1:
+        futures = [pool.submit(_check_one, entry) for entry in checks]
+        for fut in futures:
+            fut.result()
+    else:
+        for entry in checks:
+            _check_one(entry)
+
+
+def _verify_one_source(
+    item: dict[str, Any],
+    spec: Mapping[str, Any],
+    get_url: Callable[[str], tuple[int, bytes]],
+) -> dict[str, Any] | None:
+    source_kind = item["source_kind"]
+    if source_kind == "ollama_tag":
+        return _verify_ollama_tag_source(item, spec, get_url)
+    if source_kind == "gguf":
+        return _verify_gguf_source(item, get_url)
+    if source_kind == "load_refused":
+        return _verify_load_refused_source(item, get_url)
+    return None
+
+
+def _use_pooled_default(fetch: Callable[[str], tuple[int, bytes]] | None) -> bool:
+    if fetch is not None:
+        return False
+    configured = _lc_attr("_default_live_fetch", _default_live_fetch)
+    if configured is not _default_live_fetch:
+        return False
+    lc_urllib = _lc_attr("urllib", urllib)
+    return getattr(getattr(lc_urllib, "request", None), "urlopen", None) is _STDLIB_URLOPEN
 
 
 def verify_c2_sources_live(
     spec: Mapping[str, Any],
     *,
     fetch: Callable[[str], tuple[int, bytes]] | None = None,
+    max_workers: int = _LIVE_FETCH_MAX_WORKERS,
 ) -> list[dict[str, Any]]:
-    """Query the live Ollama registry and Hugging Face for every entry in ``spec``."""
+    """Query the live Ollama registry and Hugging Face concurrently with pooled HTTPS."""
 
     items = resolve_c2_sources(spec)
-    raw_fetch = fetch or _lc_attr("_default_live_fetch", _default_live_fetch)
-    cache: dict[str, tuple[int, bytes]] = {}
-
-    def get_url(url: str) -> tuple[int, bytes]:
-        if url not in cache:
-            cache[url] = raw_fetch(url)
-        return cache[url]
-
-    verified: list[dict[str, Any]] = []
-    for item in items:
-        source_kind = item["source_kind"]
-        if source_kind == "ollama_tag":
-            verified.append(_verify_ollama_tag_source(item, spec, get_url))
-        elif source_kind == "gguf":
-            verified.append(_verify_gguf_source(item, get_url))
-        elif source_kind == "load_refused":
-            checked = _verify_load_refused_source(item, get_url)
-            if checked is not None:
-                verified.append(checked)
-
-    if str(spec.get("procedure") or "") == "batch-ladder":
-        _verify_batch_tokenizers(verified, get_url)
-    return verified
+    pooled: _PooledHttpsFetcher | None = _PooledHttpsFetcher() if _use_pooled_default(fetch) else None
+    raw_fetch = pooled if pooled is not None else (fetch or _lc_attr("_default_live_fetch", _default_live_fetch))
+    get_url = _SingleFlightUrlCache(raw_fetch)
+    workers = max(1, min(int(max_workers), len(items))) if items else 1
+    try:
+        with ThreadPoolExecutor(max_workers=workers) as pool:
+            if workers == 1:
+                results = [_verify_one_source(item, spec, get_url) for item in items]
+            else:
+                futures = [pool.submit(_verify_one_source, item, spec, get_url) for item in items]
+                results = [fut.result() for fut in futures]
+            verified = [checked for checked in results if checked is not None]
+            if str(spec.get("procedure") or "") == "batch-ladder":
+                _verify_batch_tokenizers(verified, get_url, pool=pool)
+        return verified
+    finally:
+        if pooled is not None:
+            pooled.close()
 
 
 def format_c2_sources_live(
