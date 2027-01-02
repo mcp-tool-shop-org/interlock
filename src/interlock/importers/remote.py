@@ -133,59 +133,48 @@ def _routing_rows(docs: list[Any], source_path: str) -> list[dict[str, Any]]:
     return rows
 
 
-def _record_to_row(
+def _finalize_remote_row(row: dict[str, Any]) -> dict[str, Any]:
+    stamp_family(row)
+    try:
+        validate_row(row)
+    except ReceiptError as exc:
+        raise ImportError_(str(exc)) from exc
+    return row
+
+
+def _build_remote_failure_row(
     entry: Mapping[str, Any],
     *,
-    index: int,
-    run_id: str,
+    row_id: str,
+    task: str,
+    model_name: str,
+    digest: str,
+    quant: str,
+    licence: str,
+    engine_version: str,
     date: str,
     ident: RemoteDeviceIdentity,
     provenance: dict[str, Any],
-    doc_engine_version: str = "",
 ) -> dict[str, Any]:
-    task = str(entry.get("task") or "generate")
-    model_name = str(entry.get("model") or "").strip()
-    digest = str(entry.get("revision_or_digest") or UNRECORDED).strip()
-    if not model_name:
-        raise ImportError_(f"{run_id}[{index}]: record is missing model")
-
-    engine_version = str(entry.get("engine_version") or doc_engine_version or UNRECORDED)
-    quant = str(entry.get("quant") or UNRECORDED)
-    licence = str(entry.get("licence") or UNRECORDED)
-    num_ctx = entry.get("num_ctx")
-    num_predict = entry.get("num_predict")
-    batch = entry.get("batch")
-    prompt_tokens = entry.get("prompt_tokens")
-    concurrency = entry.get("concurrency")
-    failure_class = entry.get("failure_class")
-
-    row_id = str(
-        entry.get("id")
-        or f"C2/{task}/{model_name}/{ident.card}/{index}/{run_id}"
+    failure_class = entry["failure_class"]
+    if failure_class not in ROW_FAILURE_CLASSES:
+        raise ImportError_(f"{row_id}: unsupported failure_class {failure_class!r}")
+    reason = str(entry.get("failure_reason") or "").strip()
+    if not reason:
+        raise ImportError_(f"{row_id}: failure record requires failure_reason")
+    settings = blank_settings(
+        thinking_level="off" if task == "generate" else None,
+        num_ctx=entry.get("num_ctx"),
+        num_predict=entry.get("num_predict"),
+        batch=entry.get("batch"),
+        failure_class=failure_class,
+        failure_reason=reason,
     )
-
-    if failure_class is not None:
-        if failure_class not in ROW_FAILURE_CLASSES:
-            raise ImportError_(f"{row_id}: unsupported failure_class {failure_class!r}")
-        reason = str(entry.get("failure_reason") or "").strip()
-        if not reason:
-            raise ImportError_(f"{row_id}: failure record requires failure_reason")
-        settings = blank_settings(
-            thinking_level="off" if task == "generate" else None,
-            num_ctx=num_ctx,
-            num_predict=num_predict,
-            batch=batch,
-            failure_class=failure_class,
-            failure_reason=reason,
-        )
-        if prompt_tokens is not None:
-            settings["prompt_tokens"] = prompt_tokens
-        if concurrency is not None:
-            settings["concurrency"] = concurrency
-        for opt_key in ("prompt_tokens_target", "prompt_token_method", "ladder_version"):
-            if entry.get(opt_key) is not None:
-                settings[opt_key] = entry[opt_key]
-        row: dict[str, Any] = {
+    for opt_key in ("prompt_tokens", "concurrency", "prompt_tokens_target", "prompt_token_method", "ladder_version"):
+        if entry.get(opt_key) is not None:
+            settings[opt_key] = entry[opt_key]
+    return _finalize_remote_row(
+        {
             "id": row_id,
             "task": task,
             "model": {
@@ -207,12 +196,85 @@ def _record_to_row(
             "outcome": str(failure_class),
             "notes": f"{failure_class}: {reason}",
         }
-        stamp_family(row)
-        try:
-            validate_row(row)
-        except ReceiptError as exc:
-            raise ImportError_(str(exc)) from exc
-        return row
+    )
+
+
+def _normalize_remote_slots(
+    raw_slots: object,
+    *,
+    row_id: str,
+    throughput: float,
+    latency_ms: float,
+    ttft_ms: object,
+) -> tuple[list[dict[str, Any]], int]:
+    if not (isinstance(raw_slots, list) and raw_slots):
+        slot: dict[str, Any] = {"phase": "repeat", "throughput": throughput, "latency_ms": latency_ms}
+        if ttft_ms is not None:
+            slot["ttft_ms"] = float(ttft_ms)  # type: ignore[arg-type]
+        return [slot], 1
+
+    slots: list[dict[str, Any]] = []
+    for s in raw_slots:
+        if not isinstance(s, Mapping):
+            raise ImportError_(f"{row_id}: slot must be a mapping")
+        raw_tput = s.get("throughput")
+        if raw_tput is None:
+            raw_tput = s.get("decode_tok_s")
+        if raw_tput is None:
+            raw_tput = throughput
+        raw_lat = s.get("latency_ms")
+        if raw_lat is None:
+            raw_lat = latency_ms
+        slot_item: dict[str, Any] = {
+            "phase": str(s.get("phase") or "repeat"),
+            "throughput": float(raw_tput) if raw_tput is not None else 0.0,
+            "latency_ms": float(raw_lat) if raw_lat is not None else 0.0,
+        }
+        slot_ttft = s.get("ttft_ms", ttft_ms)
+        if slot_ttft is not None:
+            slot_item["ttft_ms"] = float(slot_ttft)
+        slots.append(slot_item)
+    repeats = sum(1 for s in slots if s.get("phase") == "repeat")
+    if repeats < 1:
+        raise ImportError_(f"{row_id}: slots must include at least one repeat slot")
+    return slots, repeats
+
+
+def _record_to_row(
+    entry: Mapping[str, Any],
+    *,
+    index: int,
+    run_id: str,
+    date: str,
+    ident: RemoteDeviceIdentity,
+    provenance: dict[str, Any],
+    doc_engine_version: str = "",
+) -> dict[str, Any]:
+    task = str(entry.get("task") or "generate")
+    model_name = str(entry.get("model") or "").strip()
+    digest = str(entry.get("revision_or_digest") or UNRECORDED).strip()
+    if not model_name:
+        raise ImportError_(f"{run_id}[{index}]: record is missing model")
+
+    engine_version = str(entry.get("engine_version") or doc_engine_version or UNRECORDED)
+    quant = str(entry.get("quant") or UNRECORDED)
+    licence = str(entry.get("licence") or UNRECORDED)
+    row_id = str(entry.get("id") or f"C2/{task}/{model_name}/{ident.card}/{index}/{run_id}")
+
+    if entry.get("failure_class") is not None:
+        return _build_remote_failure_row(
+            entry,
+            row_id=row_id,
+            task=task,
+            model_name=model_name,
+            digest=digest,
+            quant=quant,
+            licence=licence,
+            engine_version=engine_version,
+            date=date,
+            ident=ident,
+            provenance=provenance,
+        )
 
     ttft_ms = entry.get("ttft_ms")
     decode_tok_s = entry.get("decode_tok_s")
@@ -222,9 +284,9 @@ def _record_to_row(
     p95_ms = float(entry.get("warm_p95_ms") or latency_ms)
     settings = blank_settings(
         thinking_level="off" if task == "generate" else None,
-        num_ctx=num_ctx,
-        num_predict=num_predict,
-        batch=batch,
+        num_ctx=entry.get("num_ctx"),
+        num_predict=entry.get("num_predict"),
+        batch=entry.get("batch"),
     )
     for opt_key in (
         "prompt_tokens",
@@ -252,43 +314,14 @@ def _record_to_row(
         model_obj["size"] = int(size)
         model_obj["size_vram"] = int(size_vram)
 
-    raw_slots = entry.get("slots")
-    if isinstance(raw_slots, list) and raw_slots:
-        slots: list[dict[str, Any]] = []
-        for s in raw_slots:
-            if not isinstance(s, Mapping):
-                raise ImportError_(f"{row_id}: slot must be a mapping")
-            phase = str(s.get("phase") or "repeat")
-            raw_tput = s.get("throughput")
-            if raw_tput is None:
-                raw_tput = s.get("decode_tok_s")
-            if raw_tput is None:
-                raw_tput = throughput
-            slot_tput = float(raw_tput) if raw_tput is not None else 0.0
-            raw_lat = s.get("latency_ms")
-            if raw_lat is None:
-                raw_lat = latency_ms
-            slot_lat = float(raw_lat) if raw_lat is not None else 0.0
-            slot_item: dict[str, Any] = {
-                "phase": phase,
-                "throughput": slot_tput,
-                "latency_ms": slot_lat,
-            }
-            slot_ttft = s.get("ttft_ms", ttft_ms)
-            if slot_ttft is not None:
-                slot_item["ttft_ms"] = float(slot_ttft)
-            slots.append(slot_item)
-        repeats = sum(1 for s in slots if s.get("phase") == "repeat")
-        if repeats < 1:
-            raise ImportError_(f"{row_id}: slots must include at least one repeat slot")
-    else:
-        slot: dict[str, Any] = {"phase": "repeat", "throughput": throughput, "latency_ms": latency_ms}
-        if ttft_ms is not None:
-            slot["ttft_ms"] = float(ttft_ms)
-        slots = [slot]
-        repeats = 1
-
-    row = {
+    slots, repeats = _normalize_remote_slots(
+        entry.get("slots"),
+        row_id=row_id,
+        throughput=throughput,
+        latency_ms=latency_ms,
+        ttft_ms=ttft_ms,
+    )
+    row: dict[str, Any] = {
         "id": row_id,
         "task": task,
         "model": model_obj,
@@ -311,12 +344,7 @@ def _record_to_row(
     }
     if size is not None and size_vram is not None:
         row["gpu_resident"] = int(size_vram) == int(size)
-    stamp_family(row)
-    try:
-        validate_row(row)
-    except ReceiptError as exc:
-        raise ImportError_(str(exc)) from exc
-    return row
+    return _finalize_remote_row(row)
 
 
 def split_pools(rows: Iterable[Mapping[str, object]]) -> dict[str, list[Mapping[str, object]]]:

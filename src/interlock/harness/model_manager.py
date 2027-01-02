@@ -292,6 +292,160 @@ class OllamaModelManager:
             model=model,
         )
 
+    def _build_failed_load_error(
+        self,
+        *,
+        model: str,
+        quant: str,
+        ctx: int | None,
+        effective_cap_s: float,
+        elapsed_s: float,
+        last_status: str,
+        warm: bool,
+        reloaded: bool,
+    ) -> LoadFailedError:
+        reason = (
+            f"model {model} ({quant}) did not become ready within cap {effective_cap_s:.1f} s "
+            f"(last status: {last_status})"
+        )
+        failed_rec = LoadRecord(
+            engine="ollama",
+            engine_version=self.engine_version,
+            signal=OLLAMA_READY_SIGNAL,
+            cold_load_s=round(elapsed_s, 6),
+            warm=warm,
+            size=None,
+            size_vram=None,
+            offload_fraction=None,
+            expires_at=None,
+            reloaded=reloaded,
+            reason=reason,
+            model=model,
+        )
+        return _make_load_failed(
+            reason,
+            cap_s=effective_cap_s,
+            last_status=last_status,
+            model=model,
+            quant=quant,
+            ctx=ctx,
+            load_record=failed_rec,
+        )
+
+    def _trigger_model_load(
+        self,
+        *,
+        model: str,
+        quant: str,
+        ctx: int | None,
+        keep_alive: int | str,
+        effective_cap_s: float,
+        t0: float,
+        warm: bool,
+        reloaded: bool,
+        last_status: str,
+    ) -> str:
+        from interlock.harness.linux_cuda import StaleCell, _failure_for, classify_linux_error
+
+        payload: dict[str, Any] = {
+            "model": model,
+            "prompt": "",
+            "stream": False,
+            "keep_alive": keep_alive,
+        }
+        if ctx is not None:
+            payload["options"] = {"num_ctx": int(ctx)}
+        try:
+            resp = _post_with_optional_timeout(self.server, "/api/generate", payload, effective_cap_s)
+            if isinstance(resp, Mapping) and resp.get("error"):
+                raise RuntimeError(str(resp["error"]))
+            if isinstance(resp, Mapping) and resp.get("done_reason"):
+                return f"done_reason={resp['done_reason']}"
+            return last_status
+        except StaleCell:
+            raise
+        except KeyError:
+            if not self.still_loaded(model):
+                raise
+            return last_status
+        except BaseException as exc:
+            failure = (
+                _failure_for(self.server, exc, None)
+                if "signal: killed" in str(exc).lower()
+                else classify_linux_error(exc)
+            )
+            if failure.failure_class in ("oom", "load_refused", "ctx_exceeded", "generation_aborted") and (
+                "not resident" not in failure.reason.lower()
+            ):
+                raise failure from exc
+            elapsed_s = max(0.0, self._clock() - t0)
+            err_status = str(exc).strip() or exc.__class__.__name__
+            raise self._build_failed_load_error(
+                model=model,
+                quant=quant,
+                ctx=ctx,
+                effective_cap_s=effective_cap_s,
+                elapsed_s=elapsed_s,
+                last_status=err_status,
+                warm=warm,
+                reloaded=reloaded,
+            ) from exc
+
+    def _poll_until_loaded(
+        self,
+        *,
+        model: str,
+        bare: str,
+        quant: str,
+        ctx: int | None,
+        effective_cap_s: float,
+        t0: float,
+        warm: bool,
+        reloaded: bool,
+    ) -> LoadRecord:
+        static_polls = 0
+        while True:
+            elapsed = max(0.0, self._clock() - t0)
+            entry, status_msg = self._query_ps(model)
+            if entry is not None and elapsed <= effective_cap_s:
+                size = int(entry["size"])
+                size_vram = int(entry["size_vram"])
+                record = LoadRecord(
+                    engine="ollama",
+                    engine_version=self.engine_version,
+                    signal=OLLAMA_READY_SIGNAL,
+                    cold_load_s=round(elapsed, 6),
+                    warm=warm,
+                    size=size,
+                    size_vram=size_vram,
+                    offload_fraction=round(size_vram / size, 6) if size > 0 else None,
+                    expires_at=entry.get("expires_at"),
+                    reloaded=reloaded,
+                    reason=None,
+                    model=model,
+                )
+                self._ever_loaded.add(bare)
+                self._loaded_ctx[bare] = ctx
+                self._last_record[bare] = record
+                return record
+
+            if elapsed >= effective_cap_s or static_polls >= _MAX_STATIC_CLOCK_POLLS:
+                raise self._build_failed_load_error(
+                    model=model,
+                    quant=quant,
+                    ctx=ctx,
+                    effective_cap_s=effective_cap_s,
+                    elapsed_s=elapsed,
+                    last_status=status_msg,
+                    warm=warm,
+                    reloaded=reloaded,
+                )
+
+            before_sleep = self._clock()
+            self._sleep(self.poll_interval_s)
+            if self._clock() <= before_sleep:
+                static_polls += 1
+
     def ensure_loaded(
         self,
         model: str,
@@ -305,12 +459,7 @@ class OllamaModelManager:
     ) -> LoadRecord:
         """Ask Ollama to load ``model`` at ``ctx`` and wait until ``/api/ps`` confirms residency under ``cap_s``."""
 
-        from interlock.harness.linux_cuda import (
-            _ACTIVE_LADDER_STEP,
-            StaleCell,
-            _failure_for,
-            classify_linux_error,
-        )
+        from interlock.harness.linux_cuda import _ACTIVE_LADDER_STEP
 
         if ctx is None and num_ctx is not None:
             ctx = num_ctx
@@ -329,137 +478,35 @@ class OllamaModelManager:
             model,
             explicit_size_bytes=size_bytes or (int(pre_entry["size"]) if pre_entry is not None else None),
         )
-        if cap_s is not None:
-            effective_cap_s = float(cap_s)
-        elif self.default_cap_s is not None:
-            effective_cap_s = float(self.default_cap_s)
-        else:
-            effective_cap_s = load_cap_s(known_bytes)
+        effective_cap_s = (
+            float(cap_s)
+            if cap_s is not None
+            else (float(self.default_cap_s) if self.default_cap_s is not None else load_cap_s(known_bytes))
+        )
 
-        needs_post = (not was_loaded) or (ctx is not None and prev_ctx != ctx)
         t0 = self._clock()
-        if needs_post:
-            payload: dict[str, Any] = {
-                "model": model,
-                "prompt": "",
-                "stream": False,
-                "keep_alive": keep_alive,
-            }
-            if ctx is not None:
-                payload["options"] = {"num_ctx": int(ctx)}
-            try:
-                resp = _post_with_optional_timeout(self.server, "/api/generate", payload, effective_cap_s)
-                if isinstance(resp, Mapping) and resp.get("error"):
-                    raise RuntimeError(str(resp["error"]))
-                if isinstance(resp, Mapping) and resp.get("done_reason"):
-                    last_status = f"done_reason={resp['done_reason']}"
-            except StaleCell:
-                raise
-            except KeyError:
-                if not self.still_loaded(model):
-                    raise
-            except BaseException as exc:
-                failure = (
-                    _failure_for(self.server, exc, None)
-                    if "signal: killed" in str(exc).lower()
-                    else classify_linux_error(exc)
-                )
-                if failure.failure_class in ("oom", "load_refused", "ctx_exceeded", "generation_aborted") and (
-                    "not resident" not in failure.reason.lower()
-                ):
-                    raise failure from exc
-                elapsed_s = round(max(0.0, self._clock() - t0), 6)
-                last_status = str(exc).strip() or exc.__class__.__name__
-                reason = (
-                    f"model {model} ({quant}) did not become ready within cap {effective_cap_s:.1f} s "
-                    f"(last status: {last_status})"
-                )
-                failed_rec = LoadRecord(
-                    engine="ollama",
-                    engine_version=self.engine_version,
-                    signal=OLLAMA_READY_SIGNAL,
-                    cold_load_s=elapsed_s,
-                    warm=warm,
-                    size=None,
-                    size_vram=None,
-                    offload_fraction=None,
-                    expires_at=None,
-                    reloaded=reloaded,
-                    reason=reason,
-                    model=model,
-                )
-                raise _make_load_failed(
-                    reason,
-                    cap_s=effective_cap_s,
-                    last_status=last_status,
-                    model=model,
-                    quant=quant,
-                    ctx=ctx,
-                    load_record=failed_rec,
-                ) from exc
-
-        static_polls = 0
-        while True:
-            now = self._clock()
-            elapsed = max(0.0, now - t0)
-            entry, status_msg = self._query_ps(model)
-            last_status = status_msg
-            if entry is not None and elapsed <= effective_cap_s:
-                size = int(entry["size"])
-                size_vram = int(entry["size_vram"])
-                offload_fraction = round(size_vram / size, 6) if size > 0 else None
-                record = LoadRecord(
-                    engine="ollama",
-                    engine_version=self.engine_version,
-                    signal=OLLAMA_READY_SIGNAL,
-                    cold_load_s=round(elapsed, 6),
-                    warm=warm,
-                    size=size,
-                    size_vram=size_vram,
-                    offload_fraction=offload_fraction,
-                    expires_at=entry.get("expires_at"),
-                    reloaded=reloaded,
-                    reason=None,
-                    model=model,
-                )
-                self._ever_loaded.add(bare)
-                self._loaded_ctx[bare] = ctx
-                self._last_record[bare] = record
-                return record
-
-            if elapsed >= effective_cap_s or static_polls >= _MAX_STATIC_CLOCK_POLLS:
-                reason = (
-                    f"model {model} ({quant}) did not become ready within cap {effective_cap_s:.1f} s "
-                    f"(last status: {last_status})"
-                )
-                failed_rec = LoadRecord(
-                    engine="ollama",
-                    engine_version=self.engine_version,
-                    signal=OLLAMA_READY_SIGNAL,
-                    cold_load_s=round(elapsed, 6),
-                    warm=warm,
-                    size=None,
-                    size_vram=None,
-                    offload_fraction=None,
-                    expires_at=None,
-                    reloaded=reloaded,
-                    reason=reason,
-                    model=model,
-                )
-                raise _make_load_failed(
-                    reason,
-                    cap_s=effective_cap_s,
-                    last_status=last_status,
-                    model=model,
-                    quant=quant,
-                    ctx=ctx,
-                    load_record=failed_rec,
-                )
-
-            before_sleep = self._clock()
-            self._sleep(self.poll_interval_s)
-            if self._clock() <= before_sleep:
-                static_polls += 1
+        if (not was_loaded) or (ctx is not None and prev_ctx != ctx):
+            self._trigger_model_load(
+                model=model,
+                quant=quant,
+                ctx=ctx,
+                keep_alive=keep_alive,
+                effective_cap_s=effective_cap_s,
+                t0=t0,
+                warm=warm,
+                reloaded=reloaded,
+                last_status=last_status,
+            )
+        return self._poll_until_loaded(
+            model=model,
+            bare=bare,
+            quant=quant,
+            ctx=ctx,
+            effective_cap_s=effective_cap_s,
+            t0=t0,
+            warm=warm,
+            reloaded=reloaded,
+        )
 
 
 class LoadFailedError(Exception):

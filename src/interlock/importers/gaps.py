@@ -138,6 +138,44 @@ def open_gaps(rows: list[dict], candidates: list[dict]) -> list[dict]:
     return report
 
 
+def _render_experiment_gaps(by_experiment: dict[str, list[dict]]) -> list[str]:
+    lines: list[str] = ["## Why E1–E4 are open", ""]
+    for experiment in ("E1", "E2", "E3", "E4"):
+        lines.extend([f"### {experiment}", ""])
+        items = by_experiment.get(experiment, [])
+        if not items:
+            lines.extend(["No open cell. This experiment's candidates are filled.", ""])
+            continue
+        for item in items:
+            lines.append(f"- `{item['id']}`. {item['why']}")
+            for partial in item["partial"]:
+                missing = ", ".join(partial["missing"])
+                lines.append(f"  - Partial `{partial['id']}` is missing {missing}.")
+        lines.append("")
+    others = by_experiment.get("other", [])
+    if others:
+        lines.extend(["## Other open cells", ""])
+        lines.extend(f"- `{item['id']}`. {item['why']}" for item in others)
+        lines.append("")
+    return lines
+
+
+def _render_skipped_and_aborted(skipped: list[str], aborted: list[str] | None) -> list[str]:
+    lines = ["## Skipped source rows", ""]
+    if not skipped:
+        lines.append("None.")
+    else:
+        lines.append(f"{len(skipped)} source row(s) were not imported.")
+        lines.extend(f"- {line}" for line in skipped[:40])
+        if len(skipped) > 40:
+            lines.append(f"- … {len(skipped) - 40} more.")
+    if aborted is not None:
+        lines.extend(["", "## Aborted runs", ""])
+        lines.extend([f"- {line}" for line in aborted] if aborted else ["None."])
+    lines.extend(["", ""])
+    return lines
+
+
 def render_gaps(
     rows: list[dict],
     candidates: list[dict],
@@ -158,61 +196,17 @@ def render_gaps(
         "",
         ladder_note,
         "",
-        "## Why E1–E4 are open",
-        "",
     ]
-    for experiment in ("E1", "E2", "E3", "E4"):
-        lines.append(f"### {experiment}")
-        lines.append("")
-        items = by_experiment.get(experiment, [])
-        if not items:
-            lines.append("No open cell. This experiment's candidates are filled.")
-            lines.append("")
-            continue
-        for item in items:
-            lines.append(f"- `{item['id']}`. {item['why']}")
-            for partial in item["partial"]:
-                missing = ", ".join(partial["missing"])
-                lines.append(f"  - Partial `{partial['id']}` is missing {missing}.")
-        lines.append("")
-    others = by_experiment.get("other", [])
-    if others:
-        lines.append("## Other open cells")
-        lines.append("")
-        for item in others:
-            lines.append(f"- `{item['id']}`. {item['why']}")
-        lines.append("")
+    lines.extend(_render_experiment_gaps(by_experiment))
+
     counts: dict[str, int] = {}
     for row in rows:
         key = f"{row['task']} / {row['device']}"
         counts[key] = counts.get(key, 0) + 1
-    lines.append("## What the table does hold")
+    lines.extend(["## What the table does hold", ""])
+    lines.extend(f"- {key}: {counts[key]}" for key in sorted(counts))
     lines.append("")
-    for key in sorted(counts):
-        lines.append(f"- {key}: {counts[key]}")
-    lines.append("")
-    skipped = skipped or []
-    lines.append("## Skipped source rows")
-    lines.append("")
-    if not skipped:
-        lines.append("None.")
-    else:
-        lines.append(f"{len(skipped)} source row(s) were not imported.")
-        for line in skipped[:40]:
-            lines.append(f"- {line}")
-        if len(skipped) > 40:
-            lines.append(f"- … {len(skipped) - 40} more.")
-    if aborted is not None:
-        lines.append("")
-        lines.append("## Aborted runs")
-        lines.append("")
-        if aborted:
-            for line in aborted:
-                lines.append(f"- {line}")
-        else:
-            lines.append("None.")
-    lines.append("")
-    lines.append("")
+    lines.extend(_render_skipped_and_aborted(skipped or [], aborted))
     return "\n".join(lines)
 
 

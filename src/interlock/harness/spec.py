@@ -51,14 +51,21 @@ def load_spec(path: Path) -> dict:
     return validate_spec(data)
 
 
+def _validate_ceiling(data: dict, key: str) -> None:
+    ceiling = data.get(key)
+    if ceiling is not None and (isinstance(ceiling, bool) or not isinstance(ceiling, (int, float)) or ceiling < 60):
+        raise SpecError(f"{key} must be a number of at least 60")
+
+
 def validate_spec(data: object) -> dict:
     if not isinstance(data, dict):
         raise SpecError("a spec must be a mapping")
     for key in REQUIRED:
         if key not in data or data[key] in (None, "", []):
             raise SpecError(f"spec is missing {key}")
-    if data["procedure"] not in PROCEDURES:
-        raise SpecError(f"unknown procedure {data['procedure']!r}")
+    procedure = data["procedure"]
+    if procedure not in PROCEDURES:
+        raise SpecError(f"unknown procedure {procedure!r}")
     needs = data["needs"]
     if not isinstance(needs, dict):
         raise SpecError("needs must be a mapping")
@@ -67,27 +74,9 @@ def validate_spec(data: object) -> dict:
             raise SpecError(f"needs.{flag} must be true or false")
     if not isinstance(data["stop_rules"], list) or not data["stop_rules"]:
         raise SpecError("stop_rules must be a non-empty list")
-    procedure = data["procedure"]
-    if procedure == "interleaved":
-        _interleaved(data)
-    elif procedure == "fill-card":
-        _fill_card(data)
-    elif procedure == "generate-ladder":
-        _linux_generate_ladder(data)
-    elif procedure == "batch-ladder":
-        _linux_batch_ladder(data)
-    else:
-        _offrig(data)
-    ceiling = data.get("call_ceiling_s")
-    if ceiling is not None and (
-        isinstance(ceiling, bool) or not isinstance(ceiling, (int, float)) or ceiling < 60
-    ):
-        raise SpecError("call_ceiling_s must be a number of at least 60")
-    compile_ceiling = data.get("compile_ceiling_s")
-    if compile_ceiling is not None and (
-        isinstance(compile_ceiling, bool) or not isinstance(compile_ceiling, (int, float)) or compile_ceiling < 60
-    ):
-        raise SpecError("compile_ceiling_s must be a number of at least 60")
+    _PROCEDURE_VALIDATORS[procedure](data)
+    _validate_ceiling(data, "call_ceiling_s")
+    _validate_ceiling(data, "compile_ceiling_s")
     _decision_metric(data)
     _choice_rule(data)
     if data.get("id") == "E4b":
@@ -125,64 +114,49 @@ def _prefix_caching(holder: dict, where: str) -> None:
         raise SpecError(f"{where} prefix_caching must be on, off or default")
 
 
-def _interleaved(data: dict) -> None:
-    _prefix_caching(data, "spec")
-    for arm in data.get("arms") or []:
-        if isinstance(arm, dict):
-            _prefix_caching(arm, f"arm {arm.get('id')}")
-    _warmups(data)
-    if not isinstance(data.get("repeats"), int) or data["repeats"] < 1:
-        raise SpecError("repeats must be an integer >= 1")
-    band = data.get("band")
-    if not isinstance(band, (int, float)) or isinstance(band, bool) or not 0 < float(band) <= 1:
-        raise SpecError("band must be a fraction between 0 and 1")
-    arms = data.get("arms")
-    if not isinstance(arms, list) or not arms:
-        raise SpecError("interleaved specs need arms")
-    seen = set()
-    for arm in arms:
-        if not isinstance(arm, dict) or not arm.get("id"):
-            raise SpecError("every arm needs an id")
-        try:
-            validate_segment(arm["id"], label="arm id")
-        except ValueError as exc:
-            raise SpecError(f"arm id {arm['id']!r}: {exc}") from exc
-        if arm["id"] in seen:
-            raise SpecError(f"duplicate arm {arm['id']}")
-        seen.add(arm["id"])
-        for key in ("task", "device", "engine", "model", "revision_or_digest", "licence"):
-            if not arm.get(key):
-                raise SpecError(f"arm {arm['id']} is missing {key}")
-        if arm["device"] not in DEVICES:
-            raise SpecError(f"arm {arm['id']} names a device the resolver does not allow")
-        if arm["task"] not in TASKS:
-            raise SpecError(f"arm {arm['id']} task {arm['task']!r} is not an exact routing task")
-        batch = arm.get("batch")
-        if arm["task"] == "nli" and batch != 1:
-            raise SpecError(f"arm {arm['id']} NLI batch must be 1")
-        companion_device = arm.get("companion_device")
-        if companion_device is not None and companion_device not in DEVICES:
-            raise SpecError(f"arm {arm['id']} names a companion device the resolver does not allow")
-        not_run = arm.get("not_run")
-        if not_run is not None and (not isinstance(not_run, str) or not not_run.strip()):
-            raise SpecError(f"arm {arm['id']} not_run needs a reason")
-        if arm["task"] == "generate" and not str(arm.get("prompt") or "").strip() and not _builds_prompts(data):
-            # e3-ref's first run sent 14 empty prompts and measured nothing: a generate arm
-            # needs its own prompt, or a dataset seed and target the harness builds one from.
-            raise SpecError(f"generate arm {arm['id']} has no prompt")
-        _arm_storage(arm)
-        # interlock-relay stage 1: an arm traced or not, and a distinct prompt start per call.
-        if "trace" in arm and not isinstance(arm["trace"], bool):
-            raise SpecError(f"arm {arm['id']} trace must be true or false")
-        if arm.get("prompt_salt") not in (None, "per_call"):
-            raise SpecError(f"arm {arm['id']} prompt_salt must be per_call")
-    barrier = data.get("trace_barrier_ms")
-    if barrier is not None and (isinstance(barrier, bool) or not isinstance(barrier, int) or not 0 <= barrier <= 5000):
-        raise SpecError("trace_barrier_ms must be an integer from 0 to 5000")
-    for arm in arms:
-        companion = arm.get("companion")
-        if companion is not None and companion not in seen:
-            raise SpecError(f"arm {arm['id']} companion is not an arm")
+def _validate_interleaved_arm(arm: object, data: dict, seen: set[str]) -> None:
+    if not isinstance(arm, dict) or not arm.get("id"):
+        raise SpecError("every arm needs an id")
+    _prefix_caching(arm, f"arm {arm.get('id')}")
+    try:
+        validate_segment(arm["id"], label="arm id")
+    except ValueError as exc:
+        raise SpecError(f"arm id {arm['id']!r}: {exc}") from exc
+    if arm["id"] in seen:
+        raise SpecError(f"duplicate arm {arm['id']}")
+    seen.add(arm["id"])
+    for key in ("task", "device", "engine", "model", "revision_or_digest", "licence"):
+        if not arm.get(key):
+            raise SpecError(f"arm {arm['id']} is missing {key}")
+    if arm["device"] not in DEVICES:
+        raise SpecError(f"arm {arm['id']} names a device the resolver does not allow")
+    if arm["task"] not in TASKS:
+        raise SpecError(f"arm {arm['id']} task {arm['task']!r} is not an exact routing task")
+    if arm["task"] == "nli" and arm.get("batch") != 1:
+        raise SpecError(f"arm {arm['id']} NLI batch must be 1")
+    _validate_interleaved_arm_extras(arm, data)
+
+
+def _validate_interleaved_arm_extras(arm: dict, data: dict) -> None:
+    companion_device = arm.get("companion_device")
+    if companion_device is not None and companion_device not in DEVICES:
+        raise SpecError(f"arm {arm['id']} names a companion device the resolver does not allow")
+    not_run = arm.get("not_run")
+    if not_run is not None and (not isinstance(not_run, str) or not not_run.strip()):
+        raise SpecError(f"arm {arm['id']} not_run needs a reason")
+    if arm["task"] == "generate" and not str(arm.get("prompt") or "").strip() and not _builds_prompts(data):
+        # e3-ref's first run sent 14 empty prompts and measured nothing: a generate arm
+        # needs its own prompt, or a dataset seed and target the harness builds one from.
+        raise SpecError(f"generate arm {arm['id']} has no prompt")
+    _arm_storage(arm)
+    # interlock-relay stage 1: an arm traced or not, and a distinct prompt start per call.
+    if "trace" in arm and not isinstance(arm["trace"], bool):
+        raise SpecError(f"arm {arm['id']} trace must be true or false")
+    if arm.get("prompt_salt") not in (None, "per_call"):
+        raise SpecError(f"arm {arm['id']} prompt_salt must be per_call")
+
+
+def _validate_interleaved_order(data: dict, seen: set[str]) -> None:
     cache = data.get("compile_cache")
     if cache not in {"fresh", "reuse"}:
         raise SpecError("compile_cache must be fresh or reuse")
@@ -197,6 +171,33 @@ def _interleaved(data: dict) -> None:
         _blocks(data, seen)
     elif "blocks" in data or "drift_block" in data:
         raise SpecError("blocks and drift_block belong to order: blocked")
+
+
+def _interleaved(data: dict) -> None:
+    _prefix_caching(data, "spec")
+    for arm in data.get("arms") or []:
+        if isinstance(arm, dict):
+            _prefix_caching(arm, f"arm {arm.get('id')}")
+    _warmups(data)
+    if not isinstance(data.get("repeats"), int) or data["repeats"] < 1:
+        raise SpecError("repeats must be an integer >= 1")
+    band = data.get("band")
+    if not isinstance(band, (int, float)) or isinstance(band, bool) or not 0 < float(band) <= 1:
+        raise SpecError("band must be a fraction between 0 and 1")
+    arms = data.get("arms")
+    if not isinstance(arms, list) or not arms:
+        raise SpecError("interleaved specs need arms")
+    seen: set[str] = set()
+    for arm in arms:
+        _validate_interleaved_arm(arm, data, seen)
+    barrier = data.get("trace_barrier_ms")
+    if barrier is not None and (isinstance(barrier, bool) or not isinstance(barrier, int) or not 0 <= barrier <= 5000):
+        raise SpecError("trace_barrier_ms must be an integer from 0 to 5000")
+    for arm in arms:
+        companion = arm.get("companion")
+        if companion is not None and companion not in seen:
+            raise SpecError(f"arm {arm['id']} companion is not an arm")
+    _validate_interleaved_order(data, seen)
 
 
 def _warmups(data: dict) -> None:
@@ -254,6 +255,27 @@ def _builds_prompts(data: dict) -> bool:
     return isinstance(dataset, dict) and bool(str(dataset.get("seed") or "").strip())
 
 
+def _validate_drift_block(drift: object, block_ids: dict[str, list]) -> None:
+    if not isinstance(drift, dict) or not isinstance(drift.get("id"), str) or not drift["id"]:
+        raise SpecError("drift_block needs an id")
+    if drift["id"] in block_ids:
+        raise SpecError(f"drift_block id {drift['id']} repeats a block id")
+    source = drift.get("repeat_of")
+    if source not in block_ids:
+        raise SpecError("drift_block repeat_of must name a block")
+    members = drift.get("arms")
+    if not isinstance(members, list) or not members:
+        raise SpecError("drift_block needs arms")
+    for arm_id in members:
+        if arm_id not in block_ids[source]:
+            raise SpecError(f"drift_block arm {arm_id} is not in block {source}")
+    if len(set(members)) != len(members):
+        raise SpecError("drift_block names an arm twice")
+    repeats = drift.get("repeats")
+    if isinstance(repeats, bool) or not isinstance(repeats, int) or repeats < 1:
+        raise SpecError("drift_block repeats must be an integer >= 1")
+
+
 def _blocks(data: dict, arm_ids: set) -> None:
     """``order: blocked``: the arms are split into blocks run one after another.
 
@@ -281,33 +303,39 @@ def _blocks(data: dict, arm_ids: set) -> None:
                 raise SpecError(f"block {block['id']} names an arm that is not in the spec: {arm_id}")
             if arm_id in placed:
                 raise SpecError(
-                    f"arm {arm_id} is in blocks {placed[arm_id]} and {block['id']}; an arm is in exactly one block")
+                    f"arm {arm_id} is in blocks {placed[arm_id]} and {block['id']}; an arm is in exactly one block"
+                )
             placed[arm_id] = block["id"]
         block_ids[block["id"]] = members
     missing = sorted(arm_ids - set(placed))
     if missing:
         raise SpecError(f"arms in no block: {', '.join(missing)}")
     drift = data.get("drift_block")
-    if drift is None:
-        return
-    if not isinstance(drift, dict) or not isinstance(drift.get("id"), str) or not drift["id"]:
-        raise SpecError("drift_block needs an id")
-    if drift["id"] in block_ids:
-        raise SpecError(f"drift_block id {drift['id']} repeats a block id")
-    source = drift.get("repeat_of")
-    if source not in block_ids:
-        raise SpecError("drift_block repeat_of must name a block")
-    members = drift.get("arms")
-    if not isinstance(members, list) or not members:
-        raise SpecError("drift_block needs arms")
-    for arm_id in members:
-        if arm_id not in block_ids[source]:
-            raise SpecError(f"drift_block arm {arm_id} is not in block {source}")
-    if len(set(members)) != len(members):
-        raise SpecError("drift_block names an arm twice")
-    repeats = drift.get("repeats")
-    if isinstance(repeats, bool) or not isinstance(repeats, int) or repeats < 1:
-        raise SpecError("drift_block repeats must be an integer >= 1")
+    if drift is not None:
+        _validate_drift_block(drift, block_ids)
+
+
+_FILL_CARD_INVARIANTS: tuple[tuple[str, object, str], ...] = (
+    ("grain", 2048, "fill-card bisects on a 2048-token grid"),
+    (
+        "spill_shared_mib",
+        SHARED_GROWTH_MIB,
+        f"spill_shared_mib is {SHARED_GROWTH_MIB} MiB over the pre-window shared baseline",
+    ),
+    (
+        "adapter_match_tolerance_mib",
+        ADAPTER_MATCH_TOLERANCE_MIB,
+        "adapter_match_tolerance_mib is 512 MiB, a matching allowance, not the spill threshold",
+    ),
+    ("spill_prompt_ratio", PROMPT_RATIO, f"spill_prompt_ratio is {PROMPT_RATIO}"),
+    ("shared_gate_from_mib", SHARED_GATE_FROM_MIB, f"shared_gate_from_mib is {SHARED_GATE_FROM_MIB}"),
+    (
+        "settle_tolerance_mib",
+        512,
+        "settle_tolerance_mib is 512, a settle allowance, not the adapter pin and not the spill threshold",
+    ),
+    ("settle_timeout_s", 30, "settle_timeout_s is 30"),
+)
 
 
 def _fill_card(data: dict) -> None:
@@ -316,27 +344,12 @@ def _fill_card(data: dict) -> None:
         return
     if data.get("abort_mib") != ABORT_MIB or data.get("ceiling_mib") != CEILING_MIB:
         raise SpecError(f"fill-card stops at {ABORT_MIB} MiB and never tests the {CEILING_MIB} MiB ceiling")
-    if data.get("grain") != 2048:
-        raise SpecError("fill-card bisects on a 2048-token grid")
     fraction = data.get("confirm_prompt_fraction")
     if not isinstance(fraction, (int, float)) or isinstance(fraction, bool) or not 0 < float(fraction) < 1:
         raise SpecError("confirm_prompt_fraction must be between 0 and 1")
-    if data.get("spill_shared_mib") != SHARED_GROWTH_MIB:
-        raise SpecError(f"spill_shared_mib is {SHARED_GROWTH_MIB} MiB over the pre-window shared baseline")
-    if data.get("adapter_match_tolerance_mib") != ADAPTER_MATCH_TOLERANCE_MIB:
-        raise SpecError(
-            "adapter_match_tolerance_mib is 512 MiB, a matching allowance, not the spill threshold"
-        )
-    if data.get("spill_prompt_ratio") != PROMPT_RATIO:
-        raise SpecError(f"spill_prompt_ratio is {PROMPT_RATIO}")
-    if data.get("shared_gate_from_mib") != SHARED_GATE_FROM_MIB:
-        raise SpecError(f"shared_gate_from_mib is {SHARED_GATE_FROM_MIB}")
-    if data.get("settle_tolerance_mib") != 512:
-        raise SpecError(
-            "settle_tolerance_mib is 512, a settle allowance, not the adapter pin and not the spill threshold"
-        )
-    if data.get("settle_timeout_s") != 30:
-        raise SpecError("settle_timeout_s is 30")
+    for key, expected, message in _FILL_CARD_INVARIANTS:
+        if data.get(key) != expected:
+            raise SpecError(message)
     models = data.get("models")
     if not isinstance(models, list) or not models:
         raise SpecError("fill-card names the model roster")
@@ -365,6 +378,51 @@ def _require_linux_abort_fraction(data: dict) -> None:
         raise SpecError("linux-cuda spec requires abort_fraction in [0.50, 1.0)")
 
 
+def _validate_ollama_tag_source(model: dict) -> None:
+    tag = model.get("ollama_tag")
+    if not isinstance(tag, str) or not tag.strip():
+        raise SpecError(f"roster entry {model.get('model')!r} has an invalid ollama_tag")
+    tag_lower = tag.strip().lower()
+    quant_val = str(model.get("quant") or "")
+    if tag_lower.endswith(("-fp16", "-f16")) and quant_val != "FP16":
+        raise SpecError(
+            f"roster entry {model.get('model')!r} pulls fp16 tag {tag!r} so quant must be 'FP16', not {quant_val!r}"
+        )
+    if tag_lower.endswith("-bf16") and quant_val != "BF16":
+        raise SpecError(
+            f"roster entry {model.get('model')!r} pulls bf16 tag {tag!r} so quant must be 'BF16', not {quant_val!r}"
+        )
+
+
+def _validate_gguf_source(model: dict) -> None:
+    gguf = model.get("gguf")
+    if not isinstance(gguf, dict):
+        raise SpecError(f"roster entry {model.get('model')!r} gguf must be a mapping")
+    for req_key in ("repo", "revision", "file", "sha256"):
+        val = gguf.get(req_key)
+        if not isinstance(val, str) or not val.strip():
+            raise SpecError(f"roster entry {model.get('model')!r} gguf is missing {req_key}")
+    repo = gguf["repo"].strip()
+    if repo.startswith("sha256:") or "/" not in repo:
+        raise SpecError(f"roster entry {model.get('model')!r} gguf.repo must be an 'owner/name' Hugging Face repo id")
+    if len(gguf["revision"].strip()) != 40:
+        raise SpecError(f"roster entry {model.get('model')!r} gguf.revision must be a 40-hex commit sha")
+    if len(gguf["sha256"].strip()) != 64:
+        raise SpecError(f"roster entry {model.get('model')!r} gguf.sha256 must be a 64-hex sha256")
+    file_lower = gguf["file"].strip().lower()
+    quant_val = str(model.get("quant") or "")
+    if file_lower.endswith(("-f16.gguf", "-fp16.gguf")) and quant_val != "FP16":
+        raise SpecError(
+            f"roster entry {model.get('model')!r} pulls fp16 GGUF {gguf['file']!r} "
+            f"so quant must be 'FP16', not {quant_val!r}"
+        )
+    if file_lower.endswith("-bf16.gguf") and quant_val != "BF16":
+        raise SpecError(
+            f"roster entry {model.get('model')!r} pulls bf16 GGUF {gguf['file']!r} "
+            f"so quant must be 'BF16', not {quant_val!r}"
+        )
+
+
 def _require_remote_model_source(model: dict) -> None:
     has_tag = bool(model.get("ollama_tag"))
     has_gguf = model.get("gguf") is not None
@@ -374,64 +432,21 @@ def _require_remote_model_source(model: dict) -> None:
         failure_reason.startswith("no published ") or "out of scope" in failure_reason.lower()
     )
 
-    if expected_outcome == "load_refused":
-        if not failure_reason or not (
-            failure_reason.startswith("no published ")
-            or "out of scope" in failure_reason.lower()
-            or "mib" in failure_reason.lower()
-        ):
-            raise SpecError(
-                f"roster entry {model.get('model')!r} ({model.get('quant')!r}) on {model.get('device')!r} "
-                "with expected_outcome: load_refused must state a measured failure_reason "
-                "(weight MiB vs card VRAM/abort ceiling, 'no published <quant> build', or 'out of scope')"
-            )
-
+    if expected_outcome == "load_refused" and not (
+        is_declared_refusal or "mib" in failure_reason.lower()
+    ):
+        raise SpecError(
+            f"roster entry {model.get('model')!r} ({model.get('quant')!r}) on {model.get('device')!r} "
+            "with expected_outcome: load_refused must state a measured failure_reason "
+            "(weight MiB vs card VRAM/abort ceiling, 'no published <quant> build', or 'out of scope')"
+        )
     if has_tag and has_gguf:
         raise SpecError(f"roster entry {model.get('model')!r} cannot name both ollama_tag and gguf")
     if has_tag:
-        tag = model.get("ollama_tag")
-        if not isinstance(tag, str) or not tag.strip():
-            raise SpecError(f"roster entry {model.get('model')!r} has an invalid ollama_tag")
-        tag_lower = tag.strip().lower()
-        quant_val = str(model.get("quant") or "")
-        if tag_lower.endswith(("-fp16", "-f16")) and quant_val != "FP16":
-            raise SpecError(
-                f"roster entry {model.get('model')!r} pulls fp16 tag {tag!r} so quant must be 'FP16', not {quant_val!r}"
-            )
-        if tag_lower.endswith("-bf16") and quant_val != "BF16":
-            raise SpecError(
-                f"roster entry {model.get('model')!r} pulls bf16 tag {tag!r} so quant must be 'BF16', not {quant_val!r}"
-            )
+        _validate_ollama_tag_source(model)
         return
     if has_gguf:
-        gguf = model.get("gguf")
-        if not isinstance(gguf, dict):
-            raise SpecError(f"roster entry {model.get('model')!r} gguf must be a mapping")
-        for req_key in ("repo", "revision", "file", "sha256"):
-            val = gguf.get(req_key)
-            if not isinstance(val, str) or not val.strip():
-                raise SpecError(f"roster entry {model.get('model')!r} gguf is missing {req_key}")
-        repo = gguf["repo"].strip()
-        if repo.startswith("sha256:") or "/" not in repo:
-            raise SpecError(
-                f"roster entry {model.get('model')!r} gguf.repo must be an 'owner/name' Hugging Face repo id"
-            )
-        if len(gguf["revision"].strip()) != 40:
-            raise SpecError(f"roster entry {model.get('model')!r} gguf.revision must be a 40-hex commit sha")
-        if len(gguf["sha256"].strip()) != 64:
-            raise SpecError(f"roster entry {model.get('model')!r} gguf.sha256 must be a 64-hex sha256")
-        file_lower = gguf["file"].strip().lower()
-        quant_val = str(model.get("quant") or "")
-        if file_lower.endswith(("-f16.gguf", "-fp16.gguf")) and quant_val != "FP16":
-            raise SpecError(
-                f"roster entry {model.get('model')!r} pulls fp16 GGUF {gguf['file']!r} "
-                f"so quant must be 'FP16', not {quant_val!r}"
-            )
-        if file_lower.endswith("-bf16.gguf") and quant_val != "BF16":
-            raise SpecError(
-                f"roster entry {model.get('model')!r} pulls bf16 GGUF {gguf['file']!r} "
-                f"so quant must be 'BF16', not {quant_val!r}"
-            )
+        _validate_gguf_source(model)
         return
     if is_declared_refusal:
         return
@@ -577,6 +592,38 @@ def _close(got: object, expected: float, where: str) -> None:
         raise SpecError(f"{where} is {expected}")
 
 
+_E4B_INVARIANTS: tuple[tuple[str, object, str], ...] = (
+    ("order", "aba", "E4b order is aba"),
+    ("warmups", 0, "E4b warmups are 0; the warm-up is per slot"),
+    ("repeats", 10, "E4b repeats are 10"),
+    ("extension_repeats", 15, "E4b extends once, to 15"),
+    ("compile_cache", "fresh", "E4b compile_cache is fresh"),
+)
+
+_E4B_MEASUREMENT_EXPECTED: dict[str, float] = {
+    "clock_step_mhz": 7.5,
+    "steady_samples": 10,
+    "steady_sample_ms": 200,
+    "warmup_min_s": 3,
+    "warmup_num_predict": 768,
+    "warmup_max_attempts": 2,
+    "load_refuse_s": 1.0,
+    "call_gap_max_s": 1,
+}
+
+
+def _validate_e4b_measurement(data: dict) -> None:
+    measurement = data.get("measurement")
+    if not isinstance(measurement, dict):
+        raise SpecError("E4b needs measurement")
+    for key, value in _E4B_MEASUREMENT_EXPECTED.items():
+        _close(measurement.get(key), value, f"E4b measurement.{key}")
+    for key in ("clock_tolerance_mhz", "steady_band_mhz"):
+        got = measurement.get(key)
+        if got is not None and (isinstance(got, bool) or not isinstance(got, (int, float)) or float(got) <= 0):
+            raise SpecError(f"E4b measurement.{key} is null until the pilot, or a positive number of MHz")
+
+
 def _e4b(data: dict) -> None:
     """The keys E4b adds. Other interleaved specs do not carry them.
 
@@ -584,18 +631,11 @@ def _e4b(data: dict) -> None:
     after the pilot amends the spec. Loading this file must succeed today.
     """
 
-    if data.get("order") != "aba":
-        raise SpecError("E4b order is aba")
-    if data.get("warmups") != 0:
-        raise SpecError("E4b warmups are 0; the warm-up is per slot")
-    if data.get("repeats") != 10:
-        raise SpecError("E4b repeats are 10")
-    if data.get("extension_repeats") != 15:
-        raise SpecError("E4b extends once, to 15")
+    for key, expected, message in _E4B_INVARIANTS:
+        if data.get(key) != expected:
+            raise SpecError(message)
     if not _close_ok(data.get("band"), 0.10):
         raise SpecError("E4b band is 0.10")
-    if data.get("compile_cache") != "fresh":
-        raise SpecError("E4b compile_cache is fresh")
     estimator = data.get("estimator")
     if not isinstance(estimator, dict):
         raise SpecError("E4b needs an estimator")
@@ -607,27 +647,7 @@ def _e4b(data: dict) -> None:
     footnote = str(data.get("footnote") or "")
     if "50000" not in footnote or "20261012" not in footnote:
         raise SpecError("E4b footnote is the seeded bootstrap and it never decides")
-    measurement = data.get("measurement")
-    if not isinstance(measurement, dict):
-        raise SpecError("E4b needs measurement")
-    expected = {
-        "clock_step_mhz": 7.5,
-        "steady_samples": 10,
-        "steady_sample_ms": 200,
-        "warmup_min_s": 3,
-        "warmup_num_predict": 768,
-        "warmup_max_attempts": 2,
-        "load_refuse_s": 1.0,
-        "call_gap_max_s": 1,
-    }
-    for key, value in expected.items():
-        _close(measurement.get(key), value, f"E4b measurement.{key}")
-    for key in ("clock_tolerance_mhz", "steady_band_mhz"):
-        got = measurement.get(key)
-        if got is None:
-            continue
-        if isinstance(got, bool) or not isinstance(got, (int, float)) or float(got) <= 0:
-            raise SpecError(f"E4b measurement.{key} is null until the pilot, or a positive number of MHz")
+    _validate_e4b_measurement(data)
     probes = data.get("probes")
     if not isinstance(probes, list) or not any(
         isinstance(item, dict) and item.get("id") == "igpu-after-cpu-burn" for item in probes
@@ -679,3 +699,12 @@ def _offrig(data: dict) -> None:
             raise SpecError(f"offrig-calibrate is missing {key}")
     if data["needs"]["grant"] is not True:
         raise SpecError("a 5090 calibrate requires a grant")
+
+
+_PROCEDURE_VALIDATORS = {
+    "interleaved": _interleaved,
+    "fill-card": _fill_card,
+    "generate-ladder": _linux_generate_ladder,
+    "batch-ladder": _linux_batch_ladder,
+    "offrig-calibrate": _offrig,
+}

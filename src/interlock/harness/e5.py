@@ -348,6 +348,201 @@ def _floor_gate(ctx: int, obs: Observation, shared_gate_from_mib: int) -> dict:
     }
 
 
+def _validate_search_args(
+    default_ctx: int,
+    abort_mib: int,
+    grain: int,
+    shared_growth_mib: int,
+    prompt_ratio: float,
+    shared_gate_from_mib: int,
+    max_ctx: int,
+) -> None:
+    if default_ctx < 1 or grain < 1:
+        raise SearchError("default context and grain must be positive")
+    if abort_mib < 1:
+        raise SearchError("abort_mib must be positive")
+    if shared_growth_mib < 0:
+        raise SearchError("shared_growth_mib cannot be negative")
+    if isinstance(shared_gate_from_mib, bool) or not isinstance(shared_gate_from_mib, int) or shared_gate_from_mib < 0:
+        raise SearchError("shared_gate_from_mib cannot be negative")
+    if not 0 < prompt_ratio <= 1:
+        raise SearchError("prompt_ratio must be in (0, 1]")
+    if grain > max_ctx:
+        raise SearchError("the floor window is above the search cap")
+
+
+class _SearchState:
+    def __init__(
+        self,
+        *,
+        probe,
+        abort_mib: int,
+        grain: int,
+        shared_growth_mib: int,
+        prompt_ratio: float,
+        shared_gate_from_mib: int,
+        max_ctx: int,
+    ) -> None:
+        self.probe = probe
+        self.abort_mib = abort_mib
+        self.grain = grain
+        self.shared_growth_mib = shared_growth_mib
+        self.prompt_ratio = prompt_ratio
+        self.shared_gate_from_mib = shared_gate_from_mib
+        self.max_ctx = max_ctx
+        self.calls: list[tuple] = []
+        self.loaded: dict[int, Observation] = {}
+        self.limit: str | None = None
+        self.gates: list[dict] = []
+        self.predicted_blocked: list[int] = []
+        self.real_fail_ctxs: list[int] = []
+
+    def measure(self, ctx: int, kind: str) -> Observation:
+        if ctx > self.max_ctx:
+            raise SearchError(f"context {ctx} is above the search cap")
+        obs = self.probe(ctx, kind)
+        reason = _load_reason(obs, self.abort_mib) if kind == "load" else "confirm"
+        self.calls.append(_reading(kind, ctx, obs, reason))
+        if kind == "load":
+            self.loaded[ctx] = obs
+        return obs
+
+    def note_failure(self, obs: Observation, ctx: int) -> str:
+        if obs.error == PREDICTED_OVER:
+            self.predicted_blocked.append(ctx)
+            return "predicted"
+        self.real_fail_ctxs.append(ctx)
+        return "margin"
+
+    def promote(self, low: int) -> tuple[int, str | None]:
+        """Try prediction-only refusals above ``low`` again, smallest first.
+
+        A real residency or abort failure stays a ceiling. The first window
+        that still does not fit ends the climb, and the gap below it is bisected.
+        """
+
+        firm = min(self.real_fail_ctxs) if self.real_fail_ctxs else None
+        pending = sorted(ctx for ctx in self.predicted_blocked if ctx > low and (firm is None or ctx < firm))
+        cursor = low
+        for ctx in pending:
+            obs = self.measure(ctx, "load")
+            if over_margin(obs, self.abort_mib):
+                kind = self.note_failure(obs, ctx) if obs.error != PREDICTED_OVER else "predicted"
+                if obs.error != PREDICTED_OVER and ctx not in self.real_fail_ctxs:
+                    self.real_fail_ctxs.append(ctx)
+                return _bisect(cursor, ctx, self.grain, self.measure, self.abort_mib), kind
+            cursor = ctx
+        return cursor, None
+
+    def climb(self, start: int) -> int:
+        """The largest load that fits at or above ``start``. ``start`` already fits."""
+
+        ctx = start
+        passed = start
+        first_fail: int | None = None
+        seen = {start}
+        while True:
+            doubled = ctx * 2
+            if doubled <= ctx or doubled > self.max_ctx:
+                self.limit = "max_ctx"
+                break
+            ctx = doubled
+            if ctx in seen:
+                break
+            seen.add(ctx)
+            obs = self.measure(ctx, "load")
+            if over_margin(obs, self.abort_mib):
+                first_fail = ctx
+                self.limit = self.note_failure(obs, ctx)
+                break
+            passed = ctx
+        if first_fail is not None:
+            passed = _bisect(passed, first_fail, self.grain, self.measure, self.abort_mib)
+        return passed
+
+    def halve_from(self, default_ctx: int, first: Observation) -> int | None:
+        self.note_failure(first, default_ctx)
+        high = default_ctx
+        low: int | None = None
+        ctx = default_ctx
+        while True:
+            nxt = _halve(ctx, self.grain)
+            if nxt is None:
+                break
+            ctx = nxt
+            if ctx == self.grain:
+                low = ctx
+                break
+            obs = self.measure(ctx, "load")
+            if not over_margin(obs, self.abort_mib):
+                low = ctx
+                break
+            self.note_failure(obs, ctx)
+            high = ctx
+        if low is None:
+            return None
+        self.limit = "margin"
+        return _bisect(low, high, self.grain, self.measure, self.abort_mib)
+
+    def find_last_pass(self, default_ctx: int) -> int | None:
+        if default_ctx <= self.grain:
+            last_pass: int | None = self.climb(self.grain)
+        else:
+            first = self.measure(default_ctx, "load")
+            if over_margin(first, self.abort_mib):
+                last_pass = self.halve_from(default_ctx, first)
+            else:
+                last_pass = self.climb(default_ctx)
+        if last_pass is None or not self.predicted_blocked:
+            return last_pass
+        last_pass, stop = self.promote(last_pass)
+        if self.real_fail_ctxs or stop == "margin":
+            self.limit = "margin"
+        elif stop == "predicted":
+            self.limit = "predicted"
+        elif last_pass in {default_ctx, self.max_ctx}:
+            self.limit = "max_ctx"
+        else:
+            self.limit = "predicted"
+        return last_pass
+
+    def confirm_walk(self, floor_obs: Observation, last_pass: int) -> tuple[int, Observation]:
+        best_ctx = self.grain
+        best_obs = floor_obs
+        pending = list(range(self.grain * 2, last_pass + 1, self.grain))
+        if last_pass != self.grain and last_pass not in pending:
+            pending.append(last_pass)
+        for ctx in pending:
+            obs = self.measure(ctx, "confirm")
+            spilled = is_spill(
+                obs,
+                floor_obs,
+                shared_growth_mib=self.shared_growth_mib,
+                prompt_ratio=self.prompt_ratio,
+                shared_gate_from_mib=self.shared_gate_from_mib,
+                prompt_reference=best_obs,
+            )
+            self.gates.append(
+                {
+                    "ctx": ctx,
+                    "shared_gate_applied": shared_gate_applies(obs.peak_mib, self.shared_gate_from_mib),
+                    "prompt_neighbour_ctx": best_ctx,
+                    "prompt_neighbour_tok_s": best_obs.prompt_tok_s,
+                }
+            )
+            if over_margin(obs, self.abort_mib) or spilled:
+                over = over_margin(obs, self.abort_mib)
+                reason = "spill" if spilled and not over else _load_reason(obs, self.abort_mib)
+                self.calls[-1] = _reading("confirm", ctx, obs, reason)
+                if over_margin(obs, self.abort_mib):
+                    self.limit = "margin"
+                break
+            self.calls[-1] = _reading("confirm", ctx, obs, "confirmed")
+            best_ctx = ctx
+            best_obs = obs
+        return best_ctx, best_obs
+
+
 def search(
     *,
     default_ctx: int,
@@ -359,71 +554,23 @@ def search(
     shared_gate_from_mib: int = SHARED_GATE_FROM_MIB,
     max_ctx: int = 1_048_576,
 ) -> SearchResult:
-    if default_ctx < 1 or grain < 1:
-        raise SearchError("default context and grain must be positive")
-    if abort_mib < 1:
-        raise SearchError("abort_mib must be positive")
-    if shared_growth_mib < 0:
-        raise SearchError("shared_growth_mib cannot be negative")
-    if isinstance(shared_gate_from_mib, bool) or not isinstance(shared_gate_from_mib, int) or shared_gate_from_mib < 0:
-        raise SearchError("shared_gate_from_mib cannot be negative")
-    if not 0 < prompt_ratio <= 1:
-        raise SearchError("prompt_ratio must be in (0, 1]")
-    calls: list[tuple] = []
-    loaded: dict[int, Observation] = {}
-    limit: str | None = None
-    gates: list[dict] = []
-    predicted_blocked: list[int] = []
-    real_fail_ctxs: list[int] = []
-
-    def measure(ctx: int, kind: str) -> Observation:
-        if ctx > max_ctx:
-            raise SearchError(f"context {ctx} is above the search cap")
-        obs = probe(ctx, kind)
-        reason = _load_reason(obs, abort_mib) if kind == "load" else "confirm"
-        calls.append(_reading(kind, ctx, obs, reason))
-        if kind == "load":
-            loaded[ctx] = obs
-        return obs
-
-    def note_failure(obs: Observation, ctx: int) -> str:
-        if obs.error == PREDICTED_OVER:
-            predicted_blocked.append(ctx)
-            return "predicted"
-        real_fail_ctxs.append(ctx)
-        return "margin"
-
-    def promote(low: int) -> tuple[int, str | None]:
-        """Try prediction-only refusals above ``low`` again, smallest first.
-
-        A real residency or abort failure stays a ceiling. The first window
-        that still does not fit ends the climb, and the gap below it is bisected.
-        """
-
-        firm = min(real_fail_ctxs) if real_fail_ctxs else None
-        pending = sorted(ctx for ctx in predicted_blocked if ctx > low and (firm is None or ctx < firm))
-        cursor = low
-        for ctx in pending:
-            obs = measure(ctx, "load")
-            if over_margin(obs, abort_mib):
-                kind = note_failure(obs, ctx) if obs.error != PREDICTED_OVER else "predicted"
-                if obs.error != PREDICTED_OVER and ctx not in real_fail_ctxs:
-                    real_fail_ctxs.append(ctx)
-                return _bisect(cursor, ctx, grain, measure, abort_mib), kind
-            cursor = ctx
-        return cursor, None
-
-    if grain > max_ctx:
-        raise SearchError("the floor window is above the search cap")
-
-    # The floor is one grain, loaded and confirmed before any candidate.
-    # That confirm is the CUDA_Host baseline and the shared comparison.
-    # The prompt-rate gate uses the next lower confirmed window.
-    floor_load = measure(grain, "load")
+    _validate_search_args(
+        default_ctx, abort_mib, grain, shared_growth_mib, prompt_ratio, shared_gate_from_mib, max_ctx
+    )
+    state = _SearchState(
+        probe=probe,
+        abort_mib=abort_mib,
+        grain=grain,
+        shared_growth_mib=shared_growth_mib,
+        prompt_ratio=prompt_ratio,
+        shared_gate_from_mib=shared_gate_from_mib,
+        max_ctx=max_ctx,
+    )
+    floor_load = state.measure(grain, "load")
     if over_margin(floor_load, abort_mib):
-        return SearchResult(None, "no resident window", calls, limit="margin", gates=gates)
-    floor_obs = measure(grain, "confirm")
-    gates.append(_floor_gate(grain, floor_obs, shared_gate_from_mib))
+        return SearchResult(None, "no resident window", state.calls, limit="margin", gates=state.gates)
+    floor_obs = state.measure(grain, "confirm")
+    state.gates.append(_floor_gate(grain, floor_obs, shared_gate_from_mib))
     if over_margin(floor_obs, abort_mib) or is_spill(
         floor_obs,
         floor_obs,
@@ -432,129 +579,24 @@ def search(
         shared_gate_from_mib=shared_gate_from_mib,
     ):
         reason = "spill" if not over_margin(floor_obs, abort_mib) else _load_reason(floor_obs, abort_mib)
-        calls[-1] = _reading("confirm", grain, floor_obs, reason)
-        return SearchResult(None, "no confirmed window", calls, limit="margin", gates=gates)
-    calls[-1] = _reading("confirm", grain, floor_obs, "confirmed")
+        state.calls[-1] = _reading("confirm", grain, floor_obs, reason)
+        return SearchResult(None, "no confirmed window", state.calls, limit="margin", gates=state.gates)
+    state.calls[-1] = _reading("confirm", grain, floor_obs, "confirmed")
 
-    def climb(start: int) -> int:
-        """The largest load that fits at or above ``start``. ``start`` already fits."""
-
-        nonlocal limit
-        ctx = start
-        passed = start
-        first_fail: int | None = None
-        seen = {start}
-        while True:
-            doubled = ctx * 2
-            if doubled <= ctx or doubled > max_ctx:
-                limit = "max_ctx"
-                break
-            ctx = doubled
-            if ctx in seen:
-                break
-            seen.add(ctx)
-            obs = measure(ctx, "load")
-            if over_margin(obs, abort_mib):
-                first_fail = ctx
-                limit = note_failure(obs, ctx)
-                break
-            passed = ctx
-        if first_fail is not None:
-            passed = _bisect(passed, first_fail, grain, measure, abort_mib)
-        return passed
-
-    last_pass: int | None
-    if default_ctx <= grain:
-        last_pass = climb(grain)
-    else:
-        first = measure(default_ctx, "load")
-        if over_margin(first, abort_mib):
-            # The cap does not fit. Halve toward the floor, then bisect upward.
-            note_failure(first, default_ctx)
-            high = default_ctx
-            low: int | None = None
-            ctx = default_ctx
-            while True:
-                nxt = _halve(ctx, grain)
-                if nxt is None:
-                    break
-                ctx = nxt
-                if ctx == grain:
-                    low = ctx
-                    break
-                obs = measure(ctx, "load")
-                if not over_margin(obs, abort_mib):
-                    low = ctx
-                    break
-                note_failure(obs, ctx)
-                high = ctx
-            if low is None:
-                return SearchResult(None, "no resident window", calls, limit="margin", gates=gates)
-            last_pass = _bisect(low, high, grain, measure, abort_mib)
-            limit = "margin"
-        else:
-            last_pass = climb(default_ctx)
-
-    if predicted_blocked:
-        last_pass, stop = promote(last_pass)
-        if real_fail_ctxs or stop == "margin":
-            limit = "margin"
-        elif stop == "predicted":
-            limit = "predicted"
-        elif last_pass == default_ctx or last_pass == max_ctx:
-            limit = "max_ctx"
-        else:
-            limit = "predicted"
-
-    best_ctx = grain
-    best_obs = floor_obs
-    pending: list[int] = []
-    ctx = grain
-    while ctx + grain <= last_pass:
-        ctx += grain
-        pending.append(ctx)
-    # A snapped load can sit off the floor's grid. Confirm it too, after the
-    # grain steps below it, so the neighbour is still the next lower confirm.
-    if last_pass != grain and last_pass not in pending:
-        pending.append(last_pass)
-    for ctx in pending:
-        obs = measure(ctx, "confirm")
-        spilled = is_spill(
-            obs,
-            floor_obs,
-            shared_growth_mib=shared_growth_mib,
-            prompt_ratio=prompt_ratio,
-            shared_gate_from_mib=shared_gate_from_mib,
-            prompt_reference=best_obs,
-        )
-        gates.append(
-            {
-                "ctx": ctx,
-                "shared_gate_applied": shared_gate_applies(obs.peak_mib, shared_gate_from_mib),
-                "prompt_neighbour_ctx": best_ctx,
-                "prompt_neighbour_tok_s": best_obs.prompt_tok_s,
-            }
-        )
-        if over_margin(obs, abort_mib) or spilled:
-            reason = "spill" if spilled and not over_margin(obs, abort_mib) else _load_reason(obs, abort_mib)
-            calls[-1] = _reading("confirm", ctx, obs, reason)
-            # A spill is not a measured abort, so it keeps predicted or max_ctx.
-            if over_margin(obs, abort_mib):
-                limit = "margin"
-            break
-        calls[-1] = _reading("confirm", ctx, obs, "confirmed")
-        best_ctx = ctx
-        best_obs = obs
+    last_pass = state.find_last_pass(default_ctx)
+    if last_pass is None:
+        return SearchResult(None, "no resident window", state.calls, limit="margin", gates=state.gates)
+    best_ctx, best_obs = state.confirm_walk(floor_obs, last_pass)
     return SearchResult(
         best_ctx,
         "confirmed",
-        calls,
+        state.calls,
         peak_mib=best_obs.peak_mib,
         tok_s=best_obs.tok_s,
         ttft_ms=best_obs.ttft_ms,
-        limit=limit,
+        limit=state.limit,
         prompt_tok_s=best_obs.prompt_tok_s,
         shared_mib=best_obs.shared_mib,
         dedicated_delta=best_obs.dedicated_delta,
-        gates=gates,
+        gates=state.gates,
     )

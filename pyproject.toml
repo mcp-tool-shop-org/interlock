@@ -92,7 +92,10 @@ target-version = "py313"
 line-length = 120
 
 [tool.ruff.lint]
-select = ["E", "F", "W", "B", "I", "UP", "S"]
+select = ["E", "F", "W", "B", "I", "UP", "S", "C901"]
+
+[tool.ruff.lint.mccabe]
+max-complexity = 15
 
 [tool.mypy]
 python_version = "3.13"
@@ -128,13 +131,15 @@ ignore_missing_imports = true
 
 [tool.ruff.lint.per-file-ignores]
 # Pytest asserts are the test. They are not a check that disappears under -O.
-"tests/**/*.py" = ["S101"]
+"tests/**/*.py" = ["S101", "C901"]
 # These files start a local tool (git, nvidia-smi, typeperf) with shell
 # false and an argv built in the file. The tests name those same argv.
 "src/interlock/adapters/openvino.py" = ["S603", "S607"]
 "src/interlock/harness/e4b.py" = ["S603", "S607"]
+"src/interlock/harness/e4b_probes.py" = ["S603", "S607"]
 "src/interlock/harness/environment.py" = ["S603", "S607"]
 "src/interlock/harness/fill.py" = ["S603", "S607"]
+"src/interlock/harness/fill_preflight.py" = ["S603", "S607"]
 "src/interlock/harness/lock.py" = ["S603", "S607"]
 "src/interlock/harness/storage.py" = ["S603", "S607"]
 "src/interlock/harness/tree_guard.py" = ["S603", "S607"]
