@@ -2,10 +2,24 @@
   --sl-color-accent-low: #451a03;
   --sl-color-accent: #d97706;
   --sl-color-accent-high: #fbbf24;
+  --sl-color-hairline-light: #71717a;
+  --sl-color-hairline: #71717a;
 }
 
 :root[data-theme='light'] {
   --sl-color-accent-low: #fef3c7;
   --sl-color-accent: #92400e;
   --sl-color-accent-high: #78350f;
+  --sl-color-hairline-light: #71717a;
+  --sl-color-hairline: #71717a;
+}
+
+/* WCAG 2.2 SC 1.4.3 / 1.4.11: search input border and placeholder contrast */
+#starlight__search .pagefind-ui__search-input {
+  border: 1px solid var(--sl-color-hairline);
+}
+
+#starlight__search .pagefind-ui__search-input::placeholder {
+  color: var(--sl-color-gray-3);
+  opacity: 1;
 }

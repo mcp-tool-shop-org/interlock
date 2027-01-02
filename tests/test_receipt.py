@@ -610,10 +610,28 @@ def test_check_tree_scans_jsonl_run_receipts_for_privacy_and_secrets(tmp_path: P
     hp_problems = check_tree(hp, host_port=True)
     assert len(hp_problems) == 1 and "hostname" in hp_problems[0]
 
-    # Blank lines and non-UTF-8 files are skipped cleanly by _check_run_records_privacy.
-    misc = tmp_path / "misc"
-    (misc / "receipts").mkdir(parents=True)
-    (misc / "receipts" / "blanks.jsonl").write_text("\n\n" + json.dumps({"id": "ok"}) + "\n\n", encoding="utf-8")
-    (misc / "receipts" / "binary.jsonl").write_bytes(b"\xff\xfe\x00\n")
-    assert check_tree(misc) == []
+    # Blank lines pass cleanly, while non-UTF-8 JSONL receipts fail closed instead of being skipped.
+    blanks = tmp_path / "blanks"
+    (blanks / "receipts").mkdir(parents=True)
+    (blanks / "receipts" / "blanks.jsonl").write_text("\n\n" + json.dumps({"id": "ok"}) + "\n\n", encoding="utf-8")
+    assert check_tree(blanks) == []
+
+    bad_utf8 = tmp_path / "bad_utf8"
+    (bad_utf8 / "receipts").mkdir(parents=True)
+    (bad_utf8 / "receipts" / "binary.jsonl").write_bytes(b"\xff\xfe\x00\n")
+    bad_problems = check_tree(bad_utf8)
+    assert len(bad_problems) == 1 and "binary.jsonl" in bad_problems[0]
+    from interlock.receipt import _check_run_records_clean
+
+    clean_problems = _check_run_records_clean(bad_utf8)
+    assert len(clean_problems) == 1 and "binary.jsonl" in clean_problems[0]
+
+    # Malformed JSONL lines mentioning remote devices must still scan account strings.
+    malformed_remote = tmp_path / "malformed_remote"
+    (malformed_remote / "receipts").mkdir(parents=True)
+    (malformed_remote / "receipts" / "remote.jsonl").write_text(
+        '{"device":"colab:a100", "notes":"account:some_handle"\n', encoding="utf-8"
+    )
+    remote_problems = check_tree(malformed_remote)
+    assert len(remote_problems) == 1 and "unhashed account id" in remote_problems[0]
 

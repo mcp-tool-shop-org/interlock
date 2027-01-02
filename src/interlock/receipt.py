@@ -229,6 +229,7 @@ def _line_needs_privacy_scan(line: str, *, host_port: bool) -> bool:
 def _scan_malformed_record_line(
     line: str, path: Path, current_index: int, *, host_port: bool, privacy_problems: list[str]
 ) -> None:
+    is_remote = "remote_device" in line or "colab:" in line or "rig:" in line
     try:
         _scan_row_values(
             line,
@@ -236,7 +237,7 @@ def _scan_malformed_record_line(
             check_home_paths=True,
             host_port=host_port,
             check_accounts=True,
-            check_account_strings=False,
+            check_account_strings=is_remote,
         )
     except ReceiptError as exc:
         privacy_problems.append(f"{path}#{current_index}: {exc}")
@@ -326,7 +327,12 @@ def _check_run_records(
     for path in sorted(receipts.rglob("*.jsonl")):
         try:
             text = path.read_text(encoding="utf-8")
-        except (OSError, UnicodeDecodeError):
+        except (OSError, UnicodeDecodeError) as exc:
+            problem = f"{path}: {exc}"
+            if check_privacy:
+                privacy_problems.append(problem)
+            elif check_clean:
+                clean_problems.append(problem)
             continue
         row_index = 0
         for line in text.splitlines():
