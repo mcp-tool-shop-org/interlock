@@ -173,34 +173,40 @@ def state_of(root: Path, run_id: str, setting: Path | None = None) -> str:
     return "stray"
 
 
-def _ids_under(root: Path, setting: Path | None) -> set[str]:
+def _ids_in_receipts(receipts: Path) -> set[str]:
+    if not receipts.is_dir():
+        return set()
     found: set[str] = set()
-    receipts = root / "receipts"
-    if receipts.is_dir():
-        for path in receipts.iterdir():
-            if path.is_file() and path.suffix == ".jsonl":
-                found.add(path.stem)
-            elif path.is_dir() and path.name.endswith("-series"):
-                found.add(path.name[: -len("-series")])
-            elif path.is_file() and path.name.endswith(".run.json"):
-                found.add(path.name[: -len(".run.json")])
+    for path in receipts.iterdir():
+        if path.is_file() and path.suffix == ".jsonl":
+            found.add(path.stem)
+        elif path.is_dir() and path.name.endswith("-series"):
+            found.add(path.name[: -len("-series")])
+        elif path.is_file() and path.name.endswith(".run.json"):
+            found.add(path.name[: -len(".run.json")])
+    return found
+
+
+def _ids_by_suffix(directory: Path, suffix: str) -> set[str]:
+    if not directory.is_dir():
+        return set()
+    return {
+        path.name[: -len(suffix)]
+        for path in directory.iterdir()
+        if path.is_file() and path.name.endswith(suffix)
+    }
+
+
+def _ids_under(root: Path, setting: Path | None) -> set[str]:
+    found = _ids_in_receipts(root / "receipts")
     for folder, suffix in (("logs", ".log"), ("pilot-e4b", ".log"), ("pilot-e4b", ".json")):
-        directory = root / folder
-        if not directory.is_dir():
-            continue
-        for path in directory.iterdir():
-            if path.is_file() and path.name.endswith(suffix):
-                found.add(path.name[: -len(suffix)])
+        found.update(_ids_by_suffix(root / folder, suffix))
     cache = root / "compile-cache"
     if cache.is_dir():
-        for path in cache.iterdir():
-            if path.is_dir():
-                found.add(path.name)
+        found.update(path.name for path in cache.iterdir() if path.is_dir())
     quarantine_dir = quarantine_root_for(root, setting)
     if quarantine_dir.is_dir():
-        for path in quarantine_dir.iterdir():
-            if path.is_dir():
-                found.add(run_id_from_quarantine(path))
+        found.update(run_id_from_quarantine(path) for path in quarantine_dir.iterdir() if path.is_dir())
     return found
 
 

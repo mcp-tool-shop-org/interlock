@@ -130,12 +130,12 @@
           "scripts"
         ]
       },
-      "cohesion": 0,
+      "cohesion": 0.176353,
       "cohesionDropped": false,
       "confidence": "full",
       "highWater": null,
       "name": "src",
-      "qualifyingSourceCommits": 52,
+      "qualifyingSourceCommits": 55,
       "rebaseline": null
     },
     {
@@ -164,12 +164,12 @@
         "importsAndCoChanges": [],
         "importsOnly": []
       },
-      "cohesion": 0.188147,
+      "cohesion": 0.166159,
       "cohesionDropped": false,
       "confidence": "full",
       "highWater": null,
       "name": "tests",
-      "qualifyingSourceCommits": 105,
+      "qualifyingSourceCommits": 106,
       "rebaseline": null
     }
   ],
@@ -187,18 +187,18 @@
         "path": ".github/dependabot.yml"
       },
       {
-        "commits": 18,
-        "lines": 378,
+        "commits": 19,
+        "lines": 469,
         "path": ".github/workflows/ci.yml"
       },
       {
-        "commits": 5,
-        "lines": 71,
+        "commits": 6,
+        "lines": 82,
         "path": ".github/workflows/pages.yml"
       },
       {
-        "commits": 9,
-        "lines": 197,
+        "commits": 10,
+        "lines": 241,
         "path": ".github/workflows/release.yml"
       },
       {
@@ -207,8 +207,8 @@
         "path": ".github/workflows/scorecard.yml"
       },
       {
-        "commits": 10,
-        "lines": 47,
+        "commits": 11,
+        "lines": 48,
         "path": ".gitignore"
       },
       {
@@ -217,8 +217,8 @@
         "path": ".python-version"
       },
       {
-        "commits": 74,
-        "lines": 419,
+        "commits": 76,
+        "lines": 436,
         "path": "CHANGELOG.md"
       },
       {
@@ -262,8 +262,8 @@
         "path": "README.ja.md"
       },
       {
-        "commits": 41,
-        "lines": 491,
+        "commits": 43,
+        "lines": 495,
         "path": "README.md"
       },
       {
@@ -377,8 +377,8 @@
         "path": "assets/logo/switchyard_64.png"
       },
       {
-        "commits": 55,
-        "lines": 1077,
+        "commits": 56,
+        "lines": 1106,
         "path": "atlas/README.md"
       },
       {
@@ -387,18 +387,18 @@
         "path": "atlas/boundaries.yaml"
       },
       {
-        "commits": 55,
-        "lines": 3685,
+        "commits": 56,
+        "lines": 3765,
         "path": "atlas/page.json"
       },
       {
-        "commits": 55,
-        "lines": 16193,
+        "commits": 56,
+        "lines": 16520,
         "path": "atlas/statistics.json"
       },
       {
-        "commits": 55,
-        "lines": 55302,
+        "commits": 56,
+        "lines": 57967,
         "path": "atlas/structure.json"
       },
       {
@@ -852,8 +852,8 @@
         "path": "interlock}/tasks.py"
       },
       {
-        "commits": 38,
-        "lines": 252,
+        "commits": 41,
+        "lines": 289,
         "path": "pyproject.toml"
       },
       {
@@ -1242,13 +1242,13 @@
         "path": "receipts/e4b-block-2-series/cold-0-cold-5090-with-npu.jsonl"
       },
       {
-        "commits": 1,
-        "lines": 22,
+        "commits": 2,
+        "lines": 24,
         "path": "receipts/e4b-block-2.jsonl"
       },
       {
-        "commits": 1,
-        "lines": 17,
+        "commits": 2,
+        "lines": 19,
         "path": "receipts/e4b-block-3.jsonl"
       },
       {
@@ -1272,18 +1272,18 @@
         "path": "scripts/relay_s1.py"
       },
       {
-        "commits": 3,
-        "lines": 41,
+        "commits": 4,
+        "lines": 42,
         "path": "site/astro.config.mjs"
       },
       {
-        "commits": 8,
-        "lines": 7824,
+        "commits": 9,
+        "lines": 8876,
         "path": "site/package-lock.json"
       },
       {
-        "commits": 8,
-        "lines": 47,
+        "commits": 9,
+        "lines": 54,
         "path": "site/package.json"
       },
       {
@@ -1322,8 +1322,8 @@
         "path": "site/src/content/docs/handbook/getting-started.md"
       },
       {
-        "commits": 18,
-        "lines": 65,
+        "commits": 20,
+        "lines": 69,
         "path": "site/src/content/docs/handbook/index.md"
       },
       {
@@ -1337,13 +1337,13 @@
         "path": "site/src/content/docs/handbook/usage.md"
       },
       {
-        "commits": 2,
-        "lines": 52,
+        "commits": 3,
+        "lines": 55,
         "path": "site/src/pages/index.astro"
       },
       {
-        "commits": 18,
-        "lines": 169,
+        "commits": 21,
+        "lines": 177,
         "path": "site/src/site-config.ts"
       },
       {
@@ -1362,8 +1362,8 @@
         "path": "site/tsconfig.json"
       },
       {
-        "commits": 17,
-        "lines": 38,
+        "commits": 19,
+        "lines": 42,
         "path": "src/interlock/__init__.py"
       },
       {
@@ -1372,18 +1372,18 @@
         "path": "src/interlock/adapters/offrig_calibrate.py"
       },
       {
-        "commits": 2,
-        "lines": 29,
+        "commits": 3,
+        "lines": 43,
         "path": "src/interlock/adapters/ollama.py"
       },
       {
-        "commits": 1,
-        "lines": 13,
+        "commits": 2,
+        "lines": 16,
         "path": "src/interlock/adapters/ollama_cases.py"
       },
       {
-        "commits": 5,
-        "lines": 136,
+        "commits": 6,
+        "lines": 596,
         "path": "src/interlock/adapters/openvino.py"
       },
       {
@@ -1392,8 +1392,8 @@
         "path": "src/interlock/adapters/record_fixtures.py"
       },
       {
-        "commits": 1,
-        "lines": 464,
+        "commits": 2,
+        "lines": 467,
         "path": "src/interlock/calltrace.py"
       },
       {
@@ -1412,13 +1412,18 @@
         "path": "src/interlock/families.py"
       },
       {
-        "commits": 1,
-        "lines": 48,
+        "commits": 2,
+        "lines": 113,
         "path": "src/interlock/guards.py"
       },
       {
-        "commits": 5,
-        "lines": 524,
+        "commits": 1,
+        "lines": 6,
+        "path": "src/interlock/harness/count_budget.py"
+      },
+      {
+        "commits": 6,
+        "lines": 830,
         "path": "src/interlock/harness/e4b.py"
       },
       {
@@ -1437,33 +1442,33 @@
         "path": "src/interlock/harness/environment.py"
       },
       {
-        "commits": 10,
-        "lines": 1253,
+        "commits": 11,
+        "lines": 1302,
         "path": "src/interlock/harness/fill.py"
       },
       {
-        "commits": 1,
-        "lines": 4,
+        "commits": 2,
+        "lines": 10,
         "path": "src/interlock/harness/lifecycle.py"
       },
       {
-        "commits": 15,
-        "lines": 5460,
+        "commits": 16,
+        "lines": 5674,
         "path": "src/interlock/harness/linux_cuda.py"
       },
       {
-        "commits": 1,
-        "lines": 11,
+        "commits": 2,
+        "lines": 14,
         "path": "src/interlock/harness/marker.py"
       },
       {
-        "commits": 1,
-        "lines": 499,
+        "commits": 2,
+        "lines": 506,
         "path": "src/interlock/harness/model_manager.py"
       },
       {
-        "commits": 1,
-        "lines": 3,
+        "commits": 2,
+        "lines": 80,
         "path": "src/interlock/harness/ollama_serve.py"
       },
       {
@@ -1472,8 +1477,8 @@
         "path": "src/interlock/harness/receipts.py"
       },
       {
-        "commits": 17,
-        "lines": 686,
+        "commits": 18,
+        "lines": 727,
         "path": "src/interlock/harness/runner.py"
       },
       {
@@ -1482,8 +1487,13 @@
         "path": "src/interlock/harness/spec.py"
       },
       {
-        "commits": 3,
-        "lines": 58,
+        "commits": 1,
+        "lines": 17,
+        "path": "src/interlock/harness/steady.py"
+      },
+      {
+        "commits": 4,
+        "lines": 64,
         "path": "src/interlock/harness/storage.py"
       },
       {
@@ -1492,8 +1502,8 @@
         "path": "src/interlock/harness/tree_guard.py"
       },
       {
-        "commits": 3,
-        "lines": 197,
+        "commits": 4,
+        "lines": 202,
         "path": "src/interlock/harness/watch.py"
       },
       {
@@ -1542,8 +1552,8 @@
         "path": "src/interlock/importers/probe.py"
       },
       {
-        "commits": 5,
-        "lines": 336,
+        "commits": 6,
+        "lines": 352,
         "path": "src/interlock/importers/remote.py"
       },
       {
@@ -1557,8 +1567,8 @@
         "path": "src/interlock/model_manager.py"
       },
       {
-        "commits": 3,
-        "lines": 162,
+        "commits": 4,
+        "lines": 263,
         "path": "src/interlock/ollama_supervisor.py"
       },
       {
@@ -1567,18 +1577,18 @@
         "path": "src/interlock/paths.py"
       },
       {
-        "commits": 9,
-        "lines": 483,
+        "commits": 10,
+        "lines": 546,
         "path": "src/interlock/receipt.py"
       },
       {
-        "commits": 1,
-        "lines": 179,
+        "commits": 2,
+        "lines": 188,
         "path": "src/interlock/relay_sink.py"
       },
       {
-        "commits": 9,
-        "lines": 353,
+        "commits": 10,
+        "lines": 375,
         "path": "src/interlock/router/policy.py"
       },
       {
@@ -2117,8 +2127,8 @@
         "path": "tests/test_distribution.py"
       },
       {
-        "commits": 12,
-        "lines": 2708,
+        "commits": 13,
+        "lines": 2986,
         "path": "tests/test_e4b.py"
       },
       {
@@ -2152,8 +2162,8 @@
         "path": "tests/test_env_fallback.py"
       },
       {
-        "commits": 16,
-        "lines": 2800,
+        "commits": 17,
+        "lines": 2916,
         "path": "tests/test_fill_card_live.py"
       },
       {
@@ -2162,8 +2172,8 @@
         "path": "tests/test_generation_failure_kinds.py"
       },
       {
-        "commits": 5,
-        "lines": 199,
+        "commits": 6,
+        "lines": 298,
         "path": "tests/test_guards.py"
       },
       {
@@ -2182,8 +2192,8 @@
         "path": "tests/test_host_ram_projection.py"
       },
       {
-        "commits": 2,
-        "lines": 363,
+        "commits": 3,
+        "lines": 393,
         "path": "tests/test_import_remote_jsonl.py"
       },
       {
@@ -2212,8 +2222,8 @@
         "path": "tests/test_ladder_versions.py"
       },
       {
-        "commits": 7,
-        "lines": 2713,
+        "commits": 8,
+        "lines": 2873,
         "path": "tests/test_linux_cuda.py"
       },
       {
@@ -2242,8 +2252,8 @@
         "path": "tests/test_ollama_fixtures.py"
       },
       {
-        "commits": 10,
-        "lines": 2053,
+        "commits": 11,
+        "lines": 2094,
         "path": "tests/test_ollama_supervisor.py"
       },
       {
@@ -2252,8 +2262,8 @@
         "path": "tests/test_ollama_token_count.py"
       },
       {
-        "commits": 21,
-        "lines": 1456,
+        "commits": 22,
+        "lines": 1552,
         "path": "tests/test_openvino_adapter.py"
       },
       {
@@ -2277,8 +2287,8 @@
         "path": "tests/test_portable_defaults.py"
       },
       {
-        "commits": 10,
-        "lines": 656,
+        "commits": 11,
+        "lines": 693,
         "path": "tests/test_receipt.py"
       },
       {
@@ -2322,8 +2332,8 @@
         "path": "tests/test_router_golden.py"
       },
       {
-        "commits": 5,
-        "lines": 891,
+        "commits": 6,
+        "lines": 901,
         "path": "tests/test_router_policy.py"
       },
       {
@@ -2347,8 +2357,8 @@
         "path": "tests/test_sampler_fallback.py"
       },
       {
-        "commits": 2,
-        "lines": 161,
+        "commits": 3,
+        "lines": 232,
         "path": "tests/test_site_a11y_and_workflows.py"
       },
       {
@@ -2377,13 +2387,13 @@
         "path": "tests/test_wall_cap_and_hang.py"
       },
       {
-        "commits": 33,
-        "lines": 2434,
+        "commits": 36,
+        "lines": 2663,
         "path": "uv.lock"
       },
       {
-        "commits": 1,
-        "lines": 10,
+        "commits": 2,
+        "lines": 28,
         "path": "verify.sh"
       }
     ]
@@ -2392,9 +2402,9 @@
     "level": "low",
     "reason": "fewer than 25 source files reach 10 revisions in the window"
   },
-  "generatedAt": "2026-12-29T21:13:28.973Z",
+  "generatedAt": "2027-01-02T03:53:51.608Z",
   "generatedFrom": {
-    "commit": "90ca471dd90315818a1b40da826abbe6647d3cd7"
+    "commit": "e359c5ebd1d5b7bbd7901f9781ef4f4ce81c594f"
   },
   "packageImports": {
     "filesWithLeftOutImports": 0,
@@ -2405,6 +2415,13 @@
     "namesLeftOutOmitted": 0
   },
   "pairs": [
+    {
+      "a": ".github/workflows/pages.yml",
+      "b": ".github/workflows/release.yml",
+      "either": 10,
+      "shared": 5,
+      "strength": 0.5
+    },
     {
       "a": "README.es.md",
       "b": "README.fr.md",
@@ -2450,16 +2467,9 @@
     {
       "a": "README.es.md",
       "b": "site/src/content/docs/handbook/index.md",
-      "either": 24,
+      "either": 26,
       "shared": 13,
-      "strength": 0.541667
-    },
-    {
-      "a": "README.es.md",
-      "b": "site/src/site-config.ts",
-      "either": 24,
-      "shared": 13,
-      "strength": 0.541667
+      "strength": 0.5
     },
     {
       "a": "README.fr.md",
@@ -2499,16 +2509,9 @@
     {
       "a": "README.fr.md",
       "b": "site/src/content/docs/handbook/index.md",
-      "either": 24,
+      "either": 26,
       "shared": 13,
-      "strength": 0.541667
-    },
-    {
-      "a": "README.fr.md",
-      "b": "site/src/site-config.ts",
-      "either": 24,
-      "shared": 13,
-      "strength": 0.541667
+      "strength": 0.5
     },
     {
       "a": "README.hi.md",
@@ -2539,20 +2542,6 @@
       "strength": 0.947368
     },
     {
-      "a": "README.hi.md",
-      "b": "site/src/content/docs/handbook/index.md",
-      "either": 24,
-      "shared": 12,
-      "strength": 0.5
-    },
-    {
-      "a": "README.hi.md",
-      "b": "site/src/site-config.ts",
-      "either": 24,
-      "shared": 12,
-      "strength": 0.5
-    },
-    {
       "a": "README.it.md",
       "b": "README.ja.md",
       "either": 19,
@@ -2576,16 +2565,9 @@
     {
       "a": "README.it.md",
       "b": "site/src/content/docs/handbook/index.md",
-      "either": 24,
+      "either": 26,
       "shared": 13,
-      "strength": 0.541667
-    },
-    {
-      "a": "README.it.md",
-      "b": "site/src/site-config.ts",
-      "either": 24,
-      "shared": 13,
-      "strength": 0.541667
+      "strength": 0.5
     },
     {
       "a": "README.ja.md",
@@ -2604,16 +2586,16 @@
     {
       "a": "README.ja.md",
       "b": "site/src/content/docs/handbook/index.md",
-      "either": 24,
+      "either": 26,
       "shared": 13,
-      "strength": 0.541667
+      "strength": 0.5
     },
     {
-      "a": "README.ja.md",
-      "b": "site/src/site-config.ts",
-      "either": 24,
-      "shared": 13,
-      "strength": 0.541667
+      "a": "README.md",
+      "b": "site/src/content/docs/handbook/index.md",
+      "either": 40,
+      "shared": 20,
+      "strength": 0.5
     },
     {
       "a": "README.pt-BR.md",
@@ -2625,30 +2607,16 @@
     {
       "a": "README.pt-BR.md",
       "b": "site/src/content/docs/handbook/index.md",
-      "either": 24,
+      "either": 26,
       "shared": 13,
-      "strength": 0.541667
-    },
-    {
-      "a": "README.pt-BR.md",
-      "b": "site/src/site-config.ts",
-      "either": 24,
-      "shared": 13,
-      "strength": 0.541667
+      "strength": 0.5
     },
     {
       "a": "README.zh.md",
       "b": "site/src/content/docs/handbook/index.md",
-      "either": 24,
+      "either": 26,
       "shared": 13,
-      "strength": 0.541667
-    },
-    {
-      "a": "README.zh.md",
-      "b": "site/src/site-config.ts",
-      "either": 24,
-      "shared": 13,
-      "strength": 0.541667
+      "strength": 0.5
     },
     {
       "a": "SECURITY.md",
@@ -2660,58 +2628,51 @@
     {
       "a": "atlas/README.md",
       "b": "atlas/page.json",
-      "either": 51,
-      "shared": 51,
+      "either": 52,
+      "shared": 52,
       "strength": 1
     },
     {
       "a": "atlas/README.md",
       "b": "atlas/statistics.json",
-      "either": 51,
-      "shared": 51,
+      "either": 52,
+      "shared": 52,
       "strength": 1
     },
     {
       "a": "atlas/README.md",
       "b": "atlas/structure.json",
-      "either": 51,
-      "shared": 51,
+      "either": 52,
+      "shared": 52,
       "strength": 1
     },
     {
       "a": "atlas/page.json",
       "b": "atlas/statistics.json",
-      "either": 51,
-      "shared": 51,
+      "either": 52,
+      "shared": 52,
       "strength": 1
     },
     {
       "a": "atlas/page.json",
       "b": "atlas/structure.json",
-      "either": 51,
-      "shared": 51,
+      "either": 52,
+      "shared": 52,
       "strength": 1
     },
     {
       "a": "atlas/statistics.json",
       "b": "atlas/structure.json",
-      "either": 51,
-      "shared": 51,
+      "either": 52,
+      "shared": 52,
       "strength": 1
-    },
-    {
-      "a": "experiments/e4b/spec.yaml",
-      "b": "tests/test_e4b.py",
-      "either": 10,
-      "shared": 5,
-      "strength": 0.5
     },
     {
       "a": "experiments/e5-smoke/spec.yaml",
       "b": "src/interlock/harness/fill.py",
-      "either": 9,
+      "either": 10,
       "shared": 5,
-      "strength": 0.555556
+      "strength": 0.5
     },
     {
       "a": "experiments/e5-smoke/spec.yaml",
@@ -2730,93 +2691,100 @@
     {
       "a": "pyproject.toml",
       "b": "uv.lock",
-      "either": 37,
-      "shared": 28,
-      "strength": 0.756757
+      "either": 40,
+      "shared": 31,
+      "strength": 0.775
     },
     {
       "a": "site/package-lock.json",
       "b": "site/package.json",
-      "either": 8,
-      "shared": 8,
+      "either": 9,
+      "shared": 9,
       "strength": 1
     },
     {
       "a": "site/src/content/docs/handbook/index.md",
       "b": "site/src/site-config.ts",
-      "either": 18,
-      "shared": 18,
-      "strength": 1
+      "either": 21,
+      "shared": 20,
+      "strength": 0.952381
     },
     {
       "a": "site/src/content/docs/handbook/index.md",
       "b": "src/interlock/__init__.py",
-      "either": 19,
-      "shared": 15,
-      "strength": 0.789474
+      "either": 21,
+      "shared": 17,
+      "strength": 0.809524
     },
     {
       "a": "site/src/site-config.ts",
       "b": "src/interlock/__init__.py",
-      "either": 19,
-      "shared": 15,
-      "strength": 0.789474
+      "either": 22,
+      "shared": 17,
+      "strength": 0.772727
+    },
+    {
+      "a": "src/interlock/__init__.py",
+      "b": "uv.lock",
+      "either": 34,
+      "shared": 17,
+      "strength": 0.5
     },
     {
       "a": "src/interlock/harness/fill.py",
       "b": "tests/test_e5_preflight.py",
-      "either": 9,
+      "either": 10,
       "shared": 5,
-      "strength": 0.555556
+      "strength": 0.5
     },
     {
       "a": "src/interlock/harness/fill.py",
       "b": "tests/test_fill_card_live.py",
-      "either": 15,
+      "either": 16,
+      "shared": 9,
+      "strength": 0.5625
+    },
+    {
+      "a": "src/interlock/harness/linux_cuda.py",
+      "b": "tests/test_linux_cuda.py",
+      "either": 16,
       "shared": 8,
-      "strength": 0.533333
+      "strength": 0.5
     },
     {
       "a": "src/interlock/importers/remote.py",
-      "b": "src/interlock/schema/route-decision.v1.json",
-      "either": 7,
-      "shared": 4,
-      "strength": 0.571429
-    },
-    {
-      "a": "src/interlock/importers/remote.py",
-      "b": "src/interlock/schema/routing-row.schema.json",
-      "either": 7,
-      "shared": 4,
-      "strength": 0.571429
-    },
-    {
-      "a": "src/interlock/receipt.py",
-      "b": "src/interlock/schema/route-decision.v1.json",
+      "b": "src/interlock/router/policy.py",
       "either": 10,
       "shared": 5,
       "strength": 0.5
     },
     {
-      "a": "src/interlock/receipt.py",
-      "b": "src/interlock/schema/routing-row.schema.json",
-      "either": 10,
-      "shared": 5,
-      "strength": 0.5
-    },
-    {
-      "a": "src/interlock/router/policy.py",
+      "a": "src/interlock/importers/remote.py",
       "b": "src/interlock/schema/route-decision.v1.json",
       "either": 8,
+      "shared": 4,
+      "strength": 0.5
+    },
+    {
+      "a": "src/interlock/importers/remote.py",
+      "b": "src/interlock/schema/routing-row.schema.json",
+      "either": 8,
+      "shared": 4,
+      "strength": 0.5
+    },
+    {
+      "a": "src/interlock/router/policy.py",
+      "b": "src/interlock/schema/route-decision.v1.json",
+      "either": 9,
       "shared": 6,
-      "strength": 0.75
+      "strength": 0.666667
     },
     {
       "a": "src/interlock/router/policy.py",
       "b": "src/interlock/schema/routing-row.schema.json",
-      "either": 9,
+      "either": 10,
       "shared": 5,
-      "strength": 0.555556
+      "strength": 0.5
     },
     {
       "a": "src/interlock/schema/route-decision.v1.json",
@@ -2828,16 +2796,16 @@
     {
       "a": "src/switchyard/adapters/openvino.py",
       "b": "tests/test_openvino_adapter.py",
-      "either": 24,
+      "either": 25,
       "shared": 17,
-      "strength": 0.708333
+      "strength": 0.68
     },
     {
       "a": "src/switchyard/harness/e4b.py",
       "b": "tests/test_e4b.py",
-      "either": 10,
+      "either": 11,
       "shared": 6,
-      "strength": 0.6
+      "strength": 0.545455
     },
     {
       "a": "src/switchyard/harness/receipts.py",
@@ -2899,16 +2867,16 @@
     "floor": "fallen",
     "floorHeld": false,
     "floorTrigger": "revision-depth",
-    "headDate": "2026-12-29T16:05:30-05:00",
-    "inScopeFiles": 329,
+    "headDate": "2026-12-29T21:03:59-05:00",
+    "inScopeFiles": 348,
     "pinnedStart": null,
     "priorFloor": "fallen",
-    "qualifyingCommits": 174,
+    "qualifyingCommits": 177,
     "qualifyingMinimum": 30,
     "revisions": 5,
     "shared": 10,
     "sharedFloorUsed": 3,
-    "since": "2026-07-02T21:05:30.000Z",
+    "since": "2026-07-03T02:03:59.000Z",
     "sourceExtensions": [
       ".js",
       ".mjs",
@@ -2924,7 +2892,7 @@
     ],
     "sourceFileReach": 20,
     "sourceFileRise": 25,
-    "sourceFilesReachingStrongFloor": 16,
+    "sourceFilesReachingStrongFloor": 18,
     "strength": 0.5,
     "windowDays": 180
   },

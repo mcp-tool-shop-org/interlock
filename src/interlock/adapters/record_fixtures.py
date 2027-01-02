@@ -194,6 +194,191 @@ def _require_empty(models) -> None:
         raise RecordError(str(exc)) from exc
 
 
+def _build_exchange_body(case: Case, model_name: str, num_ctx: int | None, prompt_repeats: int | None):
+    body = request_body(case, model_name)
+    if body is None or (num_ctx is None and prompt_repeats is None):
+        return body
+    if num_ctx is not None and (isinstance(num_ctx, bool) or not isinstance(num_ctx, int) or num_ctx < 1):
+        raise RecordError("--num-ctx must be a positive integer")
+    if prompt_repeats is not None and (
+        isinstance(prompt_repeats, bool) or not isinstance(prompt_repeats, int) or prompt_repeats < 1
+    ):
+        raise RecordError("--prompt-repeats must be a positive integer")
+    options = body.get("options") if isinstance(body, dict) else None
+    if num_ctx is not None and isinstance(options, dict):
+        options["num_ctx"] = num_ctx
+    prompt = body.get("prompt") if isinstance(body, dict) else None
+    if prompt_repeats is not None and isinstance(prompt, str) and prompt:
+        body["prompt"] = "word " * prompt_repeats
+    return body
+
+
+def _resolve_version_folder(version_payload, out_dir: Path) -> tuple[str, Path]:
+    version = version_payload.get("version") if isinstance(version_payload, dict) else None
+    if not isinstance(version, str) or not version.strip():
+        raise RecordError("Ollama did not report a version")
+    version = version.strip()
+    try:
+        validate_segment(version, label="Ollama version")
+        folder = out_dir / version
+        if folder.is_symlink():
+            raise ValueError("refusing symlink output directory")
+        require_within(folder, out_dir, strict=True)
+    except ValueError as exc:
+        raise RecordError(f"unsafe Ollama version {version!r}: {exc}") from exc
+    return version, folder
+
+
+class _FixtureRecorder:
+    def __init__(
+        self,
+        *,
+        model: str,
+        host: str,
+        folder: Path,
+        version: str,
+        digest: str,
+        today: str,
+        timeout: float,
+        ceiling: int,
+        transport,
+        card_mib,
+        pause,
+        num_ctx: int | None,
+        prompt_repeats: int | None,
+    ) -> None:
+        self.model = model
+        self.host = host
+        self.folder = folder
+        self.version = version
+        self.digest = digest
+        self.today = today
+        self.timeout = timeout
+        self.ceiling = ceiling
+        self.transport = transport
+        self.card_mib = card_mib
+        self.pause = pause
+        self.num_ctx = num_ctx
+        self.prompt_repeats = prompt_repeats
+        self.written: dict[str, Path] = {}
+        self.resident = False
+
+    def call(self, method: str, url: str, body):
+        _log_request(method, url, body)
+        return self.transport(method, url, body, self.timeout)
+
+    def capture(self, case: Case) -> None:
+        started = time.perf_counter()
+        sent = _build_exchange_body(case, self.model, self.num_ctx, self.prompt_repeats)
+        payload = self.call(case.method, f"{self.host}{case.path}", sent)
+        elapsed = time.perf_counter() - started
+        behaviour, response = _observed(case, payload)
+        document = fixture_document(
+            case,
+            model=self.model,
+            version=self.version,
+            digest=self.digest,
+            date=self.today,
+            behaviour=behaviour,
+            response=response,
+            body=sent,
+        )
+        if case.name == "num_predict_1":
+            document["cold_load_s"] = round(elapsed, 3)
+        try:
+            validate_segment(case.name, label="case name")
+            path = self.folder / f"{case.name}.json"
+            require_within(path, self.folder, strict=True)
+        except ValueError as exc:
+            raise RecordError(f"unsafe fixture path for {case.name!r}: {exc}") from exc
+        path.write_text(json.dumps(document, indent=2) + "\n", encoding="utf-8", newline="\n")
+        self.written[case.name] = path
+
+    def baseline_again(self) -> None:
+        """Immediate check. Used only before the first load, when the card should already be idle."""
+
+        refuse_unless_baseline([], self.card_mib(), ceiling=self.ceiling)
+        again = self.call("GET", f"{self.host}/api/ps", None)
+        loaded = again.get("models") if isinstance(again, dict) else ["unreadable"]
+        _require_empty(loaded)
+
+    def settle(self) -> None:
+        """Poll after the unload. Refuse only once the settle bound has passed."""
+
+        waited = 0.0
+        while True:
+            reading = self.card_mib()
+            again = self.call("GET", f"{self.host}/api/ps", None)
+            models = again.get("models") if isinstance(again, dict) else None
+            card_ok = isinstance(reading, int) and not isinstance(reading, bool) and reading <= self.ceiling
+            empty = isinstance(models, list) and len(models) == 0
+            if card_ok and empty:
+                return
+            if waited >= SETTLE_S:
+                refuse_unless_baseline([], reading, ceiling=self.ceiling)
+                _require_empty(models)
+                return
+            self.pause(SETTLE_STEP_S)
+            waited += SETTLE_STEP_S
+
+    def unload(self) -> None:
+        """Send the unload first, then wait for the card and an empty `/api/ps`."""
+
+        payload = self.call("POST", f"{self.host}/api/generate", _unload_body(self.model))
+        if payload is None:
+            raise RecordError("the unload timed out; the model may still be resident")
+        # The unload is on the wire. A later refusal must not depend on settle
+        # finishing before release() will skip a second send.
+        self.resident = False
+        self.settle()
+
+    def release(self) -> None:
+        """Best-effort unload so a refusal does not leave the model resident."""
+
+        if not self.resident:
+            return
+        self.resident = False
+        try:
+            self.call("POST", f"{self.host}/api/generate", _unload_body(self.model))
+        except Exception:
+            return
+
+    def capture_loaded(self, case: Case) -> None:
+        self.resident = True
+        self.capture(case)
+
+    def run_cases(self, selected: tuple[Case, ...], include_while_loaded: bool) -> list[Path]:
+        names = {case.name for case in selected}
+        quiet = [case for case in selected if not _leaves_resident(case) and case.name != _WHILE_LOADED]
+        try:
+            for case in quiet:
+                self.capture(case)
+            if include_while_loaded:
+                self.baseline_again()
+                self.capture_loaded(case_by_loaded())
+                self.capture(case_named(_WHILE_LOADED))
+                self.unload()
+            elif "num_predict_1" in names:
+                self.baseline_again()
+                self.capture_loaded(case_by_loaded())
+                self.unload()
+            for case in selected:
+                if case.name in self.written:
+                    continue
+                if _leaves_resident(case):
+                    self.capture_loaded(case)
+                    self.unload()
+                else:
+                    self.capture(case)
+            missing = [case.name for case in selected if case.name not in self.written]
+            if missing:
+                raise RecordError(f"fixtures were not written: {', '.join(missing)}")
+            return [self.written[case.name] for case in selected]
+        except BaseException:
+            self.release()
+            raise
+
+
 def record_fixtures(
     *,
     model: str,
@@ -230,172 +415,34 @@ def record_fixtures(
     host = host.rstrip("/")
     refuse_unless_baseline([], card_mib(), ceiling=ceiling)
 
-    def call(method, url, body, timeout):
+    def call(method, url, body):
         _log_request(method, url, body)
         return transport(method, url, body, timeout)
 
-    ps = call("GET", f"{host}/api/ps", None, timeout)
-    models = ps.get("models") if isinstance(ps, dict) else None
-    _require_empty(models)
-
-    version_payload = call("GET", f"{host}/api/version", None, timeout)
-    version = version_payload.get("version") if isinstance(version_payload, dict) else None
-    if not isinstance(version, str) or not version.strip():
-        raise RecordError("Ollama did not report a version")
-    version = version.strip()
-    try:
-        validate_segment(version, label="Ollama version")
-        folder = out_dir / version
-        if folder.is_symlink():
-            raise ValueError("refusing symlink output directory")
-        require_within(folder, out_dir, strict=True)
-    except ValueError as exc:
-        raise RecordError(f"unsafe Ollama version {version!r}: {exc}") from exc
-
-    tags = call("GET", f"{host}/api/tags", None, timeout)
-    digest = _digest(tags, model)
+    ps = call("GET", f"{host}/api/ps", None)
+    _require_empty(ps.get("models") if isinstance(ps, dict) else None)
+    version, folder = _resolve_version_folder(call("GET", f"{host}/api/version", None), out_dir)
+    digest = _digest(call("GET", f"{host}/api/tags", None), model)
     folder.mkdir(parents=True, exist_ok=True)
-    written: dict[str, Path] = {}
-
-    def _exchange_body(case: Case, model_name: str):
-        body = request_body(case, model_name)
-        if body is None or (num_ctx is None and prompt_repeats is None):
-            return body
-        if num_ctx is not None and (isinstance(num_ctx, bool) or not isinstance(num_ctx, int) or num_ctx < 1):
-            raise RecordError("--num-ctx must be a positive integer")
-        if prompt_repeats is not None and (
-            isinstance(prompt_repeats, bool) or not isinstance(prompt_repeats, int) or prompt_repeats < 1
-        ):
-            raise RecordError("--prompt-repeats must be a positive integer")
-        options = body.get("options") if isinstance(body, dict) else None
-        if num_ctx is not None and isinstance(options, dict):
-            options["num_ctx"] = num_ctx
-        prompt = body.get("prompt") if isinstance(body, dict) else None
-        if prompt_repeats is not None and isinstance(prompt, str) and prompt:
-            body["prompt"] = "word " * prompt_repeats
-        return body
-
-    def capture(case: Case) -> None:
-        started = time.perf_counter()
-        sent = _exchange_body(case, model)
-        payload = call(case.method, f"{host}{case.path}", sent, timeout)
-        elapsed = time.perf_counter() - started
-        behaviour, response = _observed(case, payload)
-        document = fixture_document(
-            case,
-            model=model,
-            version=version,
-            digest=digest,
-            date=today,
-            behaviour=behaviour,
-            response=response,
-            body=sent,
-        )
-        if case.name == "num_predict_1":
-            document["cold_load_s"] = round(elapsed, 3)
-        try:
-            validate_segment(case.name, label="case name")
-            path = folder / f"{case.name}.json"
-            require_within(path, folder, strict=True)
-        except ValueError as exc:
-            raise RecordError(f"unsafe fixture path for {case.name!r}: {exc}") from exc
-        path.write_text(json.dumps(document, indent=2) + "\n", encoding="utf-8", newline="\n")
-        written[case.name] = path
-
-    pause = time.sleep if sleep is None else sleep
-    resident = False
-
-    def baseline_again() -> None:
-        """Immediate check. Used only before the first load, when the card should already be idle."""
-
-        refuse_unless_baseline([], card_mib(), ceiling=ceiling)
-        again = call("GET", f"{host}/api/ps", None, timeout)
-        loaded = again.get("models") if isinstance(again, dict) else ["unreadable"]
-        _require_empty(loaded)
-
-    def send_unload() -> None:
-        payload = call("POST", f"{host}/api/generate", _unload_body(model), timeout)
-        if payload is None:
-            raise RecordError("the unload timed out; the model may still be resident")
-
-    def settle() -> None:
-        """Poll after the unload. Refuse only once the settle bound has passed."""
-
-        waited = 0.0
-        while True:
-            reading = card_mib()
-            again = call("GET", f"{host}/api/ps", None, timeout)
-            models = again.get("models") if isinstance(again, dict) else None
-            card_ok = isinstance(reading, int) and not isinstance(reading, bool) and reading <= ceiling
-            empty = isinstance(models, list) and len(models) == 0
-            if card_ok and empty:
-                return
-            if waited >= SETTLE_S:
-                refuse_unless_baseline([], reading, ceiling=ceiling)
-                _require_empty(models)
-                return
-            pause(SETTLE_STEP_S)
-            waited += SETTLE_STEP_S
-
-    def unload() -> None:
-        """Send the unload first, then wait for the card and an empty `/api/ps`."""
-
-        nonlocal resident
-        send_unload()
-        # The unload is on the wire. A later refusal must not depend on settle
-        # finishing before release() will skip a second send.
-        resident = False
-        settle()
-
-    def release() -> None:
-        """Best-effort unload so a refusal does not leave the model resident."""
-
-        nonlocal resident
-        if not resident:
-            return
-        resident = False
-        try:
-            call("POST", f"{host}/api/generate", _unload_body(model), timeout)
-        except Exception:
-            return
-
-    def capture_loaded(case: Case) -> None:
-        nonlocal resident
-        resident = True
-        capture(case)
 
     selected = tuple(CASES if cases is None else cases)
-    names = {case.name for case in selected}
-    quiet = [case for case in selected if not _leaves_resident(case) and case.name != _WHILE_LOADED]
-    try:
-        for case in quiet:
-            capture(case)
-        # The full catalogue records ps_loaded while num_predict_1 is still resident.
-        # A subset records only its own cases, and unloads any generate that loads.
-        if cases is None or {"num_predict_1", _WHILE_LOADED} <= names:
-            baseline_again()
-            capture_loaded(case_by_loaded())
-            capture(case_named(_WHILE_LOADED))
-            unload()
-        elif "num_predict_1" in names:
-            baseline_again()
-            capture_loaded(case_by_loaded())
-            unload()
-        for case in selected:
-            if case.name in written:
-                continue
-            if _leaves_resident(case):
-                capture_loaded(case)
-                unload()
-            else:
-                capture(case)
-        missing = [case.name for case in selected if case.name not in written]
-        if missing:
-            raise RecordError(f"fixtures were not written: {', '.join(missing)}")
-        return [written[case.name] for case in selected]
-    except BaseException:
-        release()
-        raise
+    include_while_loaded = cases is None or {"num_predict_1", _WHILE_LOADED} <= {case.name for case in selected}
+    recorder = _FixtureRecorder(
+        model=model,
+        host=host,
+        folder=folder,
+        version=version,
+        digest=digest,
+        today=today,
+        timeout=timeout,
+        ceiling=ceiling,
+        transport=transport,
+        card_mib=card_mib,
+        pause=time.sleep if sleep is None else sleep,
+        num_ctx=num_ctx,
+        prompt_repeats=prompt_repeats,
+    )
+    return recorder.run_cases(selected, include_while_loaded=include_while_loaded)
 
 
 def case_named(name: str) -> Case:

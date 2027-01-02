@@ -451,6 +451,57 @@ def _check_table_slot_outputs(row: dict) -> None:
             )
 
 
+def _scan_string_value(
+    value: str,
+    loc: str,
+    fld: str | None,
+    *,
+    check_home_paths: bool,
+    host_port: bool,
+    row_id: str,
+    check_accounts: bool,
+    check_account_strings: bool,
+) -> None:
+    if check_accounts and check_account_strings and _ACCOUNT_VALUE_TOKEN.search(value):
+        raise ReceiptError(
+            f"{row_id}: unhashed account id in {loc}; hash with sha256:<64-hex> or omit"
+        )
+    if not check_home_paths:
+        return
+    if _HOME.search(value):
+        raise ReceiptError(f"home-directory path in {loc}")
+    if _UNC.search(value):
+        raise ReceiptError(f"UNC path in {loc}")
+    host = _forbidden_host(value, host_port=host_port)
+    if host is not None:
+        raise ReceiptError(f"hostname {host} in {loc}")
+    if _token_shaped(value, fld):
+        raise ReceiptError(f"token-shaped value in {loc}")
+
+
+def _check_account_dict_key(
+    key: object,
+    item: object,
+    loc: str,
+    *,
+    row_id: str,
+    check_accounts: bool,
+    check_account_strings: bool,
+) -> None:
+    if not check_accounts:
+        return
+    key_text = str(key)
+    if _ACCOUNT_KEY.fullmatch(key_text):
+        if not isinstance(item, str) or not _HASHED_ACCOUNT.fullmatch(item):
+            raise ReceiptError(
+                f"{row_id}: unhashed account id in {loc}.{key}; hash with sha256:<64-hex> or omit"
+            )
+    elif check_account_strings and _ACCOUNT_KEY_TOKEN.search(key_text):
+        raise ReceiptError(
+            f"{row_id}: unhashed account id in key {loc}.{key}; hash with sha256:<64-hex> or omit"
+        )
+
+
 def _scan_row_values(
     root_value: object,
     where: str = "$",
@@ -468,36 +519,29 @@ def _scan_row_values(
     while stack:
         value, loc, fld = stack.pop()
         if isinstance(value, str):
-            if check_accounts and check_account_strings and _ACCOUNT_VALUE_TOKEN.search(value):
-                raise ReceiptError(
-                    f"{row_id}: unhashed account id in {loc}; hash with sha256:<64-hex> or omit"
-                )
-            if check_home_paths:
-                if _HOME.search(value):
-                    raise ReceiptError(f"home-directory path in {loc}")
-                if _UNC.search(value):
-                    raise ReceiptError(f"UNC path in {loc}")
-                host = _forbidden_host(value, host_port=host_port)
-                if host is not None:
-                    raise ReceiptError(f"hostname {host} in {loc}")
-                if _token_shaped(value, fld):
-                    raise ReceiptError(f"token-shaped value in {loc}")
+            _scan_string_value(
+                value,
+                loc,
+                fld,
+                check_home_paths=check_home_paths,
+                host_port=host_port,
+                row_id=row_id,
+                check_accounts=check_accounts,
+                check_account_strings=check_account_strings,
+            )
         elif isinstance(value, dict):
             children: list[tuple[object, str, str | None]] = []
             for key, item in value.items():
-                key_text = str(key)
-                if check_accounts:
-                    if _ACCOUNT_KEY.fullmatch(key_text):
-                        if not isinstance(item, str) or not _HASHED_ACCOUNT.fullmatch(item):
-                            raise ReceiptError(
-                                f"{row_id}: unhashed account id in {loc}.{key}; hash with sha256:<64-hex> or omit"
-                            )
-                    elif check_account_strings and _ACCOUNT_KEY_TOKEN.search(key_text):
-                        raise ReceiptError(
-                            f"{row_id}: unhashed account id in key {loc}.{key}; hash with sha256:<64-hex> or omit"
-                        )
+                _check_account_dict_key(
+                    key,
+                    item,
+                    loc,
+                    row_id=row_id,
+                    check_accounts=check_accounts,
+                    check_account_strings=check_account_strings,
+                )
                 if isinstance(item, (str, dict, list)):
-                    children.append((item, f"{loc}.{key}", key_text))
+                    children.append((item, f"{loc}.{key}", str(key)))
             if children:
                 children.reverse()
                 stack.extend(children)
@@ -519,7 +563,7 @@ def _reject_home_paths(
     _scan_row_values(value, where, field, check_home_paths=True, host_port=host_port, check_accounts=False)
 
 
-def _forbidden_host(text: str, *, host_port: bool = False) -> str | None:
+def _forbidden_ipv4(text: str) -> str | None:
     for match in _IPV4.finditer(text):
         ip = match.group(0)
         parts = ip.split(".")
@@ -527,6 +571,10 @@ def _forbidden_host(text: str, *, host_port: bool = False) -> str | None:
             continue
         if ip not in _LOOPBACK:
             return ip
+    return None
+
+
+def _forbidden_url_or_remote_host(text: str) -> str | None:
     for match in _URL_HOST.finditer(text):
         raw = match.group(1)
         host = raw[1:-1] if raw.startswith("[") and raw.endswith("]") else raw
@@ -534,28 +582,35 @@ def _forbidden_host(text: str, *, host_port: bool = False) -> str | None:
             host = host.rsplit("@", 1)[1]
         if host.casefold() not in _LOOPBACK:
             return host
-    for match in _SCP_HOST.finditer(text):
-        host = match.group(1)
-        if host.casefold() not in _LOOPBACK:
-            return host
-    for match in _USER_HOST.finditer(text):
-        host = match.group(1)
-        if host.casefold() not in _LOOPBACK:
-            return host
+    for pattern in (_SCP_HOST, _USER_HOST):
+        for match in pattern.finditer(text):
+            host = match.group(1)
+            if host.casefold() not in _LOOPBACK:
+                return host
+    return None
+
+
+def _forbidden_fqdn_or_port(text: str, *, host_port: bool) -> str | None:
     for match in _FQDN.finditer(text):
         name = match.group(0)
-        if match.group(1).lower() not in _HOST_SUFFIXES:
-            continue
-        if name.casefold() not in _LOOPBACK:
+        if match.group(1).lower() in _HOST_SUFFIXES and name.casefold() not in _LOOPBACK:
             return name
-    if host_port:
-        for match in _HOST_PORT.finditer(text):
-            name, port_text = match.group(1), match.group(2)
-            port = int(port_text)
-            if port < 1 or port > 65535 or name.casefold() in _LOOPBACK:
-                continue
+    if not host_port:
+        return None
+    for match in _HOST_PORT.finditer(text):
+        name, port_text = match.group(1), match.group(2)
+        port = int(port_text)
+        if 1 <= port <= 65535 and name.casefold() not in _LOOPBACK:
             return f"{name}:{port_text}"
     return None
+
+
+def _forbidden_host(text: str, *, host_port: bool = False) -> str | None:
+    return (
+        _forbidden_ipv4(text)
+        or _forbidden_url_or_remote_host(text)
+        or _forbidden_fqdn_or_port(text, host_port=host_port)
+    )
 
 
 def _token_shaped(value: str, field: str | None) -> bool:

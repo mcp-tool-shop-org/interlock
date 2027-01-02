@@ -458,6 +458,68 @@ def run_import(prefix: str, root: Path, *, triples: int = IMPORT_TRIPLES, child=
 # -- the whole run ----------------------------------------------------------------------------------------------------
 
 
+def _drive_import_step(
+    prefix: str, root: Path, *, seams: Seams, watch, imports, remaining
+) -> dict:
+    card = watch(seams, None)
+
+    def recheck(card=card):
+        """Before each child: the heartbeat, and the VRAM watch (a breach stops the check at once)."""
+
+        from interlock.guards import HEARTBEAT_MAX_AGE_S, heartbeat_problem
+
+        if card.breached:
+            raise PreflightError(f"REFUSED: VRAM passed {VRAM_CEILING_MIB} MiB in the import check")
+        remaining()  # no child starts past the grant's cap
+        age = seams.heartbeat_age_s()
+        if age > HEARTBEAT_MAX_AGE_S:
+            raise PreflightError(f"REFUSED: {heartbeat_problem(age)}")
+
+    with card:
+        result = imports(prefix, root, between=recheck)
+    result["vram_peak_mib"] = card.peak
+    if card.breached:
+        raise PreflightError(f"REFUSED: VRAM passed {VRAM_CEILING_MIB} MiB in the import check")
+    return result
+
+
+def _drive_single_step(
+    name: str,
+    prefix: str,
+    grant: str,
+    root: Path,
+    steps_out: dict,
+    *,
+    seams: Seams,
+    step,
+    stop,
+    imports,
+    watch,
+    remaining,
+) -> None:
+    if name == "stop":
+        result = stop(prefix, grant, root, seams=seams, limit_s=remaining())
+        steps_out[name] = result
+        if result.get("vram_breach"):
+            raise PreflightError(f"REFUSED: VRAM passed {VRAM_CEILING_MIB} MiB in the stop run")
+        if not result["stopped"]:
+            raise PreflightError(f"REFUSED: the stop run ended {result['exit']}, not by its stop file (77)")
+        return
+    if name == "import":
+        steps_out[name] = _drive_import_step(
+            prefix, root, seams=seams, watch=watch, imports=imports, remaining=remaining
+        )
+        return
+    result = step(name, prefix, grant, root, seams=seams, limit_s=remaining())
+    steps_out[name] = result
+    if result.get("timed_out"):
+        raise PreflightError(f"REFUSED: {name} reached the grant's cap and was stopped")
+    if result.get("vram_breach"):
+        raise PreflightError(f"REFUSED: VRAM passed {VRAM_CEILING_MIB} MiB in {name}; the run stopped")
+    if result["exit"] != 0:
+        raise PreflightError(f"REFUSED: step {name} exited {result['exit']}; the run stops")
+
+
 def drive(root: Path, grant: str, prefix: str, steps: tuple[str, ...], *, seams: Seams | None = None,
           step=run_step, stop=run_stop, imports=run_import, check=None, sleep=time.sleep, watch=None,
           cap_min: float = GRANT_CAP_MIN, clock=time.monotonic) -> dict:
@@ -491,40 +553,19 @@ def drive(root: Path, grant: str, prefix: str, steps: tuple[str, ...], *, seams:
                 baseline = out["preflight"]["idle_vram_mib"]
                 wait_idle(seams, sleep=sleep, ceiling_mib=baseline + SETTLE_MARGIN_MIB)
                 preflight(root, grant, seams, first=False, baseline_mib=baseline)  # idle again; nothing else changed
-            if name == "stop":
-                out["steps"][name] = result = stop(prefix, grant, root, seams=seams, limit_s=remaining())
-                if result.get("vram_breach"):
-                    raise PreflightError(f"REFUSED: VRAM passed {VRAM_CEILING_MIB} MiB in the stop run")
-                if not result["stopped"]:
-                    raise PreflightError(f"REFUSED: the stop run ended {result['exit']}, not by its stop file (77)")
-            elif name == "import":
-                card = watch(seams, None)
-
-                def recheck(card=card):
-                    """Before each child: the heartbeat, and the VRAM watch (a breach stops the check at once)."""
-
-                    from interlock.guards import HEARTBEAT_MAX_AGE_S, heartbeat_problem
-
-                    if card.breached:
-                        raise PreflightError(f"REFUSED: VRAM passed {VRAM_CEILING_MIB} MiB in the import check")
-                    remaining()  # no child starts past the grant's cap
-                    age = seams.heartbeat_age_s()
-                    if age > HEARTBEAT_MAX_AGE_S:
-                        raise PreflightError(f"REFUSED: {heartbeat_problem(age)}")
-
-                with card:
-                    out["steps"][name] = imports(prefix, root, between=recheck)
-                out["steps"][name]["vram_peak_mib"] = card.peak
-                if card.breached:
-                    raise PreflightError(f"REFUSED: VRAM passed {VRAM_CEILING_MIB} MiB in the import check")
-            else:
-                out["steps"][name] = result = step(name, prefix, grant, root, seams=seams, limit_s=remaining())
-                if result.get("timed_out"):
-                    raise PreflightError(f"REFUSED: {name} reached the grant's cap and was stopped")
-                if result.get("vram_breach"):
-                    raise PreflightError(f"REFUSED: VRAM passed {VRAM_CEILING_MIB} MiB in {name}; the run stopped")
-                if result["exit"] != 0:
-                    raise PreflightError(f"REFUSED: step {name} exited {result['exit']}; the run stops")
+            _drive_single_step(
+                name,
+                prefix,
+                grant,
+                root,
+                out["steps"],
+                seams=seams,
+                step=step,
+                stop=stop,
+                imports=imports,
+                watch=watch,
+                remaining=remaining,
+            )
     finally:
         try:
             out["unloaded_at_end"] = unload_all(seams)
