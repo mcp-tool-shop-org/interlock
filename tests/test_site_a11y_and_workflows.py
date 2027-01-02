@@ -42,7 +42,7 @@ def test_site_config_package_and_mobile_menu_escape_handler():
     overrides = pkg["overrides"]
     assert overrides["css-what"] == "^8.1.0"
     assert overrides["domutils"] == "^4.1.0"
-    assert overrides["postcss-selector-parser"] == "^7.1.8"
+    assert overrides["postcss-selector-parser"] == "^7.2.1"
 
     astro_cfg = (SITE / "astro.config.mjs").read_text(encoding="utf-8")
     assert "alt: ''" in astro_cfg
